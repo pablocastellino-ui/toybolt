@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.6 (borrador para revisión) |
+| Versión | 0.7 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -514,6 +514,13 @@ Cada prueba responde una pregunta que puede cambiar el diseño. Se hacen antes d
 | P5 | ¿Se logra el acabado de juguete realista con Godot? | Un vehículo y un sector de Cocina terminados cumplen los objetivos de rendimiento y RF-79 a RF-81 | Simplificar el acabado o reconsiderar DT-01 |
 
 P3 requiere cuentas de desarrollador en Steam y Epic.
+
+**Estado**
+
+| # | Resultado |
+|---|---|
+| P1 | Aprobada el 26/12/2026 por el responsable del proyecto, tras probar el juego. Falta repetirla con otros participantes antes del cierre del MVP |
+| P2 a P5 | Pendientes |
 
 ---
 
