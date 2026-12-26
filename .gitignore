@@ -1,0 +1,25 @@
+# Godot
+.godot/
+*.tmp
+client/export_credentials.cfg
+builds/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Blender
+*.blend[0-9]*
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+.claude/settings.local.json
+
+# Sistema
+Thumbs.db
+.DS_Store

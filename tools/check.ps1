@@ -1,0 +1,42 @@
+# Importa el proyecto, corre las pruebas y una carrera headless.
+# Uso: tools/check.ps1 [-Godot <ruta>]   (o variable de entorno GODOT)
+param(
+    [string]$Godot = $env:GODOT
+)
+
+if (-not $Godot) {
+    $Godot = "E:/Godot 4.7/Godot_v4.7.2-stable_win64_console.exe"
+}
+$project = Join-Path (Split-Path -Parent $PSScriptRoot) "client"
+
+function Invoke-Step {
+    param([string]$Name, [string[]]$Arguments)
+
+    Write-Host "== $Name"
+    $global:LASTEXITCODE = $null
+    # Godot escribe los errores en stderr; no deben cortar la ejecucion aqui.
+    $output = & $Godot --headless --no-header --path $project @Arguments 2>&1 | ForEach-Object { "$_" }
+    $code = $LASTEXITCODE
+    $output | ForEach-Object { Write-Host $_ }
+
+    if ($null -eq $code) {
+        Write-Host "FALLO: no se pudo ejecutar '$Godot'."
+        exit 1
+    }
+    if ($code -ne 0) {
+        Write-Host "FALLO: $Name (codigo $code)."
+        exit $code
+    }
+    # Godot puede terminar con codigo 0 aunque un script no compile.
+    if ($output -match "^\s*(SCRIPT |USER )?(ERROR|WARNING):") {
+        Write-Host "FALLO: $Name informo errores o advertencias."
+        exit 1
+    }
+}
+
+Invoke-Step "Importacion" @("--import")
+Invoke-Step "Pruebas" @("--script", "res://tests/run_tests.gd")
+Invoke-Step "Carrera headless" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=14400")
+
+Write-Host "OK"
+exit 0

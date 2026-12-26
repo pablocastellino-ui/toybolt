@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VehicleStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/vehicles/vehicle_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed = 4
+acceleration = 6
+handling = 8
+weight = 2
