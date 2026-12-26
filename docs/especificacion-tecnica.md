@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.9 (borrador para revisión) |
+| Versión | 0.10 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -565,7 +565,7 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 | # | Resultado |
 |---|---|
 | P1 | Aprobada el 26/12/2026 por el responsable del proyecto, tras probar el juego. Falta repetirla con otros participantes antes del cierre del MVP |
-| P2 | Medida, sin aprobar. Con 120 ms y 2 % de pérdida casi no hay saltos (0,02 por minuto y vehículo como máximo). En contacto continuo hay unas 2,5 correcciones visibles por segundo, de menos de 1 u. En carrera normal, los aviones tuvieron de 8 a 57 por minuto según la corrida, siempre con un rival a menos de 5 u; el objetivo era menos de 5. Falta que la prueben personas |
+| P2 | Aprobada el 26/12/2026 por el responsable del proyecto: con 120 ms simulados, los choques se sienten bien. Falta repetirla con otros participantes, y en especial con aviones, antes del cierre del MVP. Mediciones: con 120 ms y 2 % de pérdida casi no hay saltos (0,02 por minuto y vehículo como máximo). En contacto continuo hay unas 2,5 correcciones visibles por segundo, de menos de 1 u. En carrera normal, los aviones tuvieron de 8 a 57 por minuto según la corrida, siempre con un rival a menos de 5 u; el objetivo era menos de 5 |
 | P3 | Pendiente |
 | P4 | Aprobada el 26/12/2026 en un contenedor Linux local: 9 % de un núcleo y 49 MB con una carrera de 8 clientes; 13,5 % con cuatro carreras a la vez. Falta repetirla en el servidor contratado |
 | P5 | Pendiente |
