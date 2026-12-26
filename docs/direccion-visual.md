@@ -1,0 +1,146 @@
+# Toybolt: dirección visual
+
+| | |
+|---|---|
+| Versión | 0.1 (borrador para revisión) |
+| Fecha | 26/12/2026 |
+| Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-81), [especificación técnica](especificacion-tecnica.md) (DT-08) |
+
+Define la paleta y las referencias del acabado **juguete realista**. Los colores son puntos de partida: se confirman con la prueba P5.
+
+![Lámina de la paleta](paleta.svg)
+
+---
+
+## 1. Regla principal
+
+**Escenario apagado, juguetes saturados.** El color intenso se reserva para lo que el jugador debe seguir con la vista.
+
+| Capa | Saturación (HSV) | Uso |
+|---|---|---|
+| Escenario | Hasta 50 % en superficies grandes | Paredes, pisos, muebles, objetos cotidianos |
+| Vehículos | 75 % o más, salvo violeta, turquesa y blanco | Carrocerías |
+| Señales de juego | Colores de la sección 3 | Powerups, peligros y avisos |
+
+Un objeto del escenario puede superar el 50 % si es pequeño y no está junto a la línea de carrera.
+
+---
+
+## 2. Vehículos
+
+| Color | Hex | Material sugerido |
+|---|---|---|
+| Rojo | `#AD0D13` | Metal pintado |
+| Azul | `#2048BD` | Metal pintado |
+| Amarillo | `#FFD714` | Plástico brillante |
+| Verde | `#25945C` | Plástico brillante |
+| Naranja | `#FD9926` | Plástico brillante |
+| Violeta | `#522471` | Metal pintado |
+| Turquesa | `#30C0C7` | Plástico brillante |
+| Blanco | `#F5F3ED` | Metal pintado |
+
+Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1` y plástico gris `#6E747C`.
+
+---
+
+## 3. Señales de juego
+
+Cada tipo tiene un color **y** una forma. El color nunca es el único dato (RF-74).
+
+| Tipo | Hex | Forma del icono |
+|---|---|---|
+| Ataque | `#DA2A11` | Triángulo |
+| Defensa | `#146ACB` | Escudo |
+| Movilidad | `#F7C019` | Doble flecha |
+| Trampa | `#571F69` | Rombo |
+| Especial | `#F7F5F0` | Estrella |
+| Reparación | `#54BAA6` | Cruz |
+
+- La cápsula de powerup es transparente con borde crema, porque su contenido se decide al recogerla. La de reparación usa su color y su cruz.
+- Los iconos llevan contorno crema `#F6EFE0` sobre fondos oscuros y contorno tinta `#1B2430` sobre fondos claros. La trampa lo necesita siempre en el HUD.
+- Los peligros del escenario se anuncian con franjas amarillas `#F7C019` y tinta `#1B2430`.
+
+---
+
+## 4. Escenarios
+
+Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de un vistazo.
+
+| Escenario | Base | Secundario | Acento | Luz |
+|---|---|---|---|---|
+| Cocina | Crema `#E8E2D6` | Madera `#B98A5E` | Azulejo `#A9BCC9` | Mañana cálida por la ventana, 4.500 K |
+| Habitación | Azul gris `#A8B8BD` | Madera clara `#D9C9A8` | Terracota `#C58F6A` | Tarde con velador, 3.200 K |
+| Hospital | Blanco verdoso `#E4E8E6` | Verde agua `#C7D8D2` | Acero `#9BA1A3` | Tubos fluorescentes, 5.500 K |
+| Barco | Blanco roto `#D8CBB8` | Teca `#A9825C` | Azul mar `#6F8796` | Sol alto y reflejo del agua, 6.000 K |
+| Parque | Verde seco `#7F9462` | Tierra `#8A6B4D` | Hoja seca `#C2B59B` | Sol filtrado por árboles, 5.200 K |
+| Plaza | Piedra `#B5A48C` | Adoquín `#A7A9A4` | Bronce verdoso `#8FA59A` | Mediodía, 5.600 K |
+| Patio de la casa | Césped `#8B9A68` | Cemento `#CFC6B4` | Ladrillo `#B07F68` | Atardecer, 3.800 K |
+
+---
+
+## 5. Interfaz
+
+| Uso | Hex | Contraste |
+|---|---|---|
+| Fondo (tinta) | `#1B2430` | |
+| Texto y paneles claros (crema) | `#F6EFE0` | 13,7:1 sobre tinta |
+| Acción principal (amarillo) | `#FFC91F` | 10,2:1 con texto tinta |
+| Texto secundario | `#A9B4C0` | 7,4:1 sobre tinta |
+| Error | `#FF6B57` | 5,6:1 sobre tinta |
+| Confirmación | `#4CC98F` | 7,5:1 sobre tinta |
+
+---
+
+## 6. Materiales
+
+Valores iniciales de `StandardMaterial3D`.
+
+| Material | Metálico | Rugosidad | Barniz |
+|---|---:|---:|---:|
+| Plástico brillante | 0 | 0,30 | 0,3 |
+| Metal pintado | 0 | 0,35 | 0,8 |
+| Cromo | 1 | 0,12 | 0 |
+| Goma | 0 | 0,85 | 0 |
+| Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
+
+El metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste se concentra en aristas y zonas de contacto, y no cubre más del 10 % del vehículo.
+
+---
+
+## 7. Referencias
+
+Sirven para comunicar una intención. No se copian modelos, marcas, logotipos ni diseños reconocibles.
+
+### Juegos
+
+| Referencia | Qué tomar | Qué evitar |
+|---|---|---|
+| [Hot Wheels Unleashed 2](https://store.steampowered.com/app/2051120/) | Lectura de plástico, metal y pintura en autos de juguete | Pista naranja, autos y marca de Mattel |
+| [Re-Volt](https://store.steampowered.com/app/287310/) | Lugares cotidianos convertidos en circuitos | Su calidad gráfica, propia de su época |
+| [Grounded](https://store.steampowered.com/app/962130/) | Sensación de ser diminuto en un patio | Densidad de vegetación que tape la pista |
+| [It Takes Two](https://store.steampowered.com/app/1426210/) | Objetos domésticos como arquitectura, con color legible | Deformación caricaturesca |
+| [Tinykin](https://store.steampowered.com/app/1599020/) | Recorridos verticales por una casa | Personajes en 2D |
+
+### Fotografía y objetos reales
+
+| Referencia | Qué observar |
+|---|---|
+| Autos de metal a escala, fotografiados de cerca | Uniones, remaches, espesor de pintura y calcomanías imperfectas |
+| Juguetes de hojalata y de plástico inyectado | Líneas de molde, puntos de inyección y brillo |
+| Fotografía de producto de juguetes | Luz principal amplia con reflejos suaves |
+| Cocina real a 5 cm de altura | Migas, juntas de azulejo, vetas y reflejos rasantes |
+
+Conviene fotografiar una cocina y juguetes propios: evita problemas de derechos y permite medir la escala. Si se usan imágenes de terceros como guía, no se guardan en el repositorio sin licencia.
+
+---
+
+## 8. Comprobación de la paleta
+
+Separación mínima entre dos colores del mismo grupo (diferencia OKLab × 100), con simulación completa de cada tipo de daltonismo:
+
+| Grupo | Visión normal | Protanopia | Deuteranopia | Tritanopia |
+|---|---:|---:|---:|---:|
+| Vehículos | 15,2 | 11,8 | 11,6 | 11,4 |
+| Señales | 21,0 | 15,8 | 18,0 | 17,2 |
+
+Es un cálculo sobre colores planos. La luz y los reflejos de cada pista los modifican, por lo que falta comprobarlos en el juego y con jugadores.

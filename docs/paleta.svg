@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 989" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Paleta de Toybolt">
+<rect width="1180" height="989" fill="#FBF8F1"/>
+<text x="40" y="46" font-size="26" font-weight="700" fill="#1B2430">Toybolt: paleta</text>
+<text x="40" y="90" font-size="18" font-weight="700" fill="#1B2430">Vehículos</text>
+<rect x="40" y="104" width="126" height="80" rx="8" fill="#AD0D13" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="40" y="204" font-size="15" font-weight="600" fill="#1B2430">Rojo</text>
+<text x="40" y="222" font-size="13" font-weight="400" fill="#1B2430">#AD0D13</text>
+<rect x="178" y="104" width="126" height="80" rx="8" fill="#2048BD" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="178" y="204" font-size="15" font-weight="600" fill="#1B2430">Azul</text>
+<text x="178" y="222" font-size="13" font-weight="400" fill="#1B2430">#2048BD</text>
+<rect x="316" y="104" width="126" height="80" rx="8" fill="#FFD714" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="316" y="204" font-size="15" font-weight="600" fill="#1B2430">Amarillo</text>
+<text x="316" y="222" font-size="13" font-weight="400" fill="#1B2430">#FFD714</text>
+<rect x="454" y="104" width="126" height="80" rx="8" fill="#25945C" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="454" y="204" font-size="15" font-weight="600" fill="#1B2430">Verde</text>
+<text x="454" y="222" font-size="13" font-weight="400" fill="#1B2430">#25945C</text>
+<rect x="592" y="104" width="126" height="80" rx="8" fill="#FD9926" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="592" y="204" font-size="15" font-weight="600" fill="#1B2430">Naranja</text>
+<text x="592" y="222" font-size="13" font-weight="400" fill="#1B2430">#FD9926</text>
+<rect x="730" y="104" width="126" height="80" rx="8" fill="#522471" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="730" y="204" font-size="15" font-weight="600" fill="#1B2430">Violeta</text>
+<text x="730" y="222" font-size="13" font-weight="400" fill="#1B2430">#522471</text>
+<rect x="868" y="104" width="126" height="80" rx="8" fill="#30C0C7" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="868" y="204" font-size="15" font-weight="600" fill="#1B2430">Turquesa</text>
+<text x="868" y="222" font-size="13" font-weight="400" fill="#1B2430">#30C0C7</text>
+<rect x="1006" y="104" width="126" height="80" rx="8" fill="#F5F3ED" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="1006" y="204" font-size="15" font-weight="600" fill="#1B2430">Blanco</text>
+<text x="1006" y="222" font-size="13" font-weight="400" fill="#1B2430">#F5F3ED</text>
+<text x="40" y="264" font-size="18" font-weight="700" fill="#1B2430">Señales de juego</text>
+<rect x="40" y="278" width="172" height="80" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<path transform="translate(126 318)" d="M0-24 22 18-22 18Z" fill="#DA2A11" stroke="#F6EFE0" stroke-width="3" stroke-linejoin="round"/>
+<text x="40" y="378" font-size="15" font-weight="600" fill="#1B2430">Ataque</text>
+<text x="40" y="396" font-size="13" font-weight="400" fill="#1B2430">#DA2A11</text>
+<rect x="224" y="278" width="172" height="80" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<path transform="translate(310 318)" d="M-20-20H20V2Q20 18 0 26-20 18-20 2Z" fill="#146ACB" stroke="#F6EFE0" stroke-width="3" stroke-linejoin="round"/>
+<text x="224" y="378" font-size="15" font-weight="600" fill="#1B2430">Defensa</text>
+<text x="224" y="396" font-size="13" font-weight="400" fill="#1B2430">#146ACB</text>
+<rect x="408" y="278" width="172" height="80" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<path transform="translate(489 318)" d="M-20-20-2 0-20 20H-6L12 0-6-20ZM2-20 20 0 2 20H12L30 0 12-20Z" fill="#F7C019" stroke="#F6EFE0" stroke-width="3" stroke-linejoin="round"/>
+<text x="408" y="378" font-size="15" font-weight="600" fill="#1B2430">Movilidad</text>
+<text x="408" y="396" font-size="13" font-weight="400" fill="#1B2430">#F7C019</text>
+<rect x="592" y="278" width="172" height="80" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<path transform="translate(678 318)" d="M0-25 25 0 0 25-25 0Z" fill="#571F69" stroke="#F6EFE0" stroke-width="3" stroke-linejoin="round"/>
+<text x="592" y="378" font-size="15" font-weight="600" fill="#1B2430">Trampa</text>
+<text x="592" y="396" font-size="13" font-weight="400" fill="#1B2430">#571F69</text>
+<rect x="776" y="278" width="172" height="80" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<path transform="translate(862 318)" d="M0-25 7-8 25-8 11 4 16 22 0 11-16 22-11 4-25-8-7-8Z" fill="#F7F5F0" stroke="#F6EFE0" stroke-width="3" stroke-linejoin="round"/>
+<text x="776" y="378" font-size="15" font-weight="600" fill="#1B2430">Especial</text>
+<text x="776" y="396" font-size="13" font-weight="400" fill="#1B2430">#F7F5F0</text>
+<rect x="960" y="278" width="172" height="80" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<path transform="translate(1046 318)" d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" fill="#54BAA6" stroke="#F6EFE0" stroke-width="3" stroke-linejoin="round"/>
+<text x="960" y="378" font-size="15" font-weight="600" fill="#1B2430">Reparación</text>
+<text x="960" y="396" font-size="13" font-weight="400" fill="#1B2430">#54BAA6</text>
+<text x="40" y="438" font-size="18" font-weight="700" fill="#1B2430">Escenarios</text>
+<text x="40" y="482" font-size="15" font-weight="600" fill="#1B2430">Cocina</text>
+<rect x="190" y="452" width="188" height="46" rx="8" fill="#E8E2D6" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="480" font-size="13" font-weight="500" fill="#1B2430">Crema #E8E2D6</text>
+<rect x="390" y="452" width="188" height="46" rx="8" fill="#B98A5E" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="480" font-size="13" font-weight="500" fill="#1B2430">Madera #B98A5E</text>
+<rect x="590" y="452" width="188" height="46" rx="8" fill="#A9BCC9" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="480" font-size="13" font-weight="500" fill="#1B2430">Azulejo #A9BCC9</text>
+<text x="800" y="480" font-size="13" font-weight="400" fill="#1B2430">Mañana cálida por la ventana, 4.500 K</text>
+<text x="40" y="536" font-size="15" font-weight="600" fill="#1B2430">Habitación</text>
+<rect x="190" y="506" width="188" height="46" rx="8" fill="#A8B8BD" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="534" font-size="13" font-weight="500" fill="#1B2430">Azul gris #A8B8BD</text>
+<rect x="390" y="506" width="188" height="46" rx="8" fill="#D9C9A8" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="534" font-size="13" font-weight="500" fill="#1B2430">Madera clara #D9C9A8</text>
+<rect x="590" y="506" width="188" height="46" rx="8" fill="#C58F6A" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="534" font-size="13" font-weight="500" fill="#1B2430">Terracota #C58F6A</text>
+<text x="800" y="534" font-size="13" font-weight="400" fill="#1B2430">Tarde con velador, 3.200 K</text>
+<text x="40" y="590" font-size="15" font-weight="600" fill="#1B2430">Hospital</text>
+<rect x="190" y="560" width="188" height="46" rx="8" fill="#E4E8E6" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="588" font-size="13" font-weight="500" fill="#1B2430">Blanco verdoso #E4E8E6</text>
+<rect x="390" y="560" width="188" height="46" rx="8" fill="#C7D8D2" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="588" font-size="13" font-weight="500" fill="#1B2430">Verde agua #C7D8D2</text>
+<rect x="590" y="560" width="188" height="46" rx="8" fill="#9BA1A3" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="588" font-size="13" font-weight="500" fill="#1B2430">Acero #9BA1A3</text>
+<text x="800" y="588" font-size="13" font-weight="400" fill="#1B2430">Tubos fluorescentes, 5.500 K</text>
+<text x="40" y="644" font-size="15" font-weight="600" fill="#1B2430">Barco</text>
+<rect x="190" y="614" width="188" height="46" rx="8" fill="#D8CBB8" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="642" font-size="13" font-weight="500" fill="#1B2430">Blanco roto #D8CBB8</text>
+<rect x="390" y="614" width="188" height="46" rx="8" fill="#A9825C" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="642" font-size="13" font-weight="500" fill="#1B2430">Teca #A9825C</text>
+<rect x="590" y="614" width="188" height="46" rx="8" fill="#6F8796" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="642" font-size="13" font-weight="500" fill="#1B2430">Azul mar #6F8796</text>
+<text x="800" y="642" font-size="13" font-weight="400" fill="#1B2430">Sol alto y reflejo del agua, 6.000 K</text>
+<text x="40" y="698" font-size="15" font-weight="600" fill="#1B2430">Parque</text>
+<rect x="190" y="668" width="188" height="46" rx="8" fill="#7F9462" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="696" font-size="13" font-weight="500" fill="#1B2430">Verde seco #7F9462</text>
+<rect x="390" y="668" width="188" height="46" rx="8" fill="#8A6B4D" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="696" font-size="13" font-weight="500" fill="#1B2430">Tierra #8A6B4D</text>
+<rect x="590" y="668" width="188" height="46" rx="8" fill="#C2B59B" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="696" font-size="13" font-weight="500" fill="#1B2430">Hoja seca #C2B59B</text>
+<text x="800" y="696" font-size="13" font-weight="400" fill="#1B2430">Sol filtrado por árboles, 5.200 K</text>
+<text x="40" y="752" font-size="15" font-weight="600" fill="#1B2430">Plaza</text>
+<rect x="190" y="722" width="188" height="46" rx="8" fill="#B5A48C" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="750" font-size="13" font-weight="500" fill="#1B2430">Piedra #B5A48C</text>
+<rect x="390" y="722" width="188" height="46" rx="8" fill="#A7A9A4" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="750" font-size="13" font-weight="500" fill="#1B2430">Adoquín #A7A9A4</text>
+<rect x="590" y="722" width="188" height="46" rx="8" fill="#8FA59A" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="750" font-size="13" font-weight="500" fill="#1B2430">Bronce verdoso #8FA59A</text>
+<text x="800" y="750" font-size="13" font-weight="400" fill="#1B2430">Mediodía, 5.600 K</text>
+<text x="40" y="806" font-size="15" font-weight="600" fill="#1B2430">Patio de la casa</text>
+<rect x="190" y="776" width="188" height="46" rx="8" fill="#8B9A68" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="200" y="804" font-size="13" font-weight="500" fill="#1B2430">Césped #8B9A68</text>
+<rect x="390" y="776" width="188" height="46" rx="8" fill="#CFC6B4" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="400" y="804" font-size="13" font-weight="500" fill="#1B2430">Cemento #CFC6B4</text>
+<rect x="590" y="776" width="188" height="46" rx="8" fill="#B07F68" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="600" y="804" font-size="13" font-weight="500" fill="#1B2430">Ladrillo #B07F68</text>
+<text x="800" y="804" font-size="13" font-weight="400" fill="#1B2430">Atardecer, 3.800 K</text>
+<text x="40" y="860" font-size="18" font-weight="700" fill="#1B2430">Interfaz</text>
+<rect x="40" y="874" width="172" height="56" rx="8" fill="#1B2430" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="40" y="950" font-size="13" font-weight="600" fill="#1B2430">Fondo</text>
+<text x="40" y="967" font-size="13" font-weight="400" fill="#1B2430">#1B2430</text>
+<rect x="224" y="874" width="172" height="56" rx="8" fill="#F6EFE0" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="224" y="950" font-size="13" font-weight="600" fill="#1B2430">Texto y paneles claros</text>
+<text x="224" y="967" font-size="13" font-weight="400" fill="#1B2430">#F6EFE0</text>
+<rect x="408" y="874" width="172" height="56" rx="8" fill="#FFC91F" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="408" y="950" font-size="13" font-weight="600" fill="#1B2430">Acción principal</text>
+<text x="408" y="967" font-size="13" font-weight="400" fill="#1B2430">#FFC91F</text>
+<rect x="592" y="874" width="172" height="56" rx="8" fill="#A9B4C0" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="592" y="950" font-size="13" font-weight="600" fill="#1B2430">Texto secundario</text>
+<text x="592" y="967" font-size="13" font-weight="400" fill="#1B2430">#A9B4C0</text>
+<rect x="776" y="874" width="172" height="56" rx="8" fill="#FF6B57" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="776" y="950" font-size="13" font-weight="600" fill="#1B2430">Error</text>
+<text x="776" y="967" font-size="13" font-weight="400" fill="#1B2430">#FF6B57</text>
+<rect x="960" y="874" width="172" height="56" rx="8" fill="#4CC98F" stroke="#1B2430" stroke-opacity=".25"/>
+<text x="960" y="950" font-size="13" font-weight="600" fill="#1B2430">Confirmación</text>
+<text x="960" y="967" font-size="13" font-weight="400" fill="#1B2430">#4CC98F</text>
+</svg>

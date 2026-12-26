@@ -32,7 +32,7 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 
 ### Dirección visual
 
-**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz y escala; las formas y proporciones siguen siendo de juguete. No se busca imitar vehículos reales.
+**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz y escala; las formas y proporciones siguen siendo de juguete. No se busca imitar vehículos reales. La paleta y las referencias están en [dirección visual](direccion-visual.md).
 
 | ID | Requisito | Prioridad |
 |---|---|---|

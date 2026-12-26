@@ -4,6 +4,7 @@ Juego de carreras con combate entre vehículos en miniatura, para Steam y Epic G
 
 - Qué hace el juego: `docs/especificacion-funcional.md` (requisitos `RF-xx`).
 - Cómo se construye: `docs/especificacion-tecnica.md` (decisiones `DT-xx`).
+- Cómo se ve: `docs/direccion-visual.md` (paleta, materiales y referencias).
 
 Si un cambio modifica un requisito o una decisión, actualizar el documento correspondiente en la misma tarea.
 
