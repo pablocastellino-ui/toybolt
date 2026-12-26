@@ -6,10 +6,23 @@ extends Resource
 @export var category: VehicleState.Category = VehicleState.Category.GROUND
 
 @export_group("Estadísticas (valor para 1, 5 y 10)")
-@export var max_speed: Vector3 = Vector3(25.0, 30.0, 36.0)
+@export var max_speed: Vector3 = Vector3(29.2, 30.0, 31.0)
 @export var acceleration: Vector3 = Vector3(16.0, 24.0, 34.0)
 ## Radianes por segundo.
 @export var turn_rate: Vector3 = Vector3(1.6, 2.2, 2.9)
+
+## Masa que se usa en los choques, según la estadística de peso.
+@export var mass: Vector3 = Vector3(1.0, 2.0, 3.5)
+
+@export_group("Choques")
+## Cada vehículo se aproxima con dos esferas sobre su eje.
+@export var body_radius: float = 0.85
+@export var body_half_length: float = 0.6
+## Cambio de velocidad máximo que produce un choque.
+@export var max_impulse: float = 14.0
+@export var restitution: float = 0.3
+## Rapidez con la que se disipa el empuje de un choque en el aire (1/s).
+@export var knock_decay: float = 4.0
 
 @export_group("Común")
 @export var gravity: float = 60.0
@@ -85,6 +98,10 @@ func acceleration_for(stats: VehicleStats) -> float:
 
 func turn_rate_for(stats: VehicleStats) -> float:
 	return _interpolate(turn_rate, stats.handling)
+
+
+func mass_for(stats: VehicleStats) -> float:
+	return _interpolate(mass, stats.weight)
 
 
 static func _interpolate(values: Vector3, stat: int) -> float:

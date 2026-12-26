@@ -1,5 +1,7 @@
 class_name RaceSimulation
 extends RefCounted
+## Avanza la carrera. Orden por paso: entradas, bots, vehículos, choques, powerups,
+## daño, progreso y eventos.
 
 var config: RaceConfig
 var world: SimWorld
@@ -8,6 +10,8 @@ var state: RaceState = RaceState.new()
 
 # Única fuente de azar de la carrera: no usar el generador global.
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+# Generador auxiliar de los bots; su estado vive en la memoria de cada uno.
+var _bot_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _init(race_config: RaceConfig, sim_world: SimWorld,
@@ -17,40 +21,117 @@ func _init(race_config: RaceConfig, sim_world: SimWorld,
 	config = race_config
 	world = sim_world
 	track = track_definition
+	track.prepare()
 	_rng.seed = config.race_seed
+	state.rng_state = _rng.state
+	state.capsule_ticks.resize(track.capsules.size())
 	_create_grid()
 
 
-## Inicia la carrera. No hace nada si ya se había iniciado.
+## Inicia la cuenta regresiva. No hace nada si ya se había iniciado.
 func start() -> Array[RaceEvent]:
 	var events: Array[RaceEvent] = []
 	if state.phase == RaceState.Phase.WAITING:
-		state.phase = RaceState.Phase.RUNNING
+		state.phase = RaceState.Phase.COUNTDOWN
 		events.append(RaceEvent.new(state.tick, RaceEvent.Type.RACE_STARTED))
+		if config.countdown_ticks == 0:
+			_end_countdown(events)
 	return events
 
 
 ## Avanza un paso. Quien no tenga entrada avanza con los controles sueltos.
+## La entrada de un bot la genera la simulación.
 func step(inputs: Dictionary[int, VehicleInput]) -> Array[RaceEvent]:
 	var events: Array[RaceEvent] = []
-	if state.phase != RaceState.Phase.RUNNING:
+	if state.phase == RaceState.Phase.WAITING or state.phase == RaceState.Phase.FINISHED:
 		return events
 	state.tick += 1
-	for vehicle: VehicleState in state.vehicles:
-		var input: VehicleInput = inputs.get(vehicle.id)
-		if input == null:
-			input = VehicleInput.new()
-		input.sanitize()
-		var stats: VehicleStats = config.participants[vehicle.id].stats
-		var tuning: VehicleTuning = config.tuning_for(vehicle.category)
-		if vehicle.category == VehicleState.Category.AIR:
-			AirProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
-		else:
-			GroundProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
-	if state.tick >= config.max_ticks:
+	if state.phase == RaceState.Phase.COUNTDOWN:
+		if state.tick >= config.countdown_ticks:
+			_end_countdown(events)
+	else:
+		_run(inputs, events)
+	if state.phase != RaceState.Phase.FINISHED and _is_over():
 		state.phase = RaceState.Phase.FINISHED
 		events.append(RaceEvent.new(state.tick, RaceEvent.Type.RACE_FINISHED))
 	return events
+
+
+func _run(inputs: Dictionary[int, VehicleInput], events: Array[RaceEvent]) -> void:
+	_rng.state = state.rng_state
+	var applied: Array[VehicleInput] = []
+	for vehicle: VehicleState in state.vehicles:
+		applied.append(_input_for(vehicle, inputs))
+	for vehicle: VehicleState in state.vehicles:
+		_move(vehicle, applied[vehicle.id], events)
+	VehicleCollisions.resolve(state, config, world, events)
+	for vehicle: VehicleState in state.vehicles:
+		PowerupSystem.use(state, config, track, world, vehicle, applied[vehicle.id], events)
+	PowerupSystem.collect_capsules(state, config, track, _rng, events)
+	Missiles.step(state, config, track, world, events)
+	Glue.step(state, config, events)
+	for vehicle: VehicleState in state.vehicles:
+		RaceProgress.update(state, config, track, vehicle, events)
+	RaceProgress.rank(state, track)
+	if state.finish_deadline < 0 and config.finish_countdown_ticks > 0 and _finished_count() > 0:
+		state.finish_deadline = state.tick + config.finish_countdown_ticks
+	state.rng_state = _rng.state
+
+
+# Se calcula antes de mover a nadie: todos deciden sobre el mismo estado.
+func _input_for(vehicle: VehicleState,
+		inputs: Dictionary[int, VehicleInput]) -> VehicleInput:
+	var participant: RaceParticipant = config.participants[vehicle.id]
+	var input: VehicleInput = null
+	if vehicle.is_finished():
+		# Por la línea central, que las pistas dejan libre de obstáculos.
+		input = PathFollower.drive(vehicle, config.tuning_for(vehicle.category),
+				participant.stats, track)
+	elif participant.is_bot:
+		input = BotDriver.drive(vehicle, state.bots[vehicle.id], state, config, track, world,
+				_bot_rng)
+	else:
+		input = inputs.get(vehicle.id)
+	if input == null:
+		input = VehicleInput.new()
+	input.sanitize()
+	return input
+
+
+func _move(vehicle: VehicleState, input: VehicleInput, events: Array[RaceEvent]) -> void:
+	vehicle.immunity_ticks = maxi(0, vehicle.immunity_ticks - 1)
+	vehicle.bubble_ticks = maxi(0, vehicle.bubble_ticks - 1)
+	vehicle.slow_ticks = maxi(0, vehicle.slow_ticks - 1)
+	var was_waiting: bool = vehicle.respawn_ticks > 0
+	var stats: VehicleStats = config.participants[vehicle.id].stats
+	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
+	if vehicle.category == VehicleState.Category.AIR:
+		AirProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
+	else:
+		GroundProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
+	Respawn.update_stuck(vehicle, input, track)
+	if was_waiting != (vehicle.respawn_ticks > 0):
+		events.append(RaceEvent.new(state.tick,
+				RaceEvent.Type.RESPAWNED if was_waiting else RaceEvent.Type.RESPAWN_STARTED,
+				vehicle.id, vehicle.position, vehicle.respawn_cause))
+
+
+func _end_countdown(events: Array[RaceEvent]) -> void:
+	state.phase = RaceState.Phase.RUNNING
+	events.append(RaceEvent.new(state.tick, RaceEvent.Type.COUNTDOWN_ENDED))
+
+
+func _finished_count() -> int:
+	var count: int = 0
+	for vehicle: VehicleState in state.vehicles:
+		count += int(vehicle.is_finished())
+	return count
+
+
+func _is_over() -> bool:
+	return state.tick >= config.max_ticks \
+			or _finished_count() == state.vehicles.size() \
+			or (state.finish_deadline >= 0 and state.tick >= state.finish_deadline)
 
 
 func _create_grid() -> void:
@@ -65,4 +146,8 @@ func _create_grid() -> void:
 		vehicle.id = index
 		vehicle.category = participant.category
 		VehicleMotion.place(vehicle, point, -spawn.basis.z, tuning, participant.stats, world)
+		vehicle.track_offset = track.closest_offset(spawn.origin)
 		state.vehicles.append(vehicle)
+		if participant.is_bot:
+			state.bots[index] = BotDriver.create_memory(config.race_seed, index, _bot_rng)
+	RaceProgress.rank(state, track)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BotDifficulty" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/bots/bot_difficulty.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reaction_ticks = 18
+line_error = 1.0
+error_interval_ticks = 90
+decision_interval_ticks = 6
+sight_distance = 30.0
+hoard_ticks = 900

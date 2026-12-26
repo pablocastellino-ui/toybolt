@@ -82,10 +82,15 @@ func test_duplicate_state_is_independent() -> void:
 	original.turbo_ticks = 12
 	original.respawn_ticks = 13
 	original.cruise_speed = 14.0
+	original.inventory = PackedInt32Array([2, 0])
+	original.checkpoints_passed = 7
+	original.track_offset = 15.0
 	var copy: VehicleState = original.duplicate_state()
-	for property: String in [
-			"id", "position", "rotation", "linear_velocity", "angular_velocity", "integrity",
-			"category", "grounded", "drift_ticks", "turbo_ticks", "respawn_ticks", "cruise_speed"]:
-		assert_equal(copy.get(property), original.get(property), property)
+	for property: Dictionary in original.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var name: StringName = property["name"]
+			assert_equal(copy.get(name), original.get(name), name)
+	copy.inventory.append(1)
+	assert_equal(original.inventory.size(), 2, "inventario independiente")
 	copy.integrity = 10
 	assert_equal(original.integrity, 40, "original intacto")

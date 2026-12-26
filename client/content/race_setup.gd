@@ -8,14 +8,23 @@ static func archetype(name: String) -> VehicleStats:
 	return load("res://content/vehicles/archetypes/%s.tres" % name) as VehicleStats
 
 
+const POWERUPS: Array[String] = ["cork_missile", "bubble", "turbo_cell", "glue"]
+
+
 ## Todos de la misma categoría; los arquetipos se reparten en orden.
-static func create(participant_count: int, category: VehicleState.Category) -> RaceConfig:
+static func create(participant_count: int, category: VehicleState.Category,
+		bots: bool = false) -> RaceConfig:
 	var config := RaceConfig.new()
 	config.ground_tuning = load("res://content/vehicles/tuning/ground.tres") as VehicleTuning
 	config.air_tuning = load("res://content/vehicles/tuning/air.tres") as VehicleTuning
+	for name: String in POWERUPS:
+		config.powerups.append(load("res://content/powerups/%s.tres" % name) as PowerupDef)
+	config.powerup_odds = load("res://content/powerups/odds.tres") as PowerupOdds
+	config.bot_difficulty = load("res://content/bots/normal.tres") as BotDifficulty
 	for index: int in participant_count:
 		var participant := RaceParticipant.new()
 		participant.category = category
+		participant.is_bot = bots
 		participant.stats = archetype(ARCHETYPES[index % ARCHETYPES.size()])
 		config.participants.append(participant)
 	return config

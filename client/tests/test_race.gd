@@ -19,6 +19,7 @@ func _create(race_seed: int = 7, participants: int = 8, max_ticks: int = 100) ->
 	var config: RaceConfig = RaceSetup.create(participants, VehicleState.Category.GROUND)
 	config.race_seed = race_seed
 	config.max_ticks = max_ticks
+	config.countdown_ticks = 10
 	return RaceSimulation.new(config, _fixture.world, _fixture.track)
 
 
@@ -71,8 +72,11 @@ func test_race_finishes_at_max_ticks() -> void:
 	assert_equal(events[0].tick, 0, "paso de inicio")
 	assert_equal(events[0].vehicle_id, -1, "sin vehículo")
 	assert_true(simulation.start().is_empty(), "segundo start")
+	assert_equal(simulation.state.phase, RaceState.Phase.COUNTDOWN, "cuenta regresiva")
 	for index: int in 99:
-		assert_true(simulation.step({}).is_empty(), "evento prematuro")
+		for event: RaceEvent in simulation.step({}):
+			assert_equal(event.type, RaceEvent.Type.COUNTDOWN_ENDED, "evento prematuro")
+			assert_equal(event.tick, 10, "fin de la cuenta")
 	assert_equal(simulation.state.phase, RaceState.Phase.RUNNING, "paso 99")
 	events = simulation.step({})
 	assert_equal(events.size(), 1, "evento de fin")
@@ -116,7 +120,7 @@ func test_digest_changes_with_every_field() -> void:
 	var seen: Dictionary[String, bool] = {state.digest(): true}
 	var changes: Array[Callable] = [
 		func() -> void: state.tick += 1,
-		func() -> void: state.phase = RaceState.Phase.RUNNING,
+		func() -> void: state.phase = RaceState.Phase.FINISHED,
 		func() -> void: vehicle.id = 42,
 		func() -> void: vehicle.position.y += 0.5,
 		func() -> void: vehicle.rotation = Quaternion(Vector3.UP, 0.5),
@@ -129,6 +133,29 @@ func test_digest_changes_with_every_field() -> void:
 		func() -> void: vehicle.turbo_ticks = 5,
 		func() -> void: vehicle.respawn_ticks = 5,
 		func() -> void: vehicle.cruise_speed = 3.0,
+		func() -> void: vehicle.knock_velocity.x = 1.0,
+		func() -> void: vehicle.track_offset += 1.0,
+		func() -> void: vehicle.checkpoints_passed += 1,
+		func() -> void: vehicle.checkpoint_missed = true,
+		func() -> void: vehicle.wrong_way_ticks = 5,
+		func() -> void: vehicle.race_position = 9,
+		func() -> void: vehicle.finish_tick = 5,
+		func() -> void: vehicle.stuck_ticks = 5,
+		func() -> void: vehicle.respawn_offset = 5.0,
+		func() -> void: vehicle.immunity_ticks = 5,
+		func() -> void: vehicle.bubble_ticks = 5,
+		func() -> void: vehicle.slow_ticks = 5,
+		func() -> void: vehicle.inventory.append(1),
+		func() -> void: vehicle.use_held = true,
+		func() -> void: state.rng_state += 1,
+		func() -> void: state.finish_deadline = 50,
+		func() -> void: state.capsule_ticks.append(3),
+		func() -> void: state.missiles.append(MissileState.new()),
+		func() -> void: state.missiles[0].position.x = 2.0,
+		func() -> void: state.glues.append(GluePatch.new()),
+		func() -> void: state.glues[0].age_ticks = 2,
+		func() -> void: state.bots[0] = BotMemory.new(),
+		func() -> void: state.bots[0].reverse_ticks = 2,
 		func() -> void: state.vehicles.pop_back(),
 	]
 	for index: int in changes.size():

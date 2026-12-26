@@ -1,24 +1,29 @@
 extends Node
 ## Arranque headless de una carrera. Argumentos tras "--":
-## --seed=N --participants=N --ticks=N --category=ground|air --autopilot --realtime
+## --seed=N --participants=N --ticks=N --laps=N --category=ground|air --track=ID
+## --bots --autopilot --realtime
 
 const EXIT_OK: int = 0
 const EXIT_BAD_ARGUMENT: int = 2
 
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
-const TestTrack: GDScript = preload("res://content/tracks/test_track.gd")
-const TRACK_SCENE: PackedScene = preload("res://content/tracks/test_track.tscn")
-const TRACK_ID: String = "test_track"
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
+const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
+const RaceReport: GDScript = preload("res://server/race_report.gd")
 const CATEGORIES: Dictionary[String, VehicleState.Category] = {
 	"ground": VehicleState.Category.GROUND,
 	"air": VehicleState.Category.AIR,
 }
 
 var _simulation: RaceSimulation
+var _report: RaceReport = RaceReport.new()
 var _seed: int = 0
 var _participants: int = RaceConfig.MAX_PARTICIPANTS
 var _ticks: int = 14400
+var _laps: int = 3
 var _category: String = "ground"
+var _track_id: String = TrackRegistry.DEFAULT
+var _bots: bool = false
 var _autopilot: bool = false
 var _realtime: bool = false
 var _started_msec: int = 0
@@ -29,9 +34,10 @@ func _ready() -> void:
 	var errors: PackedStringArray = _parse_arguments(OS.get_cmdline_user_args())
 	var config: RaceConfig = null
 	if errors.is_empty():
-		config = RaceSetup.create(_participants, CATEGORIES[_category])
+		config = RaceSetup.create(_participants, CATEGORIES[_category], _bots)
 		config.race_seed = _seed
 		config.max_ticks = _ticks
+		config.laps = _laps
 		errors = config.validate()
 	if not errors.is_empty():
 		for error: String in errors:
@@ -39,16 +45,16 @@ func _ready() -> void:
 		get_tree().quit(EXIT_BAD_ARGUMENT)
 		return
 
-	var track: TestTrack = TRACK_SCENE.instantiate()
+	var track: TrackBuilder = TrackRegistry.scene(_track_id).instantiate()
 	add_child(track)
 	var definition: TrackDefinition = track.build()
 	_started_msec = Time.get_ticks_msec()
 	_simulation = RaceSimulation.new(config, track.create_world(), definition)
-	_simulation.start()
+	_report.add(_simulation.start())
 	if _realtime:
 		set_physics_process(true)
 		return
-	while _simulation.state.phase == RaceState.Phase.RUNNING:
+	while _simulation.state.phase != RaceState.Phase.FINISHED:
 		_step()
 	_finish()
 
@@ -67,7 +73,7 @@ func _step() -> void:
 		for vehicle: VehicleState in _simulation.state.vehicles:
 			inputs[vehicle.id] = PathFollower.drive(vehicle, config.tuning_for(vehicle.category),
 					config.participants[vehicle.id].stats, _simulation.track)
-	_simulation.step(inputs)
+	_report.add(_simulation.step(inputs))
 
 
 func _finish() -> void:
@@ -75,10 +81,15 @@ func _finish() -> void:
 		"seed": _simulation.config.race_seed,
 		"participants": _simulation.config.participants.size(),
 		"category": _category,
-		"track": TRACK_ID,
+		"track": _track_id,
+		"laps": _laps,
 		"ticks": _simulation.state.tick,
 		"digest": _simulation.state.digest(),
 		"elapsed_ms": Time.get_ticks_msec() - _started_msec,
+		"classification": _report.classification(_simulation),
+		"respawns": _report.respawns,
+		"powerups_used": _report.used,
+		"powerup_hits": _report.hits,
 	}, "", false))
 	get_tree().quit(EXIT_OK)
 
@@ -92,15 +103,22 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 		if argument == "--autopilot":
 			_autopilot = true
 			continue
+		if argument == "--bots":
+			_bots = true
+			continue
 		var parts: PackedStringArray = argument.split("=", true, 1)
 		var key: String = parts[0]
-		if key == "--category":
-			if parts.size() != 2 or not CATEGORIES.has(parts[1]):
+		if key == "--category" or key == "--track":
+			var known: bool = parts.size() == 2 and (CATEGORIES.has(parts[1])
+					if key == "--category" else TrackRegistry.SCENES.has(parts[1]))
+			if not known:
 				errors.append("Valor inválido: %s" % argument)
-			else:
+			elif key == "--category":
 				_category = parts[1]
+			else:
+				_track_id = parts[1]
 			continue
-		if key not in ["--seed", "--participants", "--ticks"]:
+		if key not in ["--seed", "--participants", "--ticks", "--laps"]:
 			errors.append("Argumento desconocido: %s" % argument)
 			continue
 		# El límite de longitud evita desbordar el entero de 64 bits.
@@ -115,6 +133,8 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 				_participants = value
 			"--ticks":
 				_ticks = value
+			"--laps":
+				_laps = value
 	# Un valor fuera de rango llega a validate() con la lista vacía o excedida.
 	_participants = clampi(_participants, 0, RaceConfig.MAX_PARTICIPANTS + 1)
 	return errors

@@ -1,0 +1,98 @@
+class_name Respawn
+extends RefCounted
+## Reaparición: espera, punto de destino y detección de atascos.
+
+const TICKS: int = 120
+const STUCK_TICKS: int = 180
+const STUCK_DISTANCE: float = 1.5
+## Distancia detrás de la meta si todavía no se cruzó ningún punto de control.
+const BEFORE_LINE: float = 6.0
+const LANE_SPACING: float = 2.8
+const ROW_SPACING: float = 3.5
+
+
+## Gestiona la reaparición. Devuelve true si el vehículo no debe avanzar este paso.
+static func update(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
+		stats: VehicleStats, world: SimWorld, track: TrackDefinition) -> bool:
+	if state.respawn_ticks > 0:
+		state.respawn_ticks -= 1
+		if state.respawn_ticks == 0:
+			_finish(state, tuning, stats, world, track)
+		return true
+	if input.respawn or state.position.y < track.fall_height \
+			or state.position.y < track.point_at(state.track_offset).y - track.fall_depth:
+		begin(state, VehicleState.RespawnCause.MANUAL if input.respawn
+				else VehicleState.RespawnCause.FALL, track)
+		return true
+	return false
+
+
+static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
+		track: TrackDefinition) -> void:
+	state.respawn_ticks = TICKS
+	state.respawn_cause = cause
+	if cause == VehicleState.RespawnCause.WRECK:
+		state.respawn_offset = state.track_offset
+	elif state.checkpoints_passed > 0:
+		state.respawn_offset = track.checkpoints[
+				(state.checkpoints_passed - 1) % track.checkpoints.size()]
+	else:
+		state.respawn_offset = fposmod(track.checkpoints[0] - BEFORE_LINE, track.length())
+	state.linear_velocity = Vector3.ZERO
+	state.angular_velocity = Vector3.ZERO
+	state.knock_velocity = Vector3.ZERO
+	state.drift_ticks = 0
+	state.turbo_ticks = 0
+	state.stuck_ticks = 0
+
+
+## Cuenta los pasos en que se pide avanzar y el vehículo no se desplaza.
+static func update_stuck(state: VehicleState, input: VehicleInput,
+		track: TrackDefinition) -> void:
+	if state.respawn_ticks > 0 or (input.throttle <= 0.5 and input.brake <= 0.5):
+		state.stuck_ticks = 0
+		return
+	if state.stuck_ticks == 0:
+		state.stuck_anchor = state.position
+	state.stuck_ticks += 1
+	if state.stuck_ticks <= STUCK_TICKS:
+		return
+	state.stuck_ticks = 0
+	if state.position.distance_to(state.stuck_anchor) < STUCK_DISTANCE:
+		begin(state, VehicleState.RespawnCause.STUCK, track)
+
+
+static func _finish(state: VehicleState, tuning: VehicleTuning, stats: VehicleStats,
+		world: SimWorld, track: TrackDefinition) -> void:
+	if state.respawn_cause == VehicleState.RespawnCause.WRECK:
+		state.integrity = VehicleState.MAX_INTEGRITY
+	var height: float = tuning.flight_height \
+			if tuning.category == VehicleState.Category.AIR else 0.0
+	# Cuatro carriles y dos filas según el id, para no superponer vehículos.
+	var lane: float = (state.id % 4 - 1.5) * LANE_SPACING
+	var offset: float = fposmod(state.respawn_offset
+			- (state.id >> 2) * ROW_SPACING, track.length())
+	# Tras un punto de control la segunda fila va por delante, para no quedar detrás de él.
+	if state.checkpoints_passed > 0 \
+			and state.respawn_cause != VehicleState.RespawnCause.WRECK:
+		offset = fposmod(state.respawn_offset + (state.id >> 2) * ROW_SPACING, track.length())
+	var chosen: Vector3 = track.point_at(offset) + Vector3.UP * height
+	for lateral: float in [lane, -lane, 0.0]:
+		var point: Vector3 = track.point_at(offset) + track.side_at(offset) * lateral \
+				+ Vector3.UP * height
+		if _is_valid(point, tuning, world):
+			chosen = point
+			break
+	VehicleMotion.place(state, chosen, track.direction_at(offset), tuning, stats, world)
+	state.track_offset = offset
+
+
+static func _is_valid(point: Vector3, tuning: VehicleTuning, world: SimWorld) -> bool:
+	var center: Vector3 = point
+	if tuning.category == VehicleState.Category.GROUND:
+		var ground: SimHit = world.raycast(point + Vector3.UP * VehicleMotion.PROBE_UP,
+				point + Vector3.DOWN * 4.0)
+		if not ground.hit or ground.normal.y <= VehicleMotion.FLOOR_NORMAL_Y:
+			return false
+		center = ground.position + Vector3.UP * tuning.ride_height
+	return not world.overlap_sphere(center, tuning.collision_radius).hit

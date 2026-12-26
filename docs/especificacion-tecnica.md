@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.5 (borrador para revisión) |
+| Versión | 0.6 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -156,8 +156,9 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 
 - `VehicleState` contiene solo datos: posición, rotación, velocidades, integridad, turbo, efectos e inventario.
 - Las estadísticas de 1 a 10 se convierten a valores físicos interpolando los valores para 1, 5 y 10 definidos en un recurso `VehicleTuning` por categoría.
+- La velocidad máxima varía poco entre extremos (29,2 a 31 u/s, con 30 en la estadística 5). Con un rango de 25 a 36, el arquetipo Pesado ganaba casi todas las carreras entre bots en Cocina.
 - La forma de colisión depende del **arquetipo y la categoría**, nunca del cosmético (RF-05).
-- Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo.
+- Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo. No chocan quienes reaparecen ni quienes ya llegaron.
 - Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
 
 ### 5.4 Pistas
@@ -177,9 +178,14 @@ Cada pista es una escena con estos elementos obligatorios:
 
 La posición en carrera se ordena por vueltas, puntos de control y distancia hasta el siguiente. Una herramienta de validación rechaza pistas con elementos faltantes, controles inalcanzables o reapariciones dentro de geometría.
 
+- La búsqueda del avance en la curva es local, a partir del valor anterior. Así un recorrido que pasa sobre sí mismo no confunde niveles.
+- Un vehículo reaparece por caída si baja de una altura absoluta (`fall_height`) o si queda cierta distancia por debajo de la curva (`fall_depth`; 9 u en Cocina).
+- Por caída, atasco o pedido manual se vuelve al último punto de control. Al desarmarse, se reaparece en el punto más cercano de la pista.
+- Las pistas heredan de `track_builder.gd` y se inscriben en `track_registry.gd`.
+
 ### 5.5 Powerups
 
-Cada powerup es un recurso `PowerupDef` (tipo, duración, daño, escena visual) asociado a un comportamiento. La tabla de probabilidades es un recurso independiente. Una prueba verifica que cada franja sume 100 %.
+Cada powerup es un recurso `PowerupDef` (tipo, duración, daño, escena visual) asociado a un comportamiento. La tabla de probabilidades es un recurso independiente. Una prueba verifica que cada franja sume 100 %. El peso de los tipos sin powerups disponibles se reparte en proporción entre los demás.
 
 El objetivo del misil se elige al dispararlo. El servidor simula todos los proyectiles y decide los impactos.
 

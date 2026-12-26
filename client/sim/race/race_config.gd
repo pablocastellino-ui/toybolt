@@ -9,6 +9,13 @@ const MAX_PARTICIPANTS: int = 8
 @export var ground_tuning: VehicleTuning
 @export var air_tuning: VehicleTuning
 @export var max_ticks: int = 14400
+@export var laps: int = 3
+@export var countdown_ticks: int = 180
+## Cuenta tras la primera llegada; 0 espera a que lleguen todos.
+@export var finish_countdown_ticks: int = 1800
+@export var powerups: Array[PowerupDef] = []
+@export var powerup_odds: PowerupOdds
+@export var bot_difficulty: BotDifficulty
 
 
 func tuning_for(category: VehicleState.Category) -> VehicleTuning:
@@ -29,6 +36,14 @@ func validate() -> PackedStringArray:
 		var tuning: VehicleTuning = tuning_for(participant.category)
 		if tuning == null or tuning.category != participant.category:
 			errors.append("participante %d: falta el ajuste de su categoría" % index)
+		if participant.is_bot and bot_difficulty == null:
+			errors.append("participante %d: falta la dificultad de los bots" % index)
 	if max_ticks < 1:
 		errors.append("max_ticks debe ser mayor que 0")
+	if laps < 1:
+		errors.append("laps debe ser mayor que 0")
+	if countdown_ticks < 0 or finish_countdown_ticks < 0:
+		errors.append("las cuentas no pueden ser negativas")
+	if not powerups.is_empty() and powerup_odds == null:
+		errors.append("falta la tabla de probabilidades")
 	return errors

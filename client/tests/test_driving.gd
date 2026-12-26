@@ -24,6 +24,7 @@ func _start(category: VehicleState.Category, fixture: Fixture = null) -> void:
 	_fixture = fixture if fixture != null else Fixture.create_flat()
 	var config: RaceConfig = RaceSetup.create(1, category)
 	config.max_ticks = 1000000
+	config.countdown_ticks = 0
 	_simulation = RaceSimulation.new(config, _fixture.world, _fixture.track)
 	_simulation.start()
 	_car = _simulation.state.vehicles[0]
@@ -221,10 +222,14 @@ func test_respawn_after_120_ticks() -> void:
 		assert_true(_car.respawn_ticks > 0, "reaparece antes")
 		_run(_input(), 1)
 		assert_equal(_car.respawn_ticks, 0, "no reapareció")
-		var offset: float = _fixture.track.closest_offset(_car.position)
-		var away: Vector3 = _car.position - _fixture.track.point_at(offset)
+		# Vuelve al último punto de control cruzado (la meta), en su carril.
+		var track: TrackDefinition = _fixture.track
+		var offset: float = 0.0
+		var expected_point: Vector3 = track.point_at(offset) \
+				+ track.side_at(offset) * (-1.5 * Respawn.LANE_SPACING)
+		var away: Vector3 = _car.position - expected_point
 		away.y = 0.0
-		assert_true(away.length() < 0.1, "lejos de la curva: %f" % away.length())
+		assert_true(away.length() < 0.1, "lejos del punto de reaparición: %f" % away.length())
 		var forward: Vector3 = -Basis(_car.rotation).z
 		assert_true(forward.dot(_fixture.track.direction_at(offset)) > 0.99, "orientación")
 		var config: RaceConfig = _simulation.config
@@ -290,6 +295,7 @@ func test_all_archetypes_complete_a_lap() -> void:
 	for category: VehicleState.Category in [GROUND, AIR]:
 		var config: RaceConfig = RaceSetup.create(4, category)
 		config.max_ticks = 1000000
+		config.countdown_ticks = 0
 		var simulation := RaceSimulation.new(config, fixture.world, track)
 		simulation.start()
 		var progress: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -337,6 +343,7 @@ func test_slow_car_gets_over_the_ramp() -> void:
 	VehicleMotion.place(_car, track.point_at(start), track.direction_at(start),
 			_simulation.config.ground_tuning, _simulation.config.participants[0].stats,
 			_fixture.world)
+	_car.track_offset = start
 	var fastest: float = 0.0
 	for index: int in 600:
 		var input: VehicleInput = _input(1.0 if _speed() < 5.0 else 0.0)

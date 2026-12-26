@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 category = 1
-max_speed = Vector3(25, 30, 36)
+max_speed = Vector3(29.2, 30, 31)
 acceleration = Vector3(16, 24, 34)
 turn_rate = Vector3(1.2, 1.7, 2.3)
 collision_radius = 1.0

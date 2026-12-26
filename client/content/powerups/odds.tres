@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PowerupOdds" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/powerups/powerup_odds.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+front = PackedInt32Array(10, 40, 15, 35, 0)
+middle = PackedInt32Array(35, 20, 25, 15, 5)
+back = PackedInt32Array(30, 10, 40, 5, 15)

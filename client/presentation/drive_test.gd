@@ -34,7 +34,7 @@ func _ready() -> void:
 			_autopilot = true
 		elif argument == "--category=air":
 			_category = VehicleState.Category.AIR
-		elif argument != "--category=ground":
+		elif argument not in ["--category=ground", "--drive-test"]:
 			push_warning("Argumento desconocido: %s" % argument)
 
 	var track: TestTrack = TRACK_SCENE.instantiate()
@@ -53,6 +53,8 @@ func _restart() -> void:
 	var config: RaceConfig = RaceSetup.create(1, _category)
 	# Prueba libre: sin límite práctico de tiempo.
 	config.max_ticks = SimClock.seconds_to_ticks(36000.0)
+	config.countdown_ticks = 0
+	config.laps = 100000
 	_simulation = RaceSimulation.new(config, _world, _track)
 	_simulation.start()
 	_previous = _simulation.state.vehicles[0].duplicate_state()
@@ -86,7 +88,7 @@ func _process(delta: float) -> void:
 	_camera.follow(_view.global_transform, Input.is_action_pressed("look_back"), _world, delta)
 	var vehicle: VehicleState = _simulation.state.vehicles[0]
 	var height: float = vehicle.position.y \
-			- _track.point_at(_track.closest_offset(vehicle.position)).y
+			- _track.point_at(vehicle.track_offset).y
 	_hud.show_state(vehicle, _simulation.config.tuning_for(_category), height, _autopilot)
 
 

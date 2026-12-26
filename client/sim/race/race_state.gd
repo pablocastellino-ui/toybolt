@@ -1,42 +1,66 @@
 class_name RaceState
 extends RefCounted
 
-enum Phase { WAITING, RUNNING, FINISHED }
+enum Phase { WAITING, COUNTDOWN, RUNNING, FINISHED }
 
 var tick: int = 0
 var phase: Phase = Phase.WAITING
 var vehicles: Array[VehicleState] = []
+## Estado del generador de la carrera.
+var rng_state: int = 0
+## Paso en que vence la cuenta tras la primera llegada; -1 si no corre.
+var finish_deadline: int = -1
+## Pasos que faltan para que reaparezca cada cápsula; 0 si está disponible.
+var capsule_ticks: PackedInt32Array = PackedInt32Array()
+var missiles: Array[MissileState] = []
+var glues: Array[GluePatch] = []
+var next_missile_id: int = 0
+## Memoria de los bots, por id de vehículo.
+var bots: Dictionary[int, BotMemory] = {}
+
+
+func duplicate_state() -> RaceState:
+	var copy := RaceState.new()
+	copy.tick = tick
+	copy.phase = phase
+	for vehicle: VehicleState in vehicles:
+		copy.vehicles.append(vehicle.duplicate_state())
+	copy.rng_state = rng_state
+	copy.finish_deadline = finish_deadline
+	copy.capsule_ticks = capsule_ticks.duplicate()
+	for missile: MissileState in missiles:
+		copy.missiles.append(missile.duplicate_state())
+	for patch: GluePatch in glues:
+		copy.glues.append(patch.duplicate_state())
+	copy.next_missile_id = next_missile_id
+	for id: int in bots:
+		copy.bots[id] = bots[id].duplicate_state()
+	return copy
 
 
 ## SHA-256 del estado. Todo campo nuevo debe agregarse aquí.
 func digest() -> String:
-	var buffer := StreamPeerBuffer.new()
-	buffer.put_64(tick)
-	buffer.put_u8(phase)
-	buffer.put_u32(vehicles.size())
+	var values: Array = [tick, phase, rng_state, finish_deadline, capsule_ticks,
+			next_missile_id]
 	for vehicle: VehicleState in vehicles:
-		buffer.put_64(vehicle.id)
-		_put_vector3(buffer, vehicle.position)
-		buffer.put_float(vehicle.rotation.x)
-		buffer.put_float(vehicle.rotation.y)
-		buffer.put_float(vehicle.rotation.z)
-		buffer.put_float(vehicle.rotation.w)
-		_put_vector3(buffer, vehicle.linear_velocity)
-		_put_vector3(buffer, vehicle.angular_velocity)
-		buffer.put_64(vehicle.integrity)
-		buffer.put_u8(vehicle.category)
-		buffer.put_u8(int(vehicle.grounded))
-		buffer.put_64(vehicle.drift_ticks)
-		buffer.put_64(vehicle.turbo_ticks)
-		buffer.put_64(vehicle.respawn_ticks)
-		buffer.put_float(vehicle.cruise_speed)
+		_append(values, vehicle)
+	values.append(missiles.size())
+	for missile: MissileState in missiles:
+		_append(values, missile)
+	values.append(glues.size())
+	for patch: GluePatch in glues:
+		_append(values, patch)
+	for id: int in bots:
+		values.append(id)
+		_append(values, bots[id])
 	var context := HashingContext.new()
 	context.start(HashingContext.HASH_SHA256)
-	context.update(buffer.data_array)
+	context.update(var_to_bytes(values))
 	return context.finish().hex_encode()
 
 
-static func _put_vector3(buffer: StreamPeerBuffer, value: Vector3) -> void:
-	buffer.put_float(value.x)
-	buffer.put_float(value.y)
-	buffer.put_float(value.z)
+# Todas las variables del script, para que un campo nuevo no quede fuera.
+static func _append(values: Array, item: Object) -> void:
+	for property: Dictionary in item.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			values.append(item.get(property["name"]))

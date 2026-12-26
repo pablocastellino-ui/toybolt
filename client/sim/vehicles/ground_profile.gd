@@ -5,7 +5,7 @@ extends RefCounted
 
 static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
 		stats: VehicleStats, world: SimWorld, track: TrackDefinition, dt: float) -> void:
-	if VehicleMotion.update_respawn(state, input, tuning, stats, world, track):
+	if Respawn.update(state, input, tuning, stats, world, track):
 		return
 
 	var basis := Basis(state.rotation)
@@ -36,6 +36,8 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var brake_factor: float = surface.braking if surface != null else 1.0
 
 	var max_speed: float = tuning.max_speed_for(stats) * speed_factor
+	if state.slow_ticks > 0:
+		max_speed *= state.slow_factor
 	var turbo: bool = state.turbo_ticks > 0
 	if turbo:
 		max_speed *= tuning.turbo_speed_factor
@@ -134,8 +136,8 @@ static func _update_drift(state: VehicleState, input: VehicleInput, tuning: Vehi
 			var charge: float = clampf(
 					float(state.drift_ticks - tuning.drift_min_ticks)
 					/ maxi(1, tuning.drift_full_ticks - tuning.drift_min_ticks), 0.0, 1.0)
-			state.turbo_ticks = roundi(
-					lerpf(tuning.turbo_min_ticks, tuning.turbo_max_ticks, charge))
+			state.turbo_ticks = maxi(state.turbo_ticks, roundi(
+					lerpf(tuning.turbo_min_ticks, tuning.turbo_max_ticks, charge)))
 		state.drift_ticks = 0
 		return
 	if forward_speed < tuning.drift_min_speed * 0.5:

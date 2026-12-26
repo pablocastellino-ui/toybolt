@@ -5,7 +5,7 @@ extends RefCounted
 
 static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
 		stats: VehicleStats, world: SimWorld, track: TrackDefinition, dt: float) -> void:
-	if VehicleMotion.update_respawn(state, input, tuning, stats, world, track):
+	if Respawn.update(state, input, tuning, stats, world, track):
 		return
 
 	var angles: Vector3 = Basis(state.rotation).get_euler()
@@ -13,10 +13,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var yaw: float = angles.y
 	var roll: float = angles.z
 
-	var cruise: float = state.cruise_speed
-	cruise += tuning.acceleration_for(stats) * 0.5 * input.throttle * dt
-	cruise -= tuning.brake_deceleration * 0.4 * input.brake * dt
-	state.cruise_speed = clampf(cruise, tuning.min_speed_for(stats), tuning.max_speed_for(stats))
+	_update_cruise(state, input, tuning, stats, dt)
 
 	var yaw_rate: float = lerpf(state.angular_velocity.y,
 			-input.steer * tuning.turn_rate_for(stats), minf(1.0, tuning.yaw_response * dt))
@@ -27,7 +24,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var pitch_target: float = input.pitch * max_pitch
 
 	# Límites suaves: cuánto se penetró en cada franja del borde (0 a 1).
-	var offset: float = track.closest_offset(state.position)
+	var offset: float = track.closest_offset_near(state.position, state.track_offset)
 	var center: Vector3 = track.point_at(offset)
 	var along: Vector3 = track.direction_at(offset)
 	var side: Vector3 = along.cross(Vector3.UP).normalized()
@@ -57,13 +54,17 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var velocity: Vector3 = forward * state.cruise_speed
 	velocity -= side * (signf(lateral) * outward * tuning.corridor_push)
 	velocity.y += (low - high) * tuning.corridor_push
+	velocity += state.knock_velocity
+	state.knock_velocity *= exp(-tuning.knock_decay * dt)
+	if state.knock_velocity.length_squared() < 0.01:
+		state.knock_velocity = Vector3.ZERO
 
 	var start: Vector3 = state.position
-	var target: Vector3 = _clamp_to_corridor(start + velocity * dt, track)
+	var target: Vector3 = _clamp_to_corridor(start + velocity * dt, state.track_offset, track)
 	state.linear_velocity = velocity
 	var wall: SimHit = VehicleMotion.move(
 			state, target - start, tuning.collision_radius, world)
-	state.position = _clamp_to_corridor(state.position, track)
+	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
 	if wall != null:
 		var away := Vector3(wall.normal.x, 0.0, wall.normal.z)
 		if away.length_squared() > 0.01 and forward.dot(away) < 0.0:
@@ -84,6 +85,29 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	state.rotation = Basis.from_euler(Vector3(pitch, yaw, roll)) \
 			.get_rotation_quaternion().normalized()
 	state.grounded = false
+	if state.turbo_ticks > 0:
+		state.turbo_ticks -= 1
+
+
+# La velocidad vuelve de forma gradual tras un golpe o un turbo, sin saltos.
+static func _update_cruise(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
+		stats: VehicleStats, dt: float) -> void:
+	var factor: float = state.slow_factor if state.slow_ticks > 0 else 1.0
+	var minimum: float = tuning.min_speed_for(stats) * factor
+	var maximum: float = tuning.max_speed_for(stats) * factor
+	var cruise: float = state.cruise_speed
+	cruise += tuning.acceleration_for(stats) * 0.5 * input.throttle * dt
+	cruise -= tuning.brake_deceleration * 0.4 * input.brake * dt
+	if state.turbo_ticks > 0:
+		maximum *= tuning.turbo_speed_factor
+		cruise = maxf(cruise, minf(maximum, cruise + tuning.turbo_acceleration * dt))
+	if cruise > maximum:
+		cruise = maxf(maximum, minf(cruise, state.cruise_speed)
+				- tuning.overspeed_deceleration * dt)
+	elif cruise < minimum:
+		cruise = minf(minimum, maxf(cruise, state.cruise_speed)
+				+ tuning.acceleration_for(stats) * dt)
+	state.cruise_speed = cruise
 
 
 static func _turn_toward(yaw: float, forward: Vector3, target: Vector3, max_angle: float) -> float:
@@ -93,10 +117,11 @@ static func _turn_toward(yaw: float, forward: Vector3, target: Vector3, max_angl
 	return yaw + clampf(-from.angle_to(to), -max_angle, max_angle)
 
 
-static func _clamp_to_corridor(position: Vector3, track: TrackDefinition) -> Vector3:
-	var offset: float = track.closest_offset(position)
+static func _clamp_to_corridor(position: Vector3, hint: float,
+		track: TrackDefinition) -> Vector3:
+	var offset: float = track.closest_offset_near(position, hint)
 	var center: Vector3 = track.point_at(offset)
-	var side: Vector3 = track.direction_at(offset).cross(Vector3.UP).normalized()
+	var side: Vector3 = track.side_at(offset)
 	var lateral: float = (position - center).dot(side)
 	var limited: float = clampf(lateral, -track.corridor_half_width, track.corridor_half_width)
 	position += side * (limited - lateral)

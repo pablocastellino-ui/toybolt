@@ -2,6 +2,11 @@ class_name TrackDefinition
 extends RefCounted
 ## Datos de una pista que usa la simulación.
 
+## Separación buscada entre los puntos precalculados de la curva.
+const SAMPLE_SPACING: float = 1.0
+## Ventana de búsqueda por paso: un vehículo avanza menos de 2 u en un paso.
+const SEARCH_WINDOW: float = 10.0
+
 ## Curva central cerrada: el último punto repite el primero.
 var curve: Curve3D
 var half_width: float = 8.0
@@ -12,14 +17,66 @@ var corridor_max_height: float = 18.0
 var spawns: Array[Transform3D] = []
 ## Por debajo de esta altura el vehículo reaparece.
 var fall_height: float = -15.0
+## También reaparece quien cae esta distancia por debajo de la curva (pistas en varios niveles).
+var fall_depth: float = INF
+## Distancias sobre la curva, en orden creciente; la primera es la meta.
+var checkpoints: PackedFloat32Array = PackedFloat32Array([0.0])
+var capsules: Array[CapsuleSpot] = []
+
+var _length: float = 0.0
+var _spacing: float = 0.0
+var _samples: PackedVector3Array = PackedVector3Array()
+
+
+## Precalcula puntos equidistantes. Llamar de nuevo si cambia la curva.
+func prepare() -> void:
+	_length = curve.get_baked_length()
+	var count: int = maxi(4, ceili(_length / SAMPLE_SPACING))
+	_spacing = _length / count
+	_samples.resize(count)
+	for index: int in count:
+		_samples[index] = curve.sample_baked(index * _spacing)
 
 
 func length() -> float:
 	return curve.get_baked_length()
 
 
+## Búsqueda global: solo para colocar vehículos, porque la pista puede pasar sobre sí misma.
 func closest_offset(position: Vector3) -> float:
 	return curve.get_closest_offset(position)
+
+
+## Distancia sobre la curva más próxima a position, buscando solo cerca de hint.
+func closest_offset_near(position: Vector3, hint: float,
+		window: float = SEARCH_WINDOW) -> float:
+	if _samples.is_empty():
+		prepare()
+	var count: int = _samples.size()
+	var center: int = roundi(hint / _spacing)
+	var reach: int = mini(ceili(window / _spacing), count >> 1)
+	var best: int = 0
+	var best_distance: float = INF
+	for index: int in range(center - reach, center + reach + 1):
+		var distance: float = position.distance_squared_to(_samples[posmod(index, count)])
+		if distance < best_distance:
+			best_distance = distance
+			best = index
+	# Proyección sobre los dos tramos vecinos para no saltar de punto en punto.
+	var middle: Vector3 = _samples[posmod(best, count)]
+	var result: float = best * _spacing
+	var error: float = best_distance
+	for side: int in [-1, 1]:
+		var segment: Vector3 = _samples[posmod(best + side, count)] - middle
+		var size: float = segment.length_squared()
+		if size <= 0.000001:
+			continue
+		var along: float = clampf((position - middle).dot(segment) / size, 0.0, 1.0)
+		var distance: float = position.distance_squared_to(middle + segment * along)
+		if distance < error:
+			error = distance
+			result = (best + side * along) * _spacing
+	return fposmod(result, _length)
 
 
 func point_at(offset: float) -> Vector3:
@@ -29,3 +86,14 @@ func point_at(offset: float) -> Vector3:
 func direction_at(offset: float) -> Vector3:
 	var step: Vector3 = point_at(offset + 0.5) - point_at(offset - 0.5)
 	return step.normalized() if step.length_squared() > 0.000001 else Vector3.FORWARD
+
+
+## Dirección horizontal hacia la derecha del sentido de carrera.
+func side_at(offset: float) -> Vector3:
+	return direction_at(offset).cross(Vector3.UP).normalized()
+
+
+## Diferencia con signo entre dos distancias, por el camino más corto.
+func offset_delta(from: float, to: float) -> float:
+	var half: float = length() * 0.5
+	return wrapf(to - from, -half, half)
