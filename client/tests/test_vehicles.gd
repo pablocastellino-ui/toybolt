@@ -76,9 +76,16 @@ func test_duplicate_state_is_independent() -> void:
 	original.linear_velocity = Vector3(4, 5, 6)
 	original.angular_velocity = Vector3(7, 8, 9)
 	original.integrity = 40
+	original.category = VehicleState.Category.AIR
+	original.grounded = true
+	original.drift_ticks = 11
+	original.turbo_ticks = 12
+	original.respawn_ticks = 13
+	original.cruise_speed = 14.0
 	var copy: VehicleState = original.duplicate_state()
 	for property: String in [
-			"id", "position", "rotation", "linear_velocity", "angular_velocity", "integrity"]:
+			"id", "position", "rotation", "linear_velocity", "angular_velocity", "integrity",
+			"category", "grounded", "drift_ticks", "turbo_ticks", "respawn_ticks", "cruise_speed"]:
 		assert_equal(copy.get(property), original.get(property), property)
 	copy.integrity = 10
 	assert_equal(original.integrity, 40, "original intacto")

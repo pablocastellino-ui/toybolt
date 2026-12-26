@@ -8,6 +8,7 @@ var pitch: float = 0.0
 var drift: bool = false
 var use_powerup: bool = false
 var aim_back: bool = false
+var respawn: bool = false
 
 
 ## Limita los rangos y anula los valores no finitos.

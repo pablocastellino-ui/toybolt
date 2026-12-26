@@ -21,6 +21,8 @@ var _failure_count: int = 0
 
 
 func _initialize() -> void:
+	# Las consultas físicas necesitan que el árbol ya haya iniciado.
+	await process_frame
 	OS.add_logger(_errors)
 	for file: String in DirAccess.get_files_at(TESTS_DIR):
 		if file.begins_with("test_") and file.ends_with(".gd"):
@@ -52,7 +54,11 @@ func _run_method(script: GDScript, file: String, method: String) -> void:
 	_run_count += 1
 	var errors_before: int = _errors.count
 	var test: RefCounted = script.new()
+	if test.has_method("before_each"):
+		test.call("before_each")
 	test.call(method)
+	if test.has_method("after_each"):
+		test.call("after_each")
 	var failures: PackedStringArray = test.get("failures")
 	if _errors.count > errors_before:
 		failures.append("se registraron errores o advertencias durante la prueba")

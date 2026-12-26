@@ -1,4 +1,4 @@
-# Importa el proyecto, corre las pruebas y una carrera headless.
+# Importa el proyecto, corre las pruebas y las carreras headless.
 # Uso: tools/check.ps1 [-Godot <ruta>]   (o variable de entorno GODOT)
 param(
     [string]$Godot = $env:GODOT
@@ -37,6 +37,8 @@ function Invoke-Step {
 Invoke-Step "Importacion" @("--import")
 Invoke-Step "Pruebas" @("--script", "res://tests/run_tests.gd")
 Invoke-Step "Carrera headless" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=14400")
+Invoke-Step "Carrera de autos con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=3600", "--category=ground", "--autopilot")
+Invoke-Step "Carrera de aviones con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=3600", "--category=air", "--autopilot")
 
 Write-Host "OK"
 exit 0

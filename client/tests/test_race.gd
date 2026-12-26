@@ -1,12 +1,25 @@
 extends "res://tests/base_test.gd"
 
 
+const Fixture: GDScript = preload("res://tests/track_fixture.gd")
+const RaceSetup: GDScript = preload("res://content/race_setup.gd")
+
+var _fixture: Fixture
+
+
+func before_each() -> void:
+	_fixture = Fixture.create_flat()
+
+
+func after_each() -> void:
+	_fixture.dispose()
+
+
 func _create(race_seed: int = 7, participants: int = 8, max_ticks: int = 100) -> RaceSimulation:
-	var config := RaceConfig.new()
+	var config: RaceConfig = RaceSetup.create(participants, VehicleState.Category.GROUND)
 	config.race_seed = race_seed
-	config.participant_count = participants
 	config.max_ticks = max_ticks
-	return RaceSimulation.new(config)
+	return RaceSimulation.new(config, _fixture.world, _fixture.track)
 
 
 func _run(simulation: RaceSimulation, inputs: Dictionary[int, VehicleInput] = {}) -> Array[RaceEvent]:
@@ -18,16 +31,22 @@ func _run(simulation: RaceSimulation, inputs: Dictionary[int, VehicleInput] = {}
 
 
 func test_config_validation() -> void:
-	var config := RaceConfig.new()
-	assert_true(config.validate().is_empty(), "valores por defecto")
-	for participants: int in [1, 8]:
-		config.participant_count = participants
-		assert_true(config.validate().is_empty(), "%d participantes" % participants)
+	var config: RaceConfig = RaceSetup.create(8, VehicleState.Category.GROUND)
+	assert_true(config.validate().is_empty(), "8 participantes")
+	assert_true(RaceSetup.create(1, VehicleState.Category.AIR).validate().is_empty(), "1 aéreo")
 	for participants: int in [0, 9]:
-		config.participant_count = participants
-		assert_equal(config.validate().size(), 1, "%d participantes" % participants)
+		assert_equal(RaceSetup.create(participants, VehicleState.Category.GROUND).validate().size(),
+				1, "%d participantes" % participants)
+	config = RaceSetup.create(0, VehicleState.Category.GROUND)
 	config.max_ticks = 0
 	assert_equal(config.validate().size(), 2, "ambos errores")
+	config = RaceSetup.create(2, VehicleState.Category.GROUND)
+	config.participants[1].stats = VehicleStats.new()
+	config.participants[1].stats.speed = 6
+	assert_equal(config.validate().size(), 1, "estadísticas inválidas")
+	config = RaceSetup.create(1, VehicleState.Category.AIR)
+	config.air_tuning = null
+	assert_equal(config.validate().size(), 1, "sin ajuste")
 
 
 func test_starting_grid() -> void:
@@ -104,6 +123,12 @@ func test_digest_changes_with_every_field() -> void:
 		func() -> void: vehicle.linear_velocity.x = 1.0,
 		func() -> void: vehicle.angular_velocity.z = 1.0,
 		func() -> void: vehicle.integrity = 75,
+		func() -> void: vehicle.category = VehicleState.Category.AIR,
+		func() -> void: vehicle.grounded = not vehicle.grounded,
+		func() -> void: vehicle.drift_ticks = 5,
+		func() -> void: vehicle.turbo_ticks = 5,
+		func() -> void: vehicle.respawn_ticks = 5,
+		func() -> void: vehicle.cruise_speed = 3.0,
 		func() -> void: state.vehicles.pop_back(),
 	]
 	for index: int in changes.size():

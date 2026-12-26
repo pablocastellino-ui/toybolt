@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="VehicleTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/vehicles/vehicle_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+category = 1
+max_speed = Vector3(25, 30, 36)
+acceleration = Vector3(16, 24, 34)
+turn_rate = Vector3(1.2, 1.7, 2.3)
+collision_radius = 1.0
+brake_deceleration = 45.0
+min_speed_factor = 0.55
+max_pitch_degrees = 45.0
+pitch_rate_degrees = 110.0
+bank_degrees = 35.0
+bank_response = 7.0
+yaw_response = 9.0
+corridor_soft_margin = 3.0
+corridor_push = 10.0
+corridor_steer_rate = 2.5
+obstacle_deflect_rate = 6.0
+flight_height = 8.0

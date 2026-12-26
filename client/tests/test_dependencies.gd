@@ -36,3 +36,20 @@ func test_sim_scripts_are_not_nodes() -> void:
 		assert_true(
 				ClassDB.is_parent_class(base, &"RefCounted"),
 				"%s extiende %s; se espera RefCounted o Resource" % [path, base])
+
+
+# Las clases globales evitan las rutas: hay que comprobarlas por nombre.
+func test_sim_does_not_use_outer_global_classes() -> void:
+	var outer: PackedStringArray = PackedStringArray()
+	var inner: int = 0
+	for info: Dictionary in ProjectSettings.get_global_class_list():
+		if String(info["path"]).begins_with(SIM_DIR + "/"):
+			inner += 1
+		else:
+			outer.append(info["class"])
+	assert_true(inner > 0, "la lista de clases globales está vacía")
+	for path: String in _find_scripts(SIM_DIR):
+		var source: String = FileAccess.get_file_as_string(path)
+		for name: String in outer:
+			var word: RegEx = RegEx.create_from_string("\\b%s\\b" % name)
+			assert_true(word.search(source) == null, "%s usa la clase %s" % [path, name])

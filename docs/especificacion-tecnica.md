@@ -144,7 +144,8 @@ Una sola interfaz con tres perfiles de movimiento:
 
 ```gdscript
 # Función sin efectos visuales: puede repetirse al corregir la predicción.
-func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning, dt: float) -> void
+static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
+		stats: VehicleStats, world: SimWorld, track: TrackDefinition, dt: float) -> void
 ```
 
 | Perfil | Modelo |
@@ -154,9 +155,10 @@ func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning, dt: f
 | Espacial | Aceleración con inercia, amortiguación y esquiva lateral con espera |
 
 - `VehicleState` contiene solo datos: posición, rotación, velocidades, integridad, turbo, efectos e inventario.
-- Las estadísticas de 1 a 10 se convierten a valores físicos mediante curvas en un recurso `VehicleTuning`.
+- Las estadísticas de 1 a 10 se convierten a valores físicos interpolando los valores para 1, 5 y 10 definidos en un recurso `VehicleTuning` por categoría.
 - La forma de colisión depende del **arquetipo y la categoría**, nunca del cosmético (RF-05).
 - Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo.
+- Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
 
 ### 5.4 Pistas
 

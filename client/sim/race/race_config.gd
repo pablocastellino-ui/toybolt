@@ -5,15 +5,30 @@ const MIN_PARTICIPANTS: int = 1
 const MAX_PARTICIPANTS: int = 8
 
 @export var race_seed: int = 0
-@export var participant_count: int = MAX_PARTICIPANTS
+@export var participants: Array[RaceParticipant] = []
+@export var ground_tuning: VehicleTuning
+@export var air_tuning: VehicleTuning
 @export var max_ticks: int = 14400
+
+
+func tuning_for(category: VehicleState.Category) -> VehicleTuning:
+	return air_tuning if category == VehicleState.Category.AIR else ground_tuning
 
 
 ## Devuelve los errores de configuración; vacío si es válida.
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
-	if participant_count < MIN_PARTICIPANTS or participant_count > MAX_PARTICIPANTS:
-		errors.append("participant_count debe estar entre %d y %d" % [MIN_PARTICIPANTS, MAX_PARTICIPANTS])
+	if participants.size() < MIN_PARTICIPANTS or participants.size() > MAX_PARTICIPANTS:
+		errors.append("participants debe tener entre %d y %d elementos"
+				% [MIN_PARTICIPANTS, MAX_PARTICIPANTS])
+	for index: int in participants.size():
+		var participant: RaceParticipant = participants[index]
+		if participant == null or participant.stats == null or not participant.stats.is_valid():
+			errors.append("participante %d: estadísticas inválidas" % index)
+			continue
+		var tuning: VehicleTuning = tuning_for(participant.category)
+		if tuning == null or tuning.category != participant.category:
+			errors.append("participante %d: falta el ajuste de su categoría" % index)
 	if max_ticks < 1:
 		errors.append("max_ticks debe ser mayor que 0")
 	return errors

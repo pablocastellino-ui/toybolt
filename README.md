@@ -12,20 +12,44 @@ Juego de carreras con combate entre vehículos en miniatura. Las especificacione
 
 En el administrador de proyectos de Godot, importar `client/project.godot`.
 
+## Jugar la prueba de manejo
+
+Un auto y un avión en una pista de prueba. Desde el editor, ejecutar el proyecto (F5); o desde la terminal, tras importar:
+
+```powershell
+godot --path client
+godot --path client -- --category=air
+godot --path client -- --autopilot
+```
+
+`--category=air` empieza con el avión y `--autopilot` conduce solo.
+
+| Acción | Teclado | Mando (Xbox) |
+|---|---|---|
+| Acelerar / frenar | W / S | RT / LT |
+| Girar | A / D | Stick izquierdo |
+| Subir / bajar (avión) | Flecha arriba / abajo | Stick derecho |
+| Derrapar (auto); soltar da turbo | Espacio | A |
+| Mirar atrás | C | RB |
+| Reaparecer | R (mantener) | Y (mantener) |
+| Cambiar entre auto y avión (reinicia) | Tab | — |
+
+Los valores de manejo están en `client/content/vehicles/tuning/`.
+
 ## Probar
 
 ```powershell
 tools/check.ps1 -Godot "ruta/al/ejecutable_console.exe"
 ```
 
-Importa el proyecto, corre las pruebas y simula una carrera. La ruta también puede definirse en la variable `GODOT`.
+Importa el proyecto, corre las pruebas y simula tres carreras (sin entradas, y con piloto automático para autos y aviones). La ruta también puede definirse en la variable `GODOT`.
 
 ## Carrera headless
 
 Requiere haber importado el proyecto (`godot --headless --path client --import`).
 
 ```powershell
-godot --headless --no-header --path client res://server/server_main.tscn -- --seed=1 --participants=8 --ticks=14400
+godot --headless --no-header --path client res://server/server_main.tscn -- --seed=1 --participants=8 --ticks=14400 --category=ground --autopilot
 ```
 
-Con `--realtime` avanza a 60 pasos por segundo. Imprime una línea JSON; el código de salida es 0 al terminar y 2 si un argumento no es válido.
+`--category` admite `ground` o `air`; sin `--autopilot` los vehículos avanzan sin entradas. Con `--realtime` avanza a 60 pasos por segundo. Imprime una línea JSON; el código de salida es 0 al terminar y 2 si un argumento no es válido.
