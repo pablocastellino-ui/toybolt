@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.2 (borrador para revisión) |
+| Versión | 0.3 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-83), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
@@ -185,4 +185,13 @@ Los modelos base se generan con ayuda de IA y se corrigen en Blender antes de en
 3. Revisar que no se parezca a un producto o marca reconocible.
 4. Registrar el origen: herramienta, fecha, pedido, licencia y cambios hechos.
 
-El registro es necesario porque Steam pide declarar el uso de IA en el contenido del juego. Antes de elegir la herramienta hay que confirmar que su licencia permita uso comercial.
+El registro es necesario porque Steam pide declarar el uso de IA en el contenido del juego.
+
+**Herramienta: Blender.** Revisado el 26/12/2026.
+
+| Tema | Condición |
+|---|---|
+| Programa | Licencia GNU GPL; uso comercial permitido, sin costo ni regalías |
+| Modelos, texturas y renders | La GPL [no alcanza a las obras creadas con Blender](https://docs.blender.org/manual/en/latest/getting_started/about/license.html); pueden venderse dentro del juego |
+| Scripts que usan la API de Blender (`bpy`) | Si se distribuyen, deben publicarse bajo una licencia compatible con la GPL. Se guardan en `art/` o `tools/` y no se incluyen en el juego |
+| Complementos, generadores de IA y bibliotecas | Tienen licencia propia; se revisa cada uno antes de usarlo |
