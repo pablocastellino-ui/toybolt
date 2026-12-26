@@ -3,10 +3,11 @@ extends Node3D
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const Props: GDScript = preload("res://presentation/prop_models.gd")
+const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 
 const TRAIL_PIECES: int = 7
 
-var _simulation: RaceSimulation
+var _source: RaceSource
 var _capsules: Array[Node3D] = []
 var _missiles: Dictionary[int, Node3D] = {}
 var _trails: Dictionary[int, Array] = {}
@@ -15,12 +16,12 @@ var _time: float = 0.0
 var _models: Props = Props.new()
 
 
-func setup(simulation: RaceSimulation) -> void:
-	_simulation = simulation
+func setup(source: RaceSource) -> void:
+	_source = source
 
 
 func _ready() -> void:
-	for spot: CapsuleSpot in _simulation.track.capsules:
+	for spot: CapsuleSpot in _source.track.capsules:
 		var capsule: Node3D = _models.capsule(spot.type == CapsuleSpot.Type.REPAIR)
 		capsule.position = spot.position
 		add_child(capsule)
@@ -31,7 +32,8 @@ func update(delta: float) -> void:
 	_time += delta
 	for index: int in _capsules.size():
 		var capsule: Node3D = _capsules[index]
-		capsule.visible = _simulation.state.capsule_ticks[index] == 0
+		capsule.visible = index < _source.state.capsule_ticks.size() \
+				and _source.state.capsule_ticks[index] == 0
 		capsule.rotation.y = _time * 1.5
 	_update_missiles()
 	_update_glues()
@@ -39,7 +41,7 @@ func update(delta: float) -> void:
 
 func _update_missiles() -> void:
 	var alive: Dictionary[int, bool] = {}
-	for missile: MissileState in _simulation.state.missiles:
+	for missile: MissileState in _source.state.missiles:
 		alive[missile.id] = true
 		if not _missiles.has(missile.id):
 			var model: Node3D = _models.missile()
@@ -70,12 +72,12 @@ func _update_missiles() -> void:
 
 
 func _update_glues() -> void:
-	var patches: Array[GluePatch] = _simulation.state.glues
+	var patches: Array[GluePatch] = _source.state.glues
 	while _glues.size() > patches.size():
 		_glues.pop_back().queue_free()
 	for index: int in patches.size():
 		var patch: GluePatch = patches[index]
-		var track: TrackDefinition = _simulation.track
+		var track: TrackDefinition = _source.track
 		var height: float = patch.position.y \
 				- track.point_at(track.closest_offset(patch.position)).y
 		var cloud: bool = height > 3.0
@@ -87,5 +89,5 @@ func _update_glues() -> void:
 			_glues[index].queue_free()
 			_glues[index] = _models.glue(cloud)
 			add_child(_glues[index])
-		var lift: float = 0.0 if cloud else -_simulation.config.ground_tuning.ride_height + 0.1
+		var lift: float = 0.0 if cloud else -_source.config.ground_tuning.ride_height + 0.1
 		_glues[index].position = patch.position + Vector3.UP * lift

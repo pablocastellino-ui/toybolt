@@ -1,0 +1,53 @@
+extends RefCounted
+## De dónde sale la carrera que se muestra: la simulación local o la predicción
+## de una carrera en línea. La presentación solo conoce esto.
+
+var online: bool = false
+var config: RaceConfig
+var track: TrackDefinition
+var world: SimWorld
+var state: RaceState
+var player_id: int = 0
+var category: VehicleState.Category = VehicleState.Category.GROUND
+
+
+func paint_of(id: int) -> int:
+	return id
+
+
+## Marca que acompaña al número del vehículo.
+func tag_of(_id: int) -> String:
+	return ""
+
+
+## Hechos del comienzo.
+func start() -> Array[RaceEvent]:
+	return []
+
+
+## Paso fijo del motor.
+func physics_step() -> Array[RaceEvent]:
+	return []
+
+
+## Una vez por fotograma.
+func frame(_delta: float) -> Array[RaceEvent]:
+	return []
+
+
+## Estado del paso anterior de un vehículo, para interpolar.
+func previous(id: int) -> VehicleState:
+	return state.vehicles[id]
+
+
+func weight() -> float:
+	return 1.0
+
+
+## Desvío con que se dibuja el vehículo mientras absorbe una corrección.
+func view_offset(_id: int) -> Vector3:
+	return Vector3.ZERO
+
+
+func view_rotation(_id: int) -> Quaternion:
+	return Quaternion.IDENTITY

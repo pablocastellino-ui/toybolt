@@ -1,0 +1,528 @@
+class_name NetServer
+extends RefCounted
+## Sala y carrera autoritativas. poll() atiende la red y tick() avanza un paso
+## (60 por segundo). Los plazos se cuentan en pasos propios, no con los de ENet.
+
+## Registro sin datos personales ni secretos.
+signal logged(event: String, data: Dictionary)
+
+enum Phase { LOBBY, RACE, CLOSING, CLOSED }
+
+const RaceSetup: GDScript = preload("res://content/race_setup.gd")
+const RaceReport: GDScript = preload("res://server/race_report.gd")
+
+const MAX_CLIENT_PACKET: int = 64
+## Cubo de paquetes por par: ráfaga permitida y reposición por paso.
+const BURST: float = 180.0
+const REFILL: float = 2.0
+const MAX_INVALID: int = 20
+const MAX_EXCESS: int = 600
+const HELLO_TIMEOUT: int = 300
+## Espera máxima para vaciar las conexiones al cerrar.
+const FLUSH_TICKS: int = 180
+
+
+class Link:
+	var seat: NetSeat = null
+	var tokens: float = BURST
+	var invalid: int = 0
+	var excess: int = 0
+	var connected_at: int = 0
+	var closing: bool = false
+
+
+var participants: int = RaceConfig.MAX_PARTICIPANTS
+var min_players: int = 1
+var laps: int = 3
+var countdown_ticks: int = 180
+var finish_countdown_ticks: int = 1800
+var category: VehicleState.Category = VehicleState.Category.GROUND
+var track_id: String = ""
+## Termina al acabar una carrera.
+var once: bool = false
+## 0 usa una semilla aleatoria.
+var race_seed: int = 0
+
+var phase: Phase = Phase.LOBBY
+var simulation: RaceSimulation = null
+var seats: Dictionary[int, NetSeat] = {}
+## Paso propio del servidor.
+var now: int = 0
+var invalid_packets: int = 0
+var dropped_packets: int = 0
+var late_inputs: int = 0
+var missed_inputs: int = 0
+
+var _transport: NetTransport
+var _world: SimWorld
+var _track: TrackDefinition
+var _links: Dictionary[int, Link] = {}
+var _crypto: Crypto = Crypto.new()
+var _race: int = 0
+var _race_info: Dictionary = {}
+var _report: RaceReport
+var _result: PackedByteArray = PackedByteArray()
+var _glue_signature: Array = []
+var _close_deadline: int = 0
+
+
+func _init(transport: NetTransport, world: SimWorld, track: TrackDefinition) -> void:
+	_transport = transport
+	_world = world
+	_track = track
+
+
+func peer_count() -> int:
+	return _links.size()
+
+
+func is_done() -> bool:
+	return phase == Phase.CLOSED
+
+
+func poll() -> void:
+	if phase == Phase.CLOSED:
+		return
+	for event: Dictionary in _transport.poll():
+		var peer: int = event["peer"]
+		match event["kind"] as NetTransport.Kind:
+			NetTransport.Kind.CONNECTED:
+				var link := Link.new()
+				link.connected_at = now
+				_links[peer] = link
+			NetTransport.Kind.DISCONNECTED:
+				var gone: Link = _links.get(peer)
+				if gone != null and gone.seat != null and gone.seat.peer == peer:
+					gone.seat.peer = 0
+				_links.erase(peer)
+			NetTransport.Kind.PACKET:
+				_receive(peer, event["channel"], event["data"])
+
+
+func tick() -> void:
+	if phase == Phase.CLOSED:
+		return
+	now += 1
+	_check_links()
+	_check_seats()
+	match phase:
+		Phase.LOBBY:
+			if _can_start():
+				_start_race()
+			elif now % 30 == 0:
+				_send_lobby()
+		Phase.RACE:
+			_step_race()
+		Phase.CLOSING:
+			_check_closed()
+	_transport.flush()
+
+
+## Avisa a los jugadores y libera la red.
+func close() -> void:
+	if phase == Phase.CLOSED:
+		return
+	for peer: int in _links:
+		if _links[peer].closing:
+			continue
+		_send(peer, NetMessages.goodbye(NetProtocol.Reason.SERVER_CLOSED))
+		_transport.disconnect_peer(peer)
+	_transport.flush()
+	_transport.close()
+	phase = Phase.CLOSED
+
+
+func _receive(peer: int, channel: int, data: PackedByteArray) -> void:
+	var link: Link = _links.get(peer)
+	if link == null or link.closing:
+		return
+	if link.tokens < 1.0:
+		dropped_packets += 1
+		link.excess += 1
+		if link.excess > MAX_EXCESS:
+			_kick(peer, link)
+		return
+	link.tokens -= 1.0
+	if data.size() > MAX_CLIENT_PACKET or not _dispatch(peer, link, channel, data):
+		invalid_packets += 1
+		link.invalid += 1
+		if link.invalid >= MAX_INVALID:
+			_kick(peer, link)
+
+
+# Devuelve false si el paquete no es válido en este canal y estado.
+func _dispatch(peer: int, link: Link, channel: int, data: PackedByteArray) -> bool:
+	var message: int = NetMessages.type_of(data)
+	var control: bool = channel == NetProtocol.CHANNEL_CONTROL
+	var seat: NetSeat = link.seat
+	if seat == null:
+		return control and message == NetProtocol.Message.HELLO and _hello(peer, link, data)
+	match message:
+		NetProtocol.Message.INPUT:
+			if channel != NetProtocol.CHANNEL_INPUT:
+				return false
+			var packet: Dictionary = NetInputCodec.decode(data)
+			if packet.is_empty():
+				return false
+			_heard(seat)
+			_accept_input(seat, packet)
+		NetProtocol.Message.KEEPALIVE:
+			if not control or not NetMessages.is_simple(data, NetProtocol.Message.KEEPALIVE):
+				return false
+			_heard(seat)
+		NetProtocol.Message.READY:
+			var request: Dictionary = NetMessages.decode_ready(data)
+			if not control or request.is_empty():
+				return false
+			_heard(seat)
+			# Con la carrera en curso puede llegar un aviso atrasado: se ignora.
+			if phase == Phase.LOBBY and seat.ready != request["ready"]:
+				seat.ready = request["ready"]
+				_log("ready", {"id": seat.id, "ready": seat.ready})
+				_send_lobby()
+		NetProtocol.Message.LEAVE:
+			if not control or not NetMessages.is_simple(data, NetProtocol.Message.LEAVE):
+				return false
+			_log("left", {"id": seat.id})
+			_release(seat)
+			_drop(peer, link)
+		_:
+			return false
+	return true
+
+
+func _heard(seat: NetSeat) -> void:
+	seat.last_packet = now
+	seat.confirmed = true
+
+
+func _hello(peer: int, link: Link, data: PackedByteArray) -> bool:
+	var hello: Dictionary = NetMessages.decode_hello(data)
+	if hello.is_empty():
+		return false
+	if hello["version"] != NetProtocol.VERSION:
+		_reject(peer, link, NetProtocol.Reason.VERSION_MISMATCH)
+		return true
+	var secret: PackedByteArray = hello["secret"]
+	if not secret.is_empty():
+		for seat: NetSeat in seats.values():
+			if _crypto.constant_time_compare(seat.secret, secret):
+				_resume(peer, link, seat)
+				return true
+		_reject(peer, link, NetProtocol.Reason.SESSION_EXPIRED)
+		return true
+	if phase != Phase.LOBBY:
+		_reject(peer, link, NetProtocol.Reason.RACE_IN_PROGRESS)
+		return true
+	if seats.size() >= participants:
+		_reject(peer, link, NetProtocol.Reason.SERVER_FULL)
+		return true
+	var seat := NetSeat.new()
+	while seats.has(seat.id):
+		seat.id += 1
+	seat.secret = _crypto.generate_random_bytes(NetProtocol.SECRET_SIZE)
+	seat.archetype = hello["archetype"]
+	seat.color = _free_color(hello["color"], _used_colors())
+	seat.peer = peer
+	seat.last_packet = now
+	seats[seat.id] = seat
+	link.seat = seat
+	_log("player_joined", {"id": seat.id})
+	_send_welcome(seat, false)
+	_send_lobby()
+	return true
+
+
+func _resume(peer: int, link: Link, seat: NetSeat) -> void:
+	if seat.peer != 0 and seat.peer != peer:
+		var old: Link = _links.get(seat.peer)
+		if old != null:
+			old.seat = null
+			_send(seat.peer, NetMessages.goodbye(NetProtocol.Reason.REPLACED))
+			_drop(seat.peer, old)
+	seat.peer = peer
+	seat.last_packet = now
+	seat.margin = -128
+	link.seat = seat
+	_log("reconnected", {"id": seat.id})
+	_send_welcome(seat, true)
+	if phase == Phase.RACE:
+		# El bot sigue al volante hasta que lleguen entradas a tiempo.
+		_hand_to_bot(seat)
+		seat.queue.clear()
+		_send(peer, NetMessages.race_start(_race_info))
+		_send(peer, NetEventCodec.encode_glues(_race, simulation.state.glues))
+		_send(peer, NetStateCodec.encode(simulation.state, simulation.last_inputs, _race,
+				seat.id, seat.margin))
+		return
+	if seat.pending_result:
+		_deliver_result(seat)
+	if phase == Phase.LOBBY:
+		_send_lobby()
+
+
+func _accept_input(seat: NetSeat, packet: Dictionary) -> void:
+	# Entradas de una carrera anterior o ya terminada: no son un error.
+	if phase != Phase.RACE or packet["race"] != _race:
+		return
+	var current: int = simulation.state.tick
+	var newest: int = packet["tick"]
+	var inputs: Array[VehicleInput] = packet["inputs"]
+	var on_time: bool = false
+	var late_before: int = seat.queue.late
+	for index: int in inputs.size():
+		if newest - index < 1:
+			break
+		if seat.queue.push(newest - index, inputs[index], current) \
+				== NetInputQueue.Status.STORED:
+			on_time = true
+	late_inputs += seat.queue.late - late_before
+	seat.margin = clampi(newest - current, -127, 127)
+	if on_time and not seat.driving:
+		seat.driving = true
+		simulation.set_bot(seat.id, false)
+		_log("control_recovered", {"id": seat.id, "tick": current})
+
+
+func _hand_to_bot(seat: NetSeat) -> void:
+	if phase != Phase.RACE or not seat.driving:
+		return
+	seat.driving = false
+	simulation.set_bot(seat.id, true)
+	_log("bot_takeover", {"id": seat.id, "tick": simulation.state.tick})
+
+
+func _check_links() -> void:
+	for peer: int in _links:
+		var link: Link = _links[peer]
+		link.tokens = minf(BURST, link.tokens + REFILL)
+		if link.seat == null and not link.closing and now - link.connected_at > HELLO_TIMEOUT:
+			_drop(peer, link)
+
+
+func _check_seats() -> void:
+	for seat: NetSeat in seats.values():
+		var silence: int = now - seat.last_packet
+		if silence < NetProtocol.SILENCE_TICKS:
+			continue
+		_hand_to_bot(seat)
+		seat.ready = false
+		# Un intento de entrada abandonado no ocupa el lugar un minuto.
+		if not seat.confirmed or silence >= NetProtocol.SILENCE_TICKS + NetProtocol.RESERVE_TICKS:
+			_log("reservation_expired", {"id": seat.id})
+			var link: Link = _links.get(seat.peer)
+			if link != null:
+				link.seat = null
+				_drop(seat.peer, link)
+			_release(seat)
+
+
+# Libera el lugar; en carrera, el vehículo queda para un bot.
+func _release(seat: NetSeat) -> void:
+	_hand_to_bot(seat)
+	seats.erase(seat.id)
+	if phase == Phase.LOBBY:
+		_send_lobby()
+
+
+func _reject(peer: int, link: Link, reason: NetProtocol.Reason) -> void:
+	_log("rejected", {"reason": NetProtocol.REASON_NAMES[reason]})
+	_send(peer, NetMessages.reject(reason))
+	_drop(peer, link)
+
+
+func _kick(peer: int, link: Link) -> void:
+	_log("kicked", {"id": -1 if link.seat == null else link.seat.id,
+			"invalid": link.invalid, "excess": link.excess})
+	_send(peer, NetMessages.goodbye(NetProtocol.Reason.KICKED))
+	if link.seat != null:
+		_release(link.seat)
+	_drop(peer, link)
+
+
+func _drop(peer: int, link: Link) -> void:
+	link.seat = null
+	link.closing = true
+	_transport.disconnect_peer(peer)
+
+
+func _send(peer: int, data: PackedByteArray, channel: int = NetProtocol.CHANNEL_CONTROL) -> void:
+	_transport.send(peer, channel, data)
+
+
+func _broadcast(data: PackedByteArray) -> void:
+	for seat: NetSeat in seats.values():
+		if seat.peer != 0:
+			_send(seat.peer, data)
+
+
+func _send_welcome(seat: NetSeat, resumed: bool) -> void:
+	_send(seat.peer, NetMessages.welcome(seat.id, seat.secret, category, participants,
+			min_players, resumed, track_id))
+
+
+func _send_lobby() -> void:
+	var entries: Array[Dictionary] = []
+	for seat: NetSeat in seats.values():
+		entries.append({"id": seat.id, "archetype": seat.archetype, "color": seat.color,
+				"ready": seat.ready, "connected": seat.is_connected_at(now)})
+	_broadcast(NetMessages.lobby(entries))
+
+
+func _used_colors() -> Array[int]:
+	var used: Array[int] = []
+	for seat: NetSeat in seats.values():
+		used.append(seat.color)
+	return used
+
+
+static func _free_color(wanted: int, used: Array[int]) -> int:
+	if not used.has(wanted):
+		return wanted
+	for color: int in NetProtocol.COLOR_COUNT:
+		if not used.has(color):
+			return color
+	return wanted
+
+
+func _can_start() -> bool:
+	var connected: int = 0
+	for seat: NetSeat in seats.values():
+		if not seat.is_connected_at(now):
+			continue
+		if not seat.ready:
+			return false
+		connected += 1
+	return connected >= maxi(1, min_players)
+
+
+func _start_race() -> void:
+	_race = (_race + 1) & 0xFF
+	var config: RaceConfig = RaceSetup.create(participants, category, true)
+	config.race_seed = race_seed if race_seed != 0 \
+			else _crypto.generate_random_bytes(7).hex_encode().hex_to_int()
+	config.laps = laps
+	config.countdown_ticks = countdown_ticks
+	config.finish_countdown_ticks = finish_countdown_ticks
+	config.max_ticks = maxi(config.max_ticks, laps * 7200)
+	var colors: Array[int] = _used_colors()
+	var entries: Array[Dictionary] = []
+	for id: int in participants:
+		var seat: NetSeat = seats.get(id)
+		var archetype: int = id % RaceSetup.ARCHETYPES.size()
+		var color: int = 0
+		if seat != null:
+			archetype = seat.archetype
+			color = seat.color
+			config.participants[id].is_bot = false
+			config.participants[id].stats = RaceSetup.archetype(
+					RaceSetup.ARCHETYPES[archetype])
+		else:
+			color = _free_color(id % NetProtocol.COLOR_COUNT, colors)
+			colors.append(color)
+		entries.append({"archetype": archetype, "color": color, "player": seat != null})
+	_race_info = {"race": _race, "track": track_id, "category": category, "laps": laps,
+			"countdown_ticks": countdown_ticks, "max_ticks": config.max_ticks,
+			"finish_countdown_ticks": finish_countdown_ticks, "participants": entries}
+	simulation = RaceSimulation.new(config, _world, _track)
+	_report = RaceReport.new()
+	_glue_signature = []
+	phase = Phase.RACE
+	for seat: NetSeat in seats.values():
+		seat.ready = false
+		seat.queue.clear()
+		seat.margin = -128
+		seat.pending_result = true
+		seat.driving = true
+		if not seat.is_connected_at(now):
+			_hand_to_bot(seat)
+	_log("race_started", {"race": _race, "players": seats.size(),
+			"participants": participants, "track": track_id})
+	_broadcast(NetMessages.race_start(_race_info))
+	_publish_events(simulation.start())
+
+
+func _step_race() -> void:
+	var state: RaceState = simulation.state
+	var running: bool = state.phase == RaceState.Phase.RUNNING
+	var inputs: Dictionary[int, VehicleInput] = {}
+	for seat: NetSeat in seats.values():
+		if not seat.driving:
+			continue
+		var missed_before: int = seat.queue.missed
+		inputs[seat.id] = seat.queue.take(state.tick + 1, state.vehicles[seat.id].use_held)
+		if running and not state.vehicles[seat.id].is_finished():
+			missed_inputs += seat.queue.missed - missed_before
+	_publish_events(simulation.step(inputs))
+	var finished: bool = state.phase == RaceState.Phase.FINISHED
+	_publish_glues()
+	if state.tick % NetProtocol.STATE_INTERVAL == 0 or finished:
+		var shared: Dictionary = NetStateCodec.encode_shared(state, simulation.last_inputs)
+		for seat: NetSeat in seats.values():
+			if seat.peer != 0:
+				_send(seat.peer, NetStateCodec.assemble(shared, state, _race, seat.id,
+						seat.margin), NetProtocol.CHANNEL_STATE)
+	if finished:
+		_finish_race()
+
+
+func _publish_events(events: Array[RaceEvent]) -> void:
+	if events.is_empty():
+		return
+	_report.add(events)
+	_broadcast(NetEventCodec.encode_events(_race, events))
+
+
+func _publish_glues() -> void:
+	var signature: Array = []
+	for patch: GluePatch in simulation.state.glues:
+		signature.append_array([patch.get_instance_id(), patch.affected])
+	if signature != _glue_signature:
+		_glue_signature = signature
+		_broadcast(NetEventCodec.encode_glues(_race, simulation.state.glues))
+
+
+func _finish_race() -> void:
+	var rows: Array[Dictionary] = []
+	for vehicle: VehicleState in simulation.state.vehicles:
+		rows.append({"id": vehicle.id, "position": vehicle.race_position,
+				"finish_tick": vehicle.finish_tick,
+				"laps": RaceProgress.laps_completed(vehicle, _track),
+				"checkpoints": vehicle.checkpoints_passed,
+				"bot": not seats.has(vehicle.id) or not seats[vehicle.id].driving})
+	_result = NetMessages.result(_race, rows)
+	_log("race_finished", {"race": _race, "tick": simulation.state.tick,
+			"classification": _report.classification(simulation)})
+	phase = Phase.CLOSING if once else Phase.LOBBY
+	_close_deadline = now + FLUSH_TICKS
+	for seat: NetSeat in seats.values():
+		seat.driving = false
+		if seat.is_connected_at(now):
+			_deliver_result(seat)
+	simulation = null
+	if phase == Phase.LOBBY:
+		_send_lobby()
+
+
+func _deliver_result(seat: NetSeat) -> void:
+	seat.pending_result = false
+	_send(seat.peer, _result)
+	if once:
+		_send(seat.peer, NetMessages.goodbye(NetProtocol.Reason.SERVER_CLOSED))
+		var link: Link = _links.get(seat.peer)
+		if link != null:
+			_drop(seat.peer, link)
+		_close_deadline = now + FLUSH_TICKS
+
+
+# Con --once se espera a quien aún puede volver a buscar el resultado.
+func _check_closed() -> void:
+	for seat: NetSeat in seats.values():
+		if seat.pending_result:
+			return
+	if _links.is_empty() or now >= _close_deadline:
+		close()
+
+
+func _log(event: String, data: Dictionary) -> void:
+	logged.emit(event, data)

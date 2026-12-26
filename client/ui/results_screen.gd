@@ -9,9 +9,12 @@ const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
-## Filas: position, paint, player, archetype, seconds (negativo si no llegó).
+## Filas: position, paint, player, archetype, seconds (negativo si no llegó) y,
+## en línea, bot.
 var rows: Array[Dictionary] = []
 var audio: AudioDirector
+var repeat_text: String = "Repetir"
+var change_text: String = "Cambiar vehículo"
 
 
 func _ready() -> void:
@@ -29,14 +32,16 @@ func _ready() -> void:
 		table.add_child(UiStyle.label("%d.º" % row["position"], 32, color))
 		table.add_child(_number(row["paint"]))
 		var you: String = "  (tú)" if row["player"] else ""
+		if row.get("bot", false):
+			you = "  (bot)"
 		table.add_child(UiStyle.label(row["archetype"] + you, 32, color))
 		table.add_child(UiStyle.label(format_time(row["seconds"]), 32, color))
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 24)
 	content.add_child(buttons)
-	var repeat: Button = _button(buttons, "Repetir", repeat_requested)
+	var repeat: Button = _button(buttons, repeat_text, repeat_requested)
 	UiStyle.primary(repeat)
-	_button(buttons, "Cambiar vehículo", change_requested)
+	_button(buttons, change_text, change_requested)
 	repeat.grab_focus.call_deferred()
 
 

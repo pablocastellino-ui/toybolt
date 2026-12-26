@@ -23,13 +23,15 @@ godot --path client -- --autopilot --track=test_track
 godot --path client -- --drive-test
 ```
 
-En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7) y color. Los menús se recorren con flechas o cruceta y se confirman con Enter o A. Al terminar se puede repetir o cambiar de vehículo.
+En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7) y color, y se corre con "Un jugador" o se entra a un servidor con "En línea". Los menús se recorren con flechas o cruceta y se confirman con Enter o A. Al terminar se puede repetir o cambiar de vehículo.
 
 | Argumento | Efecto |
 |---|---|
 | `--category=ground` o `air` | Categoría preseleccionada |
 | `--autopilot` | El vehículo del jugador conduce solo |
 | `--track=kitchen` o `test_track` | Pista (por defecto, `kitchen`) |
+| `--connect=host:puerto` | Entra directo a un servidor, sin pasar por los menús |
+| `--ready` | Con `--connect`, se marca listo solo (la primera vez) |
 | `--drive-test` | Prueba de manejo: un vehículo en la pista de prueba, sin carrera. Admite `--category` y `--autopilot` |
 
 | Acción | Teclado | Mando (Xbox) |
@@ -52,7 +54,7 @@ Los valores de manejo están en `client/content/vehicles/tuning/`; las pistas, e
 tools/check.ps1 -Godot "ruta/al/ejecutable_console.exe"
 ```
 
-Importa el proyecto, corre las pruebas y simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots). La ruta también puede definirse en la variable `GODOT`.
+Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots) y corre una carrera corta en red. La ruta también puede definirse en la variable `GODOT`.
 
 ## Carrera headless
 
@@ -71,3 +73,63 @@ tools/simulate.ps1 -Races 30 -Jobs 4 -Category ground
 ```
 
 Corre carreras completas de 8 bots, con semillas consecutivas desde `-SeedStart` y sin cuenta final, repartidas en `-Jobs` procesos de Godot. Resume carreras completas, vehículos que no terminan, reapariciones, tiempos, victorias y puesto medio por arquetipo, y uso de powerups. Los arquetipos rotan entre los puestos de salida según la semilla. El código de salida es 1 si algún vehículo no termina. Admite `-Track` y `-Godot`; requiere el proyecto importado.
+
+## Jugar en línea
+
+Hace falta un servidor de carrera en marcha (ver más abajo). En "En línea" se indican dirección y puerto (por defecto `127.0.0.1` y 24565), vehículo y color; la pista y la categoría las define el servidor. En la sala, cada jugador pulsa "Listo" y los lugares libres los ocupan bots, marcados como `BOT`. Con la carrera en marcha, Escape o Start abre el menú sin detenerla. Si se corta la conexión, un bot toma el vehículo y el juego reintenta durante 60 segundos.
+
+```powershell
+godot --path client -- --connect=127.0.0.1:24565 --ready --autopilot
+```
+
+## Servidor de carrera en red
+
+Carrera en línea básica por dirección y puerto, sin cuentas ni cifrado: usar solo en una red de confianza. El servidor decide todo; los clientes solo envían entradas. Requiere el proyecto importado.
+
+```powershell
+godot --headless --no-header --path client res://server/net_server_main.tscn -- --port=24565 --participants=8 --laps=3
+```
+
+| Argumento | Efecto |
+|---|---|
+| `--port=N` | Puerto UDP (24565) |
+| `--bind=DIRECCIÓN` | `127.0.0.1` por defecto; `*` lo abre a la red local |
+| `--track`, `--category` | Pista (`kitchen`) y categoría de todos los vehículos (`ground`) |
+| `--participants=2..8` | Participantes; los lugares libres los ocupan bots |
+| `--laps=N` | Vueltas (1 a 20) |
+| `--min-players=N` | Jugadores necesarios para empezar (1); todos los conectados deben estar listos |
+| `--once` | Termina al acabar una carrera |
+| `--seed=N` | Semilla fija; no se envía a los clientes |
+
+Escribe un registro JSON por línea, con métricas cada 10 segundos (duración del paso y pasos por encima de 16,6 ms, conexiones, bytes por segundo, entradas tardías y perdidas). A los 3 segundos sin paquetes un bot toma el vehículo; el lugar se reserva 60 segundos.
+
+Un cliente sin pantalla, con predicción, que conduce solo (`--contact=1` se pega a los demás para forzar choques):
+
+```powershell
+godot --headless --no-header --path client --script res://tools/net_bot_client.gd -- --port=24565
+```
+
+## Servidor Linux en contenedor
+
+Requiere las plantillas de exportación de Godot 4.7.2 y Docker.
+
+```powershell
+tools/build_server.ps1
+docker run --rm -p 127.0.0.1:24565:24565/udp toybolt-server
+```
+
+El script exporta con el preset "Linux Server" (`client/export_presets.cfg`) a `builds/server/`, fuera de git, y construye la imagen de `deploy/game-server/Dockerfile`: Debian mínimo y usuario sin privilegios. Los argumentos tras el nombre de la imagen son los del servidor y reemplazan a `--bind=*`, así que hay que repetirlo:
+
+```powershell
+docker run --rm -p 127.0.0.1:24565:24565/udp toybolt-server --bind=* --category=air --laps=1
+```
+
+El ejemplo publica el puerto solo en este equipo. Quitar `127.0.0.1:` lo abre a la red: el protocolo todavía no tiene cuentas ni cifrado.
+
+## Probar la red
+
+```powershell
+tools/net_test.ps1 -Clients 8 -DelayMs 60 -JitterMs 10 -Loss 2 -CutAt 30 -CutSeconds 10
+```
+
+Levanta un servidor, un intermediario UDP (`client/tools/net_proxy.gd`) que retrasa y pierde datagramas, y los clientes. Resume llegada, latencia, margen de las entradas, ancho de banda, duración del paso, memoria y CPU del servidor. Retraso y variación son por sentido; el corte es total. Admite además `-Participants`, `-Laps`, `-Track`, `-Category`, `-Godot`, `-Contact` (clientes pegados, para forzar choques) e `-Image toybolt-server` (servidor en contenedor; CPU y memoria se miden en su cgroup). También resume la predicción: error del vehículo propio y de los rivales, correcciones y saltos por minuto, y coste por fotograma. El código de salida es 1 si algún cliente no llega con su vehículo o si falla un proceso. Usa puertos libres y cierra solo los procesos que inicia.

@@ -5,13 +5,12 @@ const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const PowerupIcon: GDScript = preload("res://ui/powerup_icon.gd")
 const Minimap: GDScript = preload("res://ui/minimap.gd")
 const MissileWarning: GDScript = preload("res://ui/missile_warning.gd")
-const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 
 ## Dos segundos en sentido contrario.
 const WRONG_WAY_TICKS: int = 120
 
-var _simulation: RaceSimulation
-var _options: RaceOptions
+var _source: RaceSource
 var _camera: Camera3D
 var _position: Label
 var _lap: Label
@@ -29,9 +28,8 @@ var _status: Label
 var _banner_left: float = 0.0
 
 
-func setup(simulation: RaceSimulation, options: RaceOptions, camera: Camera3D) -> void:
-	_simulation = simulation
-	_options = options
+func setup(source: RaceSource, camera: Camera3D) -> void:
+	_source = source
 	_camera = camera
 
 
@@ -83,7 +81,7 @@ func _ready() -> void:
 	hint.offset_bottom -= 150
 
 	_minimap = Minimap.new()
-	_minimap.setup(_simulation, _options)
+	_minimap.setup(_source)
 	root.add_child(_minimap)
 	_anchor(_minimap, Control.PRESET_TOP_RIGHT)
 	_warning = MissileWarning.new()
@@ -94,9 +92,9 @@ func _ready() -> void:
 
 
 func refresh(player: VehicleState, delta: float) -> void:
-	var config: RaceConfig = _simulation.config
-	var state: RaceState = _simulation.state
-	var track: TrackDefinition = _simulation.track
+	var config: RaceConfig = _source.config
+	var state: RaceState = _source.state
+	var track: TrackDefinition = _source.track
 	_position.text = "%d.º / %d" % [player.race_position, state.vehicles.size()]
 	_lap.text = "Vuelta %d / %d" % [mini(config.laps,
 			RaceProgress.laps_completed(player, track) + 1), config.laps]
@@ -131,7 +129,8 @@ func refresh(player: VehicleState, delta: float) -> void:
 
 func _status_text(player: VehicleState) -> String:
 	if player.is_finished():
-		return "Esperando al resto.  Enter o A: ver resultados"
+		return "Esperando al resto." if _source.online \
+				else "Esperando al resto.  Enter o A: ver resultados"
 	var lines := PackedStringArray()
 	if player.wrong_way_ticks > WRONG_WAY_TICKS:
 		lines.append("SENTIDO CONTRARIO: da la vuelta")

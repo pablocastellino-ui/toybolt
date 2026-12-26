@@ -2,7 +2,7 @@ extends RefCounted
 ## Recibe los eventos de la simulación y dispara efectos, sonido y avisos.
 ## La simulación no conoce la presentación.
 
-const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 const Effects: GDScript = preload("res://presentation/effects.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
@@ -11,8 +11,7 @@ const RaceHud: GDScript = preload("res://ui/race_hud.gd")
 ## Separación entre pitidos del aviso de misil.
 const ALARM_SECONDS: float = 0.35
 
-var _simulation: RaceSimulation
-var _options: RaceOptions
+var _source: RaceSource
 var _effects: Effects
 var _audio: AudioDirector
 var _hud: RaceHud
@@ -20,10 +19,8 @@ var _alarm: float = 0.0
 var _count: int = 0
 
 
-func _init(simulation: RaceSimulation, options: RaceOptions, effects: Effects,
-		audio: AudioDirector, hud: RaceHud) -> void:
-	_simulation = simulation
-	_options = options
+func _init(source: RaceSource, effects: Effects, audio: AudioDirector, hud: RaceHud) -> void:
+	_source = source
 	_effects = effects
 	_audio = audio
 	_hud = hud
@@ -36,11 +33,11 @@ func handle(events: Array[RaceEvent]) -> void:
 
 ## Sonidos continuos: motores, cuenta regresiva y aviso de misil.
 func update(delta: float) -> void:
-	var player: int = _options.player_id()
-	var state: RaceState = _simulation.state
+	var player: int = _source.player_id
+	var state: RaceState = _source.state
 	_audio.update_engines(state.vehicles, player)
 	if state.phase == RaceState.Phase.COUNTDOWN:
-		var left: int = ceili((_simulation.config.countdown_ticks - state.tick)
+		var left: int = ceili((_source.config.countdown_ticks - state.tick)
 				* SimClock.TICK_DELTA)
 		if left != _count:
 			_count = left
@@ -53,14 +50,14 @@ func update(delta: float) -> void:
 
 
 func _handle(event: RaceEvent) -> void:
-	var player: int = _options.player_id()
+	var player: int = _source.player_id
 	var mine: bool = event.vehicle_id == player
 	match event.type:
 		RaceEvent.Type.COUNTDOWN_ENDED:
 			_hud.announce("¡YA!", 1.0)
 			_audio.play("go", AudioDirector.ALERTS)
-		RaceEvent.Type.LAP_COMPLETED when mine and event.value < _simulation.config.laps:
-			var last: bool = event.value == _simulation.config.laps - 1
+		RaceEvent.Type.LAP_COMPLETED when mine and event.value < _source.config.laps:
+			var last: bool = event.value == _source.config.laps - 1
 			_hud.announce("¡Última vuelta!" if last else "Vuelta %d" % (event.value + 1), 2.5)
 			_audio.play("lap", AudioDirector.ALERTS)
 		RaceEvent.Type.VEHICLE_FINISHED when mine:
@@ -88,7 +85,7 @@ func _handle(event: RaceEvent) -> void:
 		RaceEvent.Type.MISSILE_DESTROYED:
 			_effects.sparks(event.position, Color("#C89B62"), 12)
 		RaceEvent.Type.WRECKED:
-			var paint: ToyPalette.Paint = _options.paint_of(event.vehicle_id) as ToyPalette.Paint
+			var paint: ToyPalette.Paint = _source.paint_of(event.vehicle_id) as ToyPalette.Paint
 			_effects.debris(event.position, ToyPalette.COLORS[paint])
 			_play_near("hit", event.position, mine)
 		RaceEvent.Type.COLLISION:
@@ -108,7 +105,7 @@ static func _use_sound(powerup: StringName) -> String:
 
 
 func _play_near(sound: String, at: Vector3, mine: bool) -> void:
-	var player: VehicleState = _simulation.state.vehicles[_options.player_id()]
+	var player: VehicleState = _source.state.vehicles[_source.player_id]
 	var distance: float = 0.0 if mine else at.distance_to(player.position)
 	if distance < 60.0:
 		_audio.play(sound, AudioDirector.EFFECTS, -distance * 0.4)

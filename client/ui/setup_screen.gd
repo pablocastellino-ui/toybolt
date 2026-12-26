@@ -2,6 +2,7 @@ extends Control
 ## Preparación de la carrera: categoría, vehículo con sus estadísticas, bots y color.
 
 signal race_requested
+signal online_requested
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
@@ -50,7 +51,7 @@ func _ready() -> void:
 	_swatch.custom_minimum_size = Vector2(0, 16)
 	content.add_child(_swatch)
 	_race = Button.new()
-	_race.text = "Correr"
+	_race.text = "Un jugador"
 	_race.custom_minimum_size = Vector2(0, 76)
 	_race.add_theme_font_size_override("font_size", 40)
 	UiStyle.primary(_race)
@@ -58,6 +59,13 @@ func _ready() -> void:
 		audio.play("go", AudioDirector.INTERFACE)
 		race_requested.emit())
 	content.add_child(_race)
+	var online := Button.new()
+	online.text = "En línea"
+	online.custom_minimum_size = Vector2(0, 62)
+	online.pressed.connect(func() -> void:
+		audio.play("click", AudioDirector.INTERFACE)
+		online_requested.emit())
+	content.add_child(online)
 	content.add_child(UiStyle.label(
 			"Flechas o cruceta: elegir y cambiar.  Enter o A: confirmar.", 22, UiStyle.SECONDARY))
 	_show_stats()

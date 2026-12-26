@@ -50,7 +50,10 @@ func digest() -> String:
 	values.append(glues.size())
 	for patch: GluePatch in glues:
 		_append(values, patch)
-	for id: int in bots:
+	# El orden de inserción cambia al alternar entre bot y jugador.
+	var bot_ids: Array = bots.keys()
+	bot_ids.sort()
+	for id: int in bot_ids:
 		values.append(id)
 		_append(values, bots[id])
 	var context := HashingContext.new()

@@ -3,24 +3,22 @@ extends Control
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
-const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 
 const MAP_SIZE: Vector2 = Vector2(360, 270)
 const MARGIN: float = 16.0
 
-var _simulation: RaceSimulation
-var _options: RaceOptions
+var _source: RaceSource
 var _line := PackedVector2Array()
 var _origin := Vector2.ZERO
 var _scale: float = 1.0
 
 
-func setup(simulation: RaceSimulation, options: RaceOptions) -> void:
-	_simulation = simulation
-	_options = options
+func setup(source: RaceSource) -> void:
+	_source = source
 	custom_minimum_size = MAP_SIZE
 	size = MAP_SIZE
-	var track: TrackDefinition = simulation.track
+	var track: TrackDefinition = source.track
 	var points := PackedVector2Array()
 	var offset: float = 0.0
 	while offset < track.length():
@@ -42,16 +40,16 @@ func _draw() -> void:
 	draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.72)), Rect2(Vector2.ZERO, MAP_SIZE))
 	draw_polyline(_line, UiStyle.SECONDARY, 5.0, true)
 	draw_circle(_line[0], 5.0, UiStyle.ACTION)
-	var player: int = _options.player_id()
+	var player: int = _source.player_id
 	# El jugador se dibuja al final para quedar encima.
-	for index: int in _simulation.state.vehicles.size():
-		var id: int = (player + 1 + index) % _simulation.state.vehicles.size()
-		_draw_vehicle(_simulation.state.vehicles[id], id == player)
+	for index: int in _source.state.vehicles.size():
+		var id: int = (player + 1 + index) % _source.state.vehicles.size()
+		_draw_vehicle(_source.state.vehicles[id], id == player)
 
 
 func _draw_vehicle(vehicle: VehicleState, mine: bool) -> void:
 	var at: Vector2 = _origin + Vector2(vehicle.position.x, vehicle.position.z) * _scale
-	var paint: int = _options.paint_of(vehicle.id)
+	var paint: int = _source.paint_of(vehicle.id)
 	var color: Color = ToyPalette.COLORS[paint as ToyPalette.Paint]
 	var radius: float = 13.0 if mine else 10.0
 	draw_circle(at, radius + (4.0 if mine else 2.0), UiStyle.ACTION if mine else UiStyle.CREAM)

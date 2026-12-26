@@ -8,6 +8,8 @@ const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
 var audio: AudioDirector
+## En línea la carrera no se detiene ni se puede reiniciar.
+var online: bool = false
 
 var _resume: Button
 
@@ -33,18 +35,23 @@ func _ready() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 18)
 	panel.add_child(content)
-	var title: Label = UiStyle.label("Pausa", 52, UiStyle.ACTION)
+	var title: Label = UiStyle.label("Menú" if online else "Pausa", 52, UiStyle.ACTION)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title)
+	if online:
+		var note: Label = UiStyle.label("La carrera sigue", 24, UiStyle.SECONDARY)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		content.add_child(note)
 	_resume = _button(content, "Continuar", close)
 	UiStyle.primary(_resume)
-	_button(content, "Reiniciar", restart_requested.emit)
+	if not online:
+		_button(content, "Reiniciar", restart_requested.emit)
 	_button(content, "Salir", quit_requested.emit)
 
 
 func open() -> void:
 	visible = true
-	get_tree().paused = true
+	get_tree().paused = not online
 	_resume.grab_focus()
 
 

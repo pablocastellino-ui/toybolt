@@ -1,0 +1,91 @@
+class_name NetEventCodec
+extends RefCounted
+## Hechos de la carrera y pegamentos, por el canal confiable.
+
+const RaceSetup: GDScript = preload("res://content/race_setup.gd")
+
+const NO_POWERUP: int = 255
+const MAX_EVENTS: int = 255
+const MAX_GLUES: int = 64
+
+
+static func powerup_count() -> int:
+	return RaceSetup.POWERUPS.size()
+
+
+static func encode_events(race: int, events: Array[RaceEvent]) -> PackedByteArray:
+	var writer := NetWriter.new(NetProtocol.Message.EVENTS)
+	writer.u8(race)
+	writer.u8(mini(events.size(), MAX_EVENTS))
+	for index: int in mini(events.size(), MAX_EVENTS):
+		var event: RaceEvent = events[index]
+		writer.u32(event.tick)
+		writer.u8(event.type)
+		writer.i8(event.vehicle_id)
+		writer.i8(event.other_id)
+		writer.u16(clampi(event.value, 0, 65535))
+		writer.position16(event.position)
+		var powerup: int = RaceSetup.POWERUPS.find(String(event.powerup))
+		writer.u8(NO_POWERUP if powerup < 0 else powerup)
+	return writer.data()
+
+
+## {race, events}; vacío si no es válido.
+static func decode_events(data: PackedByteArray) -> Dictionary:
+	var reader := NetReader.new(data)
+	reader.ranged(reader.u8(), NetProtocol.Message.EVENTS, NetProtocol.Message.EVENTS)
+	var race: int = reader.u8()
+	var count: int = reader.u8()
+	var events: Array[RaceEvent] = []
+	for index: int in count:
+		var tick: int = reader.u32()
+		var type: int = reader.ranged(reader.u8(), 0, RaceEvent.Type.size() - 1)
+		var vehicle_id: int = reader.ranged(reader.i8(), -1, RaceConfig.MAX_PARTICIPANTS - 1)
+		var other_id: int = reader.ranged(reader.i8(), -1, RaceConfig.MAX_PARTICIPANTS - 1)
+		var value: int = reader.u16()
+		var position: Vector3 = reader.position16()
+		var powerup: int = reader.u8()
+		if powerup != NO_POWERUP:
+			reader.ranged(powerup, 0, powerup_count() - 1)
+		if reader.failed:
+			return {}
+		events.append(RaceEvent.new(tick, type as RaceEvent.Type, vehicle_id, position, value,
+				other_id, &"" if powerup == NO_POWERUP
+				else StringName(RaceSetup.POWERUPS[powerup])))
+	if not reader.finished():
+		return {}
+	return {"race": race, "events": events}
+
+
+static func encode_glues(race: int, glues: Array[GluePatch]) -> PackedByteArray:
+	var writer := NetWriter.new(NetProtocol.Message.GLUES)
+	writer.u8(race)
+	writer.u8(mini(glues.size(), MAX_GLUES))
+	for index: int in mini(glues.size(), MAX_GLUES):
+		var patch: GluePatch = glues[index]
+		writer.u8(patch.owner_id)
+		writer.u8(patch.powerup)
+		writer.position16(patch.position)
+		writer.u16(clampi(patch.age_ticks, 0, 65535))
+		writer.u8(patch.affected & 0xFF)
+	return writer.data()
+
+
+## {race, glues}; vacío si no es válido.
+static func decode_glues(data: PackedByteArray) -> Dictionary:
+	var reader := NetReader.new(data)
+	reader.ranged(reader.u8(), NetProtocol.Message.GLUES, NetProtocol.Message.GLUES)
+	var race: int = reader.u8()
+	var count: int = reader.ranged(reader.u8(), 0, MAX_GLUES)
+	var glues: Array[GluePatch] = []
+	for index: int in count:
+		var patch := GluePatch.new()
+		patch.owner_id = reader.ranged(reader.u8(), 0, RaceConfig.MAX_PARTICIPANTS - 1)
+		patch.powerup = reader.ranged(reader.u8(), 0, powerup_count() - 1)
+		patch.position = reader.position16()
+		patch.age_ticks = reader.u16()
+		patch.affected = reader.u8()
+		glues.append(patch)
+	if not reader.finished():
+		return {}
+	return {"race": race, "glues": glues}

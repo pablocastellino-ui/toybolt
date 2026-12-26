@@ -1,6 +1,7 @@
 extends Node
 ## Flujo del juego: preparación, carrera y resultados.
 ## Argumentos tras "--": --autopilot --category=ground|air --track=ID --drive-test
+## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
@@ -8,11 +9,16 @@ const SetupScreen: GDScript = preload("res://ui/setup_screen.gd")
 const ResultsScreen: GDScript = preload("res://ui/results_screen.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
+const OnlineSession: GDScript = preload("res://presentation/online_session.gd")
 const DRIVE_TEST: String = "res://presentation/main_drive_test.tscn"
 
 var _options: RaceOptions = RaceOptions.new()
 var _audio: AudioDirector
 var _screen: Node
+var _address: String = "127.0.0.1"
+var _port: int = NetProtocol.DEFAULT_PORT
+var _auto_connect: bool = false
+var _auto_ready: bool = false
 
 
 func _ready() -> void:
@@ -28,11 +34,18 @@ func _ready() -> void:
 		elif argument.begins_with("--track=") \
 				and TrackRegistry.SCENES.has(argument.trim_prefix("--track=")):
 			_options.track_id = argument.trim_prefix("--track=")
+		elif argument == "--ready":
+			_auto_ready = true
+		elif argument.begins_with("--connect="):
+			_parse_connect(argument.trim_prefix("--connect="))
 		elif argument != "--category=ground":
 			push_warning("Argumento desconocido: %s" % argument)
 	_audio = AudioDirector.new()
 	add_child(_audio)
-	show_setup()
+	if _auto_connect:
+		start_online()
+	else:
+		show_setup()
 
 
 func show_setup() -> void:
@@ -40,6 +53,7 @@ func show_setup() -> void:
 	screen.options = _options
 	screen.audio = _audio
 	screen.race_requested.connect(start_race)
+	screen.online_requested.connect(start_online)
 	_show(screen)
 
 
@@ -52,6 +66,30 @@ func start_race() -> void:
 	race.restart_requested.connect(start_race)
 	race.quit_requested.connect(show_setup)
 	_show(race)
+
+
+func start_online() -> void:
+	var session: OnlineSession = OnlineSession.new()
+	session.options = _options
+	session.audio = _audio
+	session.host = _address
+	session.port = _port
+	session.auto_connect = _auto_connect
+	session.auto_ready = _auto_ready
+	_auto_connect = false
+	session.exit_requested.connect(show_setup)
+	_show(session)
+
+
+func _parse_connect(value: String) -> void:
+	var parts: PackedStringArray = value.rsplit(":", true, 1)
+	if parts.size() != 2 or parts[0].is_empty() or not parts[1].is_valid_int() \
+			or parts[1].to_int() < 1 or parts[1].to_int() > 65535:
+		push_warning("Se esperaba --connect=host:puerto")
+		return
+	_address = parts[0]
+	_port = parts[1].to_int()
+	_auto_connect = true
 
 
 func show_results(rows: Array[Dictionary]) -> void:

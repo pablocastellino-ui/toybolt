@@ -7,6 +7,8 @@ var config: RaceConfig
 var world: SimWorld
 var track: TrackDefinition
 var state: RaceState = RaceState.new()
+## Entradas aplicadas en el último paso, por id. Derivadas: no forman parte del estado.
+var last_inputs: Array[VehicleInput] = []
 
 # Única fuente de azar de la carrera: no usar el generador global.
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -57,11 +59,30 @@ func step(inputs: Dictionary[int, VehicleInput]) -> Array[RaceEvent]:
 	return events
 
 
+## Un bot es quien tiene memoria de bot en el estado: la configuración no se modifica.
+func is_bot(id: int) -> bool:
+	return state.bots.has(id)
+
+
+## Cambia quién conduce un vehículo durante la carrera, sin tocar su estado.
+func set_bot(id: int, bot: bool) -> void:
+	if bot == is_bot(id):
+		return
+	if not bot:
+		state.bots.erase(id)
+		return
+	assert(config.bot_difficulty != null, "falta la dificultad de los bots")
+	var memory: BotMemory = BotDriver.create_memory(config.race_seed, id, _bot_rng)
+	memory.best_checkpoint = state.vehicles[id].checkpoints_passed
+	state.bots[id] = memory
+
+
 func _run(inputs: Dictionary[int, VehicleInput], events: Array[RaceEvent]) -> void:
 	_rng.state = state.rng_state
 	var applied: Array[VehicleInput] = []
 	for vehicle: VehicleState in state.vehicles:
 		applied.append(_input_for(vehicle, inputs))
+	last_inputs = applied
 	for vehicle: VehicleState in state.vehicles:
 		_move(vehicle, applied[vehicle.id], events)
 	VehicleCollisions.resolve(state, config, world, events)
@@ -87,7 +108,7 @@ func _input_for(vehicle: VehicleState,
 		# Por la línea central, que las pistas dejan libre de obstáculos.
 		input = PathFollower.drive(vehicle, config.tuning_for(vehicle.category),
 				participant.stats, track)
-	elif participant.is_bot:
+	elif is_bot(vehicle.id):
 		input = BotDriver.drive(vehicle, state.bots[vehicle.id], state, config, track, world,
 				_bot_rng)
 	else:
@@ -99,17 +120,8 @@ func _input_for(vehicle: VehicleState,
 
 
 func _move(vehicle: VehicleState, input: VehicleInput, events: Array[RaceEvent]) -> void:
-	vehicle.immunity_ticks = maxi(0, vehicle.immunity_ticks - 1)
-	vehicle.bubble_ticks = maxi(0, vehicle.bubble_ticks - 1)
-	vehicle.slow_ticks = maxi(0, vehicle.slow_ticks - 1)
 	var was_waiting: bool = vehicle.respawn_ticks > 0
-	var stats: VehicleStats = config.participants[vehicle.id].stats
-	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
-	if vehicle.category == VehicleState.Category.AIR:
-		AirProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
-	else:
-		GroundProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
-	Respawn.update_stuck(vehicle, input, track)
+	VehicleStep.step(vehicle, input, config, world, track)
 	if was_waiting != (vehicle.respawn_ticks > 0):
 		events.append(RaceEvent.new(state.tick,
 				RaceEvent.Type.RESPAWNED if was_waiting else RaceEvent.Type.RESPAWN_STARTED,

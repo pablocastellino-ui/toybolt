@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.7 (borrador para revisión) |
+| Versión | 0.9 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -105,6 +105,7 @@ Toybolt/
 ├── backend/
 │   ├── src/Toybolt.Api/  Toybolt.Domain/  Toybolt.GameHost/
 │   └── tests/
+├── deploy/                     Imagen del servidor de carrera
 ├── art/                        Archivos fuente de Blender y scripts
 └── tools/                      Validación de pistas y simulaciones masivas
 ```
@@ -221,11 +222,15 @@ El protocolo es binario, con número de versión. Una versión distinta se recha
 
 Con 8 jugadores, el servidor envía unos 440 kbit/s por carrera, sin contar eventos.
 
+**Medido el 26/12/2026** (8 participantes, con eventos y transporte): bajada de 67 a 77 kbit/s y subida de 15 kbit/s por jugador; unos 600 kbit/s de salida por carrera. Incluye la compresión de ENet. El estado usa hasta 332 bytes y nunca se fragmenta.
+
+**Hasta que exista el backend**, el cliente entra por dirección y puerto, sin cifrado ni pase firmado. El servidor escucha por defecto solo en el propio equipo. DTLS y los pases son obligatorios antes de abrirlo a internet.
+
 ### 6.2 Predicción y corrección
 
 1. El cliente aplica su entrada de inmediato y guarda los últimos 120 pasos.
 2. Al recibir un estado, lo compara con su predicción del mismo paso.
-3. Si la diferencia supera el umbral, parte del estado del servidor y repite las entradas pendientes.
+3. Si la diferencia supera el umbral (0,05 u, 0,5 u/s o 0,02 rad), parte del estado del servidor y repite las entradas pendientes.
 4. La diferencia visual se absorbe en 100 a 150 ms. Si supera 5 unidades, se corrige de inmediato.
 
 **Vehículos rivales.** En carreras, mostrar a los rivales con retraso hace que los choques parezcan injustos. Por eso se extrapolan al presente a partir de su velocidad y última entrada, con un máximo de 200 ms. El servidor decide el choque. Este es el **mayor riesgo técnico** y se valida en el MVP.
@@ -237,6 +242,7 @@ Los powerups propios muestran su efecto visual al instante; el daño espera la c
 - Sin paquetes durante 3 segundos, un bot toma el vehículo (RF-34).
 - El lugar se reserva durante 60 segundos. El cliente se reconecta con un pase nuevo pedido al backend.
 - La reconexión envía el estado completo y luego continúa el flujo normal.
+- Mientras no haya backend, en lugar del pase se usa un secreto aleatorio que el servidor entrega al entrar.
 - Futurebomber mostró que el plazo interno de ENet puede extenderse más de lo previsto; la detección debe usar un contador propio.
 
 ---
@@ -433,7 +439,46 @@ Medición previa en Futurebomber (24/12/2026): cada partida usó de 16 a 17 % de
 | Carreras por núcleo | 3, dejando margen |
 | 100 carreras simultáneas (hasta 800 jugadores) | 34 núcleos y 15 GB de RAM |
 
-### 10.2 Regiones
+Las carreras de un jugador que otorgan progreso (sección 8.3) también ocupan un proceso cada una. En el caso extremo, 100 carreras equivalen a solo 100 jugadores.
+
+### 10.2 Requisitos de los servidores
+
+Estimación previa a P4. Si una carrera consume más de lo previsto, las vCPU aumentan en la misma proporción.
+
+**Servidor de carreras (GameHost), total por región**
+
+| Carreras simultáneas | Jugadores, con carreras llenas | vCPU dedicadas | RAM | Salida en pico | Tráfico mensual |
+|---:|---:|---:|---:|---:|---:|
+| 10 (MVP) | 80 | 4 | 8 GB | 4,4 Mbit/s | 0,4 TB |
+| 30 | 240 | 12 | 16 GB | 13 Mbit/s | 1,3 TB |
+| 100 | 800 | 34 a 36 | 32 GB | 44 Mbit/s | 4,3 TB |
+
+- La salida usa el presupuesto de la sección 6.1, sin contar eventos. El tráfico mensual supone un uso medio del 30 % del pico.
+- La CPU es el recurso limitante. Se requieren vCPU dedicadas, preferentemente de alta frecuencia; las compartidas pueden causar pasos de más de 16,6 ms.
+- Linux x64, puertos UDP abiertos y protección contra ataques de saturación. No necesita GPU.
+- **Almacenamiento:** SSD de 40 GB, con un mínimo de 20 GB. No depende de la cantidad de jugadores.
+
+| Uso del disco | Espacio estimado |
+|---|---:|
+| Linux y Docker | 5 a 8 GB |
+| 2 o 3 versiones del servidor durante una actualización | 2 a 3 GB |
+| Registros, con rotación y tamaño máximo | 2 a 5 GB |
+| **Total** | **9 a 16 GB** |
+
+La estimación de disco supone que el servidor se exporta sin texturas, audio ni iluminación horneada, con hasta 1 GB por versión. La máquina no guarda datos permanentes: se reconstruye desde la imagen y no requiere copias de seguridad.
+
+**Backend y PostgreSQL**
+
+| Etapa | vCPU | RAM | SSD |
+|---|---:|---:|---:|
+| MVP | 2 | 4 GB | 80 GB |
+| 1.0 | 4 | 8 GB | 160 GB |
+
+Son valores iniciales sin medición, a confirmar con la prueba de carga de la beta. Las copias de seguridad se guardan fuera de esta máquina.
+
+**Contratación:** no se necesita hasta la etapa 4. Se empieza con el tamaño del MVP, por hora o por mes, y la 1.0 se dimensiona con el resultado de P4.
+
+### 10.3 Regiones
 
 En esas pruebas, desde Argentina se midieron 50 ms hasta São Paulo, 180 ms hasta Virginia y 250 ms hasta el VPS en Alemania. Solo São Paulo cumple el objetivo de 120 ms para ese jugador.
 
@@ -442,7 +487,7 @@ En esas pruebas, desde Argentina se midieron 50 ms hasta São Paulo, 180 ms hast
 
 Las carreras deben ejecutarse en una máquina distinta de la base de datos.
 
-### 10.3 Entornos y entrega
+### 10.4 Entornos y entrega
 
 | Entorno | Tiendas | Datos |
 |---|---|---|
@@ -454,7 +499,7 @@ Cada cambio ejecuta formato, pruebas y exportación. Una versión etiquetada gen
 
 **Actualizaciones:** se despliega el servidor nuevo junto al anterior, se publican ambas tiendas y se retira el viejo cuando terminan sus carreras. Como las tiendas pueden no publicar a la vez, el emparejamiento separa a los jugadores por versión de protocolo durante la transición.
 
-### 10.4 Observación
+### 10.5 Observación
 
 - Registros estructurados con id de carrera y jugador interno, sin credenciales ni datos personales.
 - Métricas: duración del paso (percentil 99), pérdida, latencia, correcciones, tiempo de búsqueda, bots por carrera, órdenes sin entregar y errores.
@@ -520,7 +565,10 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 | # | Resultado |
 |---|---|
 | P1 | Aprobada el 26/12/2026 por el responsable del proyecto, tras probar el juego. Falta repetirla con otros participantes antes del cierre del MVP |
-| P2 a P5 | Pendientes |
+| P2 | Medida, sin aprobar. Con 120 ms y 2 % de pérdida casi no hay saltos (0,02 por minuto y vehículo como máximo). En contacto continuo hay unas 2,5 correcciones visibles por segundo, de menos de 1 u. En carrera normal, los aviones tuvieron de 8 a 57 por minuto según la corrida, siempre con un rival a menos de 5 u; el objetivo era menos de 5. Falta que la prueben personas |
+| P3 | Pendiente |
+| P4 | Aprobada el 26/12/2026 en un contenedor Linux local: 9 % de un núcleo y 49 MB con una carrera de 8 clientes; 13,5 % con cuatro carreras a la vez. Falta repetirla en el servidor contratado |
+| P5 | Pendiente |
 
 ---
 
@@ -568,7 +616,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | # | Tema | Propuesta |
 |---|---|---|
 | 1 | Motor | Confirmar Godot después de P1 a P5 |
-| 2 | Proveedor y presupuesto de servidores | Comparar precios en São Paulo con el consumo medido en P4 |
+| 2 | Proveedor y presupuesto de servidores | Comparar precios en São Paulo para los tamaños de la sección 10.2, ajustados con el consumo medido en P4 |
 | 3 | Precio de paquetes en Epic | Confirmar en el portal; ajustar RF-59 si es fijo |
 | 4 | Compras visibles en ambas tiendas | Confirmar los términos antes de implementar la vinculación |
 | 5 | Equipo mínimo | Medir en hardware real |

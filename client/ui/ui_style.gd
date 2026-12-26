@@ -25,6 +25,9 @@ static func theme() -> Theme:
 	for name: String in ["font_color", "font_hover_color", "font_focus_color",
 			"font_pressed_color"]:
 		theme.set_color(name, "Button", CREAM)
+	theme.set_stylebox("normal", "LineEdit", box(INK.lightened(0.08), SECONDARY, 2))
+	theme.set_stylebox("focus", "LineEdit", focus)
+	theme.set_color("font_color", "LineEdit", CREAM)
 	return theme
 
 
