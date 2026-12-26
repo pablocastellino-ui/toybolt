@@ -6,6 +6,7 @@ const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const TestTrack: GDScript = preload("res://content/tracks/test_track.gd")
 const TRACK_SCENE: PackedScene = preload("res://content/tracks/test_track.tscn")
 const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
+const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const ChaseCamera: GDScript = preload("res://presentation/chase_camera.gd")
 const Hud: GDScript = preload("res://presentation/hud.gd")
 
@@ -13,6 +14,7 @@ const Hud: GDScript = preload("res://presentation/hud.gd")
 const RESPAWN_HOLD_SECONDS: float = 0.4
 ## Un salto mayor entre dos pasos es un teletransporte: no se interpola.
 const TELEPORT_DISTANCE: float = 5.0
+const FLOOR_COLOR: Color = Color(0.42, 0.56, 0.4)
 
 var _track: TrackDefinition
 var _world: SimWorld
@@ -58,6 +60,8 @@ func _restart() -> void:
 		_view.queue_free()
 	_view = VehicleView.new()
 	_view.category = _category
+	_view.paint = ToyPalette.Paint.BLUE if _category == VehicleState.Category.AIR \
+			else ToyPalette.Paint.RED
 	add_child(_view)
 	_update_view(1.0, 0.0)
 	_camera.snap(_view.global_transform, _category, _world)
@@ -126,6 +130,13 @@ func _create_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
 	environment.ambient_light_energy = 0.55
+	# El cielo no se ve: solo da reflejos al cromo y al plástico.
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.ground_bottom_color = FLOOR_COLOR
+	sky_material.ground_horizon_color = environment.background_color
+	environment.sky = Sky.new()
+	environment.sky.sky_material = sky_material
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -138,7 +149,7 @@ func _create_environment() -> void:
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(1200.0, 1200.0)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.42, 0.56, 0.4)
+	material.albedo_color = FLOOR_COLOR
 	floor_mesh.material = material
 	var floor_node := MeshInstance3D.new()
 	floor_node.mesh = floor_mesh
