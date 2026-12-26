@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.5 (borrador para revisión) |
+| Versión | 0.6 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
@@ -39,6 +39,8 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 | RF-79 | Los vehículos y powerups se ven fabricados con materiales de juguete reconocibles (plástico, metal pintado, goma) e incluyen detalles de fabricación, como uniones, tornillos o calcomanías. | 1.0 |
 | RF-80 | Los escenarios usan materiales y luz realistas, con detalles que refuercen la escala, como polvo, migas o rayones. | 1.0 |
 | RF-81 | El detalle visual no dificulta distinguir la pista, los rivales, las cápsulas ni los peligros. | MVP |
+| RF-82 | El daño de un vehículo se ve por etapas en su modelo, sin alterar su manejo ni su colisión. | 1.0 |
+| RF-83 | El jugador elige calidad gráfica Baja, Media o Alta y puede ajustar por separado sombras, reflejos, antialiasing y escala de resolución. | 1.0 |
 
 ### Público
 

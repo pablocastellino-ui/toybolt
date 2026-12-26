@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Versión | 0.1 (borrador para revisión) |
+| Versión | 0.2 (borrador para revisión) |
 | Fecha | 26/12/2026 |
-| Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-81), [especificación técnica](especificacion-tecnica.md) (DT-08) |
+| Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-83), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
 Define la paleta y las referencias del acabado **juguete realista**. Los colores son puntos de partida: se confirman con la prueba P5.
 
@@ -103,7 +103,7 @@ Valores iniciales de `StandardMaterial3D`.
 | Goma | 0 | 0,85 | 0 |
 | Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
 
-El metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste se concentra en aristas y zonas de contacto, y no cubre más del 10 % del vehículo.
+El metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste es de **uso leve**: rayones y pintura saltada en aristas y zonas de contacto, sin cubrir más del 10 % del vehículo.
 
 ---
 
@@ -144,3 +144,45 @@ Separación mínima entre dos colores del mismo grupo (diferencia OKLab × 100),
 | Señales | 21,0 | 15,8 | 18,0 | 17,2 |
 
 Es un cálculo sobre colores planos. La luz y los reflejos de cada pista los modifican, por lo que falta comprobarlos en el juego y con jugadores.
+
+---
+
+## 9. Vehículos, efectos y ambiente
+
+**Conductor.** Los vehículos no llevan conductor. Los vidrios son oscuros, como en un auto de metal a escala.
+
+**Daño por etapas (RF-82).** Los umbrales son valores iniciales.
+
+| Integridad | Aspecto |
+|---|---|
+| 100 a 61 | Intacto |
+| 60 a 31 | Piezas flojas que vibran y chispas ocasionales |
+| 30 a 1 | Humo continuo y piezas torcidas |
+| 0 | Se desarma en piezas |
+
+El daño visible no cambia la forma de colisión ni el manejo. El humo no debe tapar la vista de quien va detrás (RF-81).
+
+**Efectos.** Son físicos con un acento de color: chispas, humo, espuma y piezas que podrían existir en un juguete, más un toque exagerado con el color de su señal (sección 3) para leerse a alta velocidad. Los destellos respetan el ajuste de RF-75.
+
+**Personas.** No aparecen. Se sugieren con voces lejanas, sombras y objetos recién usados.
+
+---
+
+## 10. Interfaz con aspecto de empaque
+
+- **Menús:** cartón impreso, etiquetas, troqueles y blísteres. El garaje presenta cada vehículo como un juguete en su caja.
+- **HUD de carrera:** simple y limpio, sin texturas de cartón, para no competir con la pista.
+- Las texturas quedan detrás del texto y conservan los contrastes de la sección 5.
+
+---
+
+## 11. Origen del arte
+
+Los modelos base se generan con ayuda de IA y se corrigen en Blender antes de entrar al juego.
+
+1. Generar el modelo base, sin nombrar marcas, juguetes ni vehículos reales en el pedido.
+2. Corregir en Blender: escala, topología, UV, materiales de la sección 6 y presupuesto de triángulos.
+3. Revisar que no se parezca a un producto o marca reconocible.
+4. Registrar el origen: herramienta, fecha, pedido, licencia y cambios hechos.
+
+El registro es necesario porque Steam pide declarar el uso de IA en el contenido del juego. Antes de elegir la herramienta hay que confirmar que su licencia permita uso comercial.

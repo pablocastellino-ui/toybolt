@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.4 (borrador para revisión) |
+| Versión | 0.5 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -82,7 +82,7 @@ Ofrece mejor iluminación, vehículos y replicación incorporados. Se descarta p
 | Tiempo real | WebSocket con SignalR o protocolo JSON propio | Preferir JSON propio: Godot no tiene un cliente SignalR oficial |
 | Base de datos | PostgreSQL | Una instancia con copias de seguridad |
 | Contenedores | Docker en Linux | Backend y GameHost |
-| Arte | Blender, exportación glTF | Scripts de exportación versionados |
+| Arte | Modelos base con ayuda de IA, corregidos en Blender; exportación glTF | Scripts de exportación y registro de origen versionados |
 
 ---
 
@@ -379,6 +379,20 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales |
 | Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81) |
+| Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState` y activa piezas y partículas; la simulación no cambia |
+
+### Calidad gráfica (RF-83)
+
+Valores iniciales, a confirmar con mediciones en P5 y en el equipo mínimo.
+
+| Ajuste | Baja | Media | Alta |
+|---|---|---|---|
+| Sombras dinámicas | 1024 px | 2048 px | 4096 px |
+| Reflejos | Una sonda por pista | Sondas por zona | Sondas por zona y reflejos en pantalla |
+| Antialiasing | FXAA | MSAA 2x | MSAA 4x |
+| Escala de resolución | 75 % | 100 % | 100 % |
+
+El equipo mínimo apunta a Baja y el recomendado a Alta. La iluminación horneada es la misma en los tres niveles. Ningún nivel oculta rivales, cápsulas ni peligros.
 
 ### Rendimiento
 
@@ -532,7 +546,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-62 a RF-66 | 8.2 |
 | RF-67 a RF-71 | 7.2, 8.1, 11 |
 | RF-72 a RF-78 | 9 |
-| RF-79 a RF-81 | 9, 13 |
+| RF-79 a RF-83 | 9, 13 |
 
 ---
 
