@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.2 (borrador para revisión) |
+| Versión | 0.4 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -22,10 +22,11 @@ Los identificadores `RF-xx` remiten a la especificación funcional. Los valores 
 | DT-05 | **Controlador de vehículo propio**, sin `VehicleBody3D` | El manejo arcade y la corrección de red requieren una simulación simple que pueda recalcularse |
 | DT-06 | **La carrera sin conexión usa la misma simulación** que el servidor, dentro del cliente | Una sola implementación de reglas, bots y powerups |
 | DT-07 | **Un ejecutable por tienda** con adaptadores intercambiables | Cada versión incluye solo el SDK que necesita |
+| DT-08 | **Acabado de juguete realista** con materiales PBR e iluminación horneada | Cumple la dirección visual (RF-79 a RF-81) con luz de calidad y bajo costo por fotograma |
 
 ### Alternativa considerada: Unreal Engine 5.8
 
-Ofrece mejor iluminación, vehículos y replicación incorporados. Se descarta por la curva de aprendizaje, el peso del proyecto y la pérdida de reutilización. Además cobra [5 % de regalías](https://www.unrealengine.com/license) sobre los ingresos que superen USD 1 millón por producto, con excepción de las ventas en Epic Games Store. Convendría reconsiderarlo si se suma un equipo con experiencia en Unreal o si la calidad visual realista pasa a ser prioritaria.
+Ofrece mejor iluminación, vehículos y replicación incorporados. Se descarta por la curva de aprendizaje, el peso del proyecto y la pérdida de reutilización. Además cobra [5 % de regalías](https://www.unrealengine.com/license) sobre los ingresos que superen USD 1 millón por producto, con excepción de las ventas en Epic Games Store. Convendría reconsiderarlo si se suma un equipo con experiencia en Unreal o si Godot no alcanza el acabado de juguete realista (DT-08) dentro del presupuesto, lo que se comprueba en P5.
 
 ---
 
@@ -368,6 +369,15 @@ El backend firma una copia del inventario y el cliente la verifica con una clave
 
 La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, compras y superposición. Tiene tres implementaciones: Steam, Epic y una simulada para desarrollo y pruebas.
 
+### Acabado visual (DT-08)
+
+| Tema | Diseño |
+|---|---|
+| Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
+| Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
+| Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales |
+| Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81) |
+
 ### Rendimiento
 
 | Recurso | Objetivo a 1080p |
@@ -479,6 +489,7 @@ Cada prueba responde una pregunta que puede cambiar el diseño. Se hacen antes d
 | P2 | ¿Los choques en línea se sienten justos con 120 ms? | Sin saltos visibles frecuentes con 8 vehículos | Reducir la fuerza de los choques o volverlos parcialmente visuales |
 | P3 | ¿Funcionan la superposición y el pago de ambas tiendas con Godot 4.7.2? | Inicio de sesión, invitación y compra de prueba completos | Cambiar de API gráfica o desarrollar el adaptador propio |
 | P4 | ¿Cuánto consume una carrera en el servidor? | Hasta 25 % de un núcleo, sin pasos sostenidos por encima de 16,6 ms | Optimizar o migrar la parte costosa a C++ |
+| P5 | ¿Se logra el acabado de juguete realista con Godot? | Un vehículo y un sector de Cocina terminados cumplen los objetivos de rendimiento y RF-79 a RF-81 | Simplificar el acabado o reconsiderar DT-01 |
 
 P3 requiere cuentas de desarrollador en Steam y Epic.
 
@@ -490,7 +501,7 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 |---|---|---|
 | 1. Base | Repositorio, proyecto Godot, integración continua y simulación separada | Una carrera vacía corre en modo headless |
 | 2. Manejo | Auto y avión en una pista de prueba | P1 |
-| 3. Carrera | Cocina, vueltas, 4 powerups y bots Normal | 100 simulaciones sin atascos |
+| 3. Carrera | Cocina, vueltas, 4 powerups y bots Normal | 100 simulaciones sin atascos y P5 |
 | 4. Red | Servidor dedicado, predicción y reconexión | P2 y P4 |
 | 5. Tiendas | Adaptadores y backend de identidad | P3 |
 | **Cierre del MVP** | Decidir si se continúa | Condición de la fase MVP funcional |
@@ -519,6 +530,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-62 a RF-66 | 8.2 |
 | RF-67 a RF-71 | 7.2, 8.1, 11 |
 | RF-72 a RF-78 | 9 |
+| RF-79 a RF-81 | 9, 13 |
 
 ---
 
@@ -526,7 +538,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 
 | # | Tema | Propuesta |
 |---|---|---|
-| 1 | Motor | Confirmar Godot después de P1 a P4 |
+| 1 | Motor | Confirmar Godot después de P1 a P5 |
 | 2 | Proveedor y presupuesto de servidores | Comparar precios en São Paulo con el consumo medido en P4 |
 | 3 | Precio de paquetes en Epic | Confirmar en el portal; ajustar RF-59 si es fijo |
 | 4 | Compras visibles en ambas tiendas | Confirmar los términos antes de implementar la vinculación |

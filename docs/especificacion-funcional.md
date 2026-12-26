@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.4 (borrador para revisión) |
+| Versión | 0.5 (borrador para revisión) |
 | Fecha | 26/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
@@ -29,6 +29,16 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 3. **Variedad de manejo.** Conducir un auto, volar un avión y pilotar una nave se sienten distintos.
 4. **Jugar con amigos sin fricción.** Formar un grupo y entrar en una carrera requiere pocos pasos, sin importar en qué tienda compró cada uno.
 5. **Pago justo.** Ninguna compra adicional da ventaja competitiva.
+
+### Dirección visual
+
+**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz y escala; las formas y proporciones siguen siendo de juguete. No se busca imitar vehículos reales.
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-79 | Los vehículos y powerups se ven fabricados con materiales de juguete reconocibles (plástico, metal pintado, goma) e incluyen detalles de fabricación, como uniones, tornillos o calcomanías. | 1.0 |
+| RF-80 | Los escenarios usan materiales y luz realistas, con detalles que refuercen la escala, como polvo, migas o rayones. | 1.0 |
+| RF-81 | El detalle visual no dificulta distinguir la pista, los rivales, las cápsulas ni los peligros. | MVP |
 
 ### Público
 
