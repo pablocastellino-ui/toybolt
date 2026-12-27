@@ -1,5 +1,5 @@
 extends Node
-## Flujo del juego: preparación, carrera y resultados.
+## Flujo del juego: preparación, opciones, carrera y resultados.
 ## Argumentos tras "--": --autopilot --category=ground|air --track=ID --drive-test
 ## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
 
@@ -10,9 +10,12 @@ const ResultsScreen: GDScript = preload("res://ui/results_screen.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const OnlineSession: GDScript = preload("res://presentation/online_session.gd")
+const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
+const OptionsScreen: GDScript = preload("res://ui/options_screen.gd")
 const DRIVE_TEST: String = "res://presentation/main_drive_test.tscn"
 
 var _options: RaceOptions = RaceOptions.new()
+var _settings: GraphicsSettings = GraphicsSettings.new()
 var _audio: AudioDirector
 var _screen: Node
 var _address: String = "127.0.0.1"
@@ -40,6 +43,7 @@ func _ready() -> void:
 			_parse_connect(argument.trim_prefix("--connect="))
 		elif argument != "--category=ground":
 			push_warning("Argumento desconocido: %s" % argument)
+	_settings.load_saved()
 	_audio = AudioDirector.new()
 	add_child(_audio)
 	if _auto_connect:
@@ -48,12 +52,22 @@ func _ready() -> void:
 		show_setup()
 
 
-func show_setup() -> void:
+func show_setup(focus_options: bool = false) -> void:
 	var screen: SetupScreen = SetupScreen.new()
 	screen.options = _options
 	screen.audio = _audio
+	screen.focus_options = focus_options
+	screen.options_requested.connect(show_options)
 	screen.race_requested.connect(start_race)
 	screen.online_requested.connect(start_online)
+	_show(screen)
+
+
+func show_options() -> void:
+	var screen: OptionsScreen = OptionsScreen.new()
+	screen.settings = _settings
+	screen.audio = _audio
+	screen.closed.connect(show_setup.bind(true))
 	_show(screen)
 
 
@@ -62,6 +76,7 @@ func start_race() -> void:
 	var race: RaceView = RaceView.new()
 	race.options = _options
 	race.audio = _audio
+	race.settings = _settings
 	race.finished.connect(show_results)
 	race.restart_requested.connect(start_race)
 	race.quit_requested.connect(show_setup)
@@ -72,6 +87,7 @@ func start_online() -> void:
 	var session: OnlineSession = OnlineSession.new()
 	session.options = _options
 	session.audio = _audio
+	session.settings = _settings
 	session.host = _address
 	session.port = _port
 	session.auto_connect = _auto_connect

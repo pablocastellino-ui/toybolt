@@ -13,6 +13,7 @@ const LobbyScreen: GDScript = preload("res://ui/lobby_screen.gd")
 const NoticeScreen: GDScript = preload("res://ui/notice_screen.gd")
 const ResultsScreen: GDScript = preload("res://ui/results_screen.gd")
 const NetOverlay: GDScript = preload("res://ui/net_overlay.gd")
+const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 
@@ -21,6 +22,7 @@ const RESULTS_DELAY: float = 1.5
 
 var options: RaceOptions
 var audio: AudioDirector
+var settings: GraphicsSettings
 var host: String = "127.0.0.1"
 var port: int = NetProtocol.DEFAULT_PORT
 ## Entra sin pasar por la pantalla de conexión.
@@ -156,6 +158,7 @@ func _on_race_started(info: Dictionary) -> void:
 	race = RaceView.new()
 	race.options = options
 	race.audio = audio
+	race.settings = settings
 	race.source = _source
 	race.quit_requested.connect(_leave)
 	add_child(race)

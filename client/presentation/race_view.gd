@@ -16,7 +16,7 @@ const Effects: GDScript = preload("res://presentation/effects.gd")
 const ChaseCamera: GDScript = preload("res://presentation/chase_camera.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
-const GraphicsQuality: GDScript = preload("res://presentation/graphics_quality.gd")
+const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
 const RaceHud: GDScript = preload("res://ui/race_hud.gd")
 const PauseMenu: GDScript = preload("res://ui/pause_menu.gd")
 
@@ -25,6 +25,8 @@ const FINISH_PAUSE_TICKS: int = 90
 
 var options: RaceOptions
 var audio: AudioDirector
+## Opciones gráficas del jugador. Si no se indican, las de fábrica: no se lee el archivo.
+var settings: GraphicsSettings
 ## Carrera a mostrar. Si no se indica, se arma una local con las opciones.
 var source: RaceSource
 
@@ -48,7 +50,9 @@ func _ready() -> void:
 		node.add_lighting()
 		source = LocalSource.new(options, world, definition)
 
-	GraphicsQuality.apply(get_viewport(), GraphicsQuality.Level.HIGH)
+	if settings == null:
+		settings = GraphicsSettings.new()
+	settings.apply(get_viewport())
 	_vehicles = RaceVehicles.new()
 	_vehicles.setup(source)
 	add_child(_vehicles)
@@ -57,6 +61,7 @@ func _ready() -> void:
 	add_child(_props)
 	_effects = Effects.new()
 	add_child(_effects)
+	_effects.flash_strength = settings.flashes_percent / 100.0
 	_vehicles.effects = _effects
 	_camera = ChaseCamera.new()
 	add_child(_camera)
@@ -65,6 +70,8 @@ func _ready() -> void:
 	add_child(_hud)
 	_pause = PauseMenu.new()
 	_pause.audio = audio
+	_pause.settings = settings
+	_pause.settings_changed.connect(_apply_settings)
 	_pause.online = source.online
 	_pause.restart_requested.connect(restart_requested.emit)
 	_pause.quit_requested.connect(quit_requested.emit)
@@ -75,6 +82,11 @@ func _ready() -> void:
 	_events.handle(source.start())
 	_vehicles.update(1.0, 0.0)
 	_camera.snap(_vehicles.player_transform(), source.category, source.world)
+
+
+func _apply_settings() -> void:
+	settings.apply(get_viewport())
+	_effects.flash_strength = settings.flashes_percent / 100.0
 
 
 func _physics_process(_delta: float) -> void:

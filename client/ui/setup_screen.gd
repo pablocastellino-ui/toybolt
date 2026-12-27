@@ -3,6 +3,7 @@ extends Control
 
 signal race_requested
 signal online_requested
+signal options_requested
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
@@ -14,6 +15,8 @@ const STAT_NAMES: Array[String] = ["Velocidad", "Aceleración", "Manejo", "Peso"
 
 var options: RaceOptions
 var audio: AudioDirector
+## Al volver de las opciones, el foco queda en su botón.
+var focus_options: bool = false
 
 var _bars: Array[ProgressBar] = []
 var _values: Array[Label] = []
@@ -59,18 +62,28 @@ func _ready() -> void:
 		audio.play("go", AudioDirector.INTERFACE)
 		race_requested.emit())
 	content.add_child(_race)
-	var online := Button.new()
-	online.text = "En línea"
-	online.custom_minimum_size = Vector2(0, 62)
-	online.pressed.connect(func() -> void:
-		audio.play("click", AudioDirector.INTERFACE)
-		online_requested.emit())
-	content.add_child(online)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	content.add_child(row)
+	_secondary(row, "En línea", online_requested.emit)
+	var settings: Button = _secondary(row, "Opciones", options_requested.emit)
 	content.add_child(UiStyle.label(
 			"Flechas o cruceta: elegir y cambiar.  Enter o A: confirmar.", 22, UiStyle.SECONDARY))
 	_show_stats()
 	_show_color()
-	_race.grab_focus.call_deferred()
+	(settings if focus_options else _race).grab_focus.call_deferred()
+
+
+func _secondary(parent: Control, text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(0, 62)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(func() -> void:
+		audio.play("click", AudioDirector.INTERFACE)
+		action.call())
+	parent.add_child(button)
+	return button
 
 
 func _selector(parent: Control, title: String, values: Array, index: int) -> Selector:

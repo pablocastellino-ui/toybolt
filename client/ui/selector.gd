@@ -25,6 +25,12 @@ func _gui_input(event: InputEvent) -> void:
 		move(step)
 
 
+## Muestra un valor sin avisar el cambio.
+func show_index(value: int) -> void:
+	index = value
+	_show()
+
+
 func move(step: int) -> void:
 	index = posmod(index + step, options.size())
 	_show()

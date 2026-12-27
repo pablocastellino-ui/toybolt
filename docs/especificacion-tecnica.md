@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.12 (borrador para revisión) |
+| Versión | 0.13 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -399,12 +399,14 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 
 ### Calidad gráfica (RF-83)
 
-Medidos en P5 en el equipo recomendado; falta confirmarlos en el equipo mínimo. Hasta que exista la pantalla de opciones, el juego usa Alta.
+Medidos en P5 en el equipo recomendado; falta confirmarlos en el equipo mínimo. El juego empieza en Alta.
+
+La pantalla de opciones se abre desde la preparación y desde la pausa, donde los cambios se ven al momento. Elegir un nivel fija sombras, reflejos, antialiasing y escala de resolución; después cada uno se cambia por separado. La oclusión de contacto y la cantidad de partículas siguen al nivel. Los destellos (RF-75) se ajustan aparte: 0, 50 o 100 %, y atenúan la luz de las explosiones; en Baja no hay esa luz. Todo se guarda en `user://options.json`; un archivo dañado o de otra versión da los valores iniciales.
 
 | Ajuste | Baja | Media | Alta |
 |---|---|---|---|
 | Sombras dinámicas | 1024 px | 2048 px | 4096 px |
-| Reflejos | Una sonda por pista | Sondas por zona | Sondas por zona y reflejos en pantalla |
+| Reflejos | Sondas por zona (Básicos) | Sondas por zona (Básicos) | Sondas por zona y reflejos en pantalla (Completos) |
 | Antialiasing | FXAA | MSAA 2x | MSAA 4x |
 | Escala de resolución | 75 % | 100 % | 100 % |
 | Oclusión de contacto (SSAO) | No | Sí | Sí |
