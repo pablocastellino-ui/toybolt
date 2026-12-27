@@ -24,6 +24,8 @@ enum Type {
 	BUMP_DAMAGE, ## other_id: el otro vehículo; value: daño; position: contacto.
 	LANDED, ## value: velocidad de caída.
 	MOVABLE_HIT, ## other_id: índice del obstáculo; value: velocidad de cierre; position: contacto.
+	MISSILE_DEFLECTED, ## vehicle_id: quien lo desvió; other_id: atacante; value: id del misil.
+	MISSILE_BOUNCED, ## vehicle_id: atacante; value: id del misil.
 }
 
 var tick: int

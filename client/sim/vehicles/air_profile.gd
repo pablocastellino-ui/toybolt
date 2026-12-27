@@ -71,8 +71,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var start: Vector3 = state.position
 	var target: Vector3 = _clamp_to_corridor(start + velocity * dt, state.track_offset, track)
 	state.linear_velocity = velocity
-	var wall: SimHit = VehicleMotion.move(
-			state, target - start, tuning.collision_radius, world)
+	var wall: SimHit = VehicleMotion.move(state, target - start, tuning, world)
 	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
 	if wall != null:
 		var away := Vector3(wall.normal.x, 0.0, wall.normal.z)
@@ -116,23 +115,25 @@ static func _update_level(state: VehicleState, input: VehicleInput,
 static func _wing_contacts(state: VehicleState, start: Vector3, yaw: float, forward: Vector3,
 		tuning: VehicleTuning, world: SimWorld, track: TrackDefinition, dt: float) -> float:
 	var basis := Basis(state.rotation)
-	var root: Vector3 = state.position + basis * tuning.wing_offset
+	var size: float = state.size()
+	var radius: float = tuning.wing_radius * size
+	var root: Vector3 = state.position + basis * tuning.wing_offset * size
 	var travel: Vector3 = state.position - start
-	var span: Vector3 = basis.x * (tuning.wing_half_span - tuning.wing_radius)
+	var span: Vector3 = basis.x * ((tuning.wing_half_span - tuning.wing_radius) * size)
 	var touched: int = 0
 	var away := Vector3.ZERO
 	for end: float in [-1.0, 1.0]:
 		var tip: Vector3 = root + span * end
-		var hit: SimHit = world.sweep_sphere(tip - travel, travel, tuning.wing_radius)
+		var hit: SimHit = world.sweep_sphere(tip - travel, travel, radius)
 		if not hit.hit:
 			# Lo que quedó entre el fuselaje y la punta.
-			hit = world.raycast(root, tip + basis.x * (end * tuning.wing_radius))
+			hit = world.raycast(root, tip + basis.x * (end * radius))
 		if hit.hit and hit.normal.y < VehicleMotion.FLOOR_NORMAL_Y:
 			touched += 1
 			away = -Vector3(basis.x.x, 0.0, basis.x.z).normalized() * end
 	if touched != 1:
 		return yaw
-	VehicleMotion.move(state, away * tuning.wing_push * dt, tuning.collision_radius, world)
+	VehicleMotion.move(state, away * tuning.wing_push * dt, tuning, world)
 	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
 	return _turn_toward(yaw, forward, forward + away * 0.3,
 			tuning.obstacle_deflect_rate * 0.35 * dt)

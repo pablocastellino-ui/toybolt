@@ -1,5 +1,5 @@
 extends RefCounted
-## Modelos de juguete de cápsulas, misiles y pegamento (art/powerups/build_powerups.py).
+## Modelos de juguete de cápsulas y powerups (art/powerups/build_powerups.py).
 
 const MODELS: PackedScene = preload("res://assets/powerups/powerups.glb")
 const CAPSULE_SHADER: Shader = preload("res://presentation/toy_capsule.gdshader")
@@ -10,6 +10,8 @@ const CAPSULE_TILT: float = deg_to_rad(20.0)
 const STAIN_DROP: float = 0.07
 const SHOT_COLOR: Color = Color("#FFD23F")
 const PUFF_COLOR: Color = Color(0.96, 0.94, 0.88, 0.75)
+const MARBLE_RADIUS: float = 0.45
+const MARBLE_PARTS: Array[StringName] = [&"Marble", &"Marble1", &"Marble2"]
 
 var _meshes: Dictionary[StringName, Mesh] = {}
 var _puff_material: StandardMaterial3D
@@ -55,6 +57,36 @@ func capsule(repair: bool) -> Node3D:
 func missile() -> Node3D:
 	var root := Node3D.new()
 	_add(root, &"Missile").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return root
+
+
+func rubber_band() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"RubberBand").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return root
+
+
+## La sombra apoya la canica en el suelo.
+func marble(variant: int = 0) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = marble_mesh(variant)
+	return instance
+
+
+func marble_mesh(variant: int) -> Mesh:
+	return _meshes[MARBLE_PARTS[variant % MARBLE_PARTS.size()]]
+
+
+## El origen está en la base: se estira con la escala en Y.
+func spring() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"Spring")
+	return root
+
+
+func kitchen_timer() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"KitchenTimer")
 	return root
 
 

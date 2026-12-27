@@ -42,6 +42,7 @@ En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7)
 | Subir / bajar (avión) | Flecha arriba / abajo | Stick derecho |
 | Derrapar (auto); soltar da turbo | Espacio | A |
 | Usar powerup | E | X |
+| Tirar hacia atrás (misil y banda) | Q + E | LB + X |
 | Mirar atrás | C | RB |
 | Reaparecer | R (mantener) | Y (mantener) |
 | Pausa | Escape | Start |

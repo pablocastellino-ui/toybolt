@@ -4,6 +4,7 @@ extends RefCounted
 
 const MISSILE_MIN: float = 12.0
 const MISSILE_MAX: float = 140.0
+const MISSILE_MAX_BACK: float = 100.0
 ## Parte del alcance de la ráfaga a la que un bot la dispara.
 const BURST_REACH: float = 0.7
 const THREAT_DISTANCE: float = 80.0
@@ -13,6 +14,14 @@ const BEHIND_MIN: float = 4.0
 const BEHIND_MAX: float = 40.0
 ## Giro de la pista en los próximos 80 u que todavía se considera recta.
 const STRAIGHT_BEND: float = 0.35
+const BAND_MIN: float = 8.0
+const BAND_MAX: float = 70.0
+## Desvío máximo del rumbo al rival para tirar la banda.
+const BAND_CONE: float = 0.105
+## Un misil que lo apunta a esta distancia se esquiva con el resorte.
+const SPRING_DISTANCE: float = 40.0
+const TIMER_AHEAD: int = 2
+const GIANT_REACH: float = 25.0
 
 
 static func decide(vehicle: VehicleState, memory: BotMemory, state: RaceState,
@@ -24,8 +33,11 @@ static func decide(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		return
 	memory.held_ticks += difficulty.decision_interval_ticks
 	var def: PowerupDef = config.powerups[vehicle.inventory[0]]
-	var wanted: bool = _is_useful(def, vehicle, state, track) \
-			or memory.held_ticks >= difficulty.hoard_ticks
+	memory.aim_back = false
+	# El resorte sin motivo, solo en recta: en una curva saltaría fuera de la pista.
+	var wanted: bool = _is_useful(def, vehicle, memory, state, track) \
+			or (memory.held_ticks >= difficulty.hoard_ticks
+					and (def.kind != PowerupDef.Kind.SPRING or _on_straight(vehicle, track)))
 	if not wanted:
 		memory.ready_ticks = -1
 		return
@@ -37,35 +49,84 @@ static func decide(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		memory.held_ticks = 0
 
 
-static func _is_useful(def: PowerupDef, vehicle: VehicleState, state: RaceState,
-		track: TrackDefinition) -> bool:
+# Deja memory.aim_back en true si la ocasión está atrás.
+static func _is_useful(def: PowerupDef, vehicle: VehicleState, memory: BotMemory,
+		state: RaceState, track: TrackDefinition) -> bool:
 	match def.kind:
 		PowerupDef.Kind.CORK_MISSILE:
 			var target: int = Missiles.target_for(state, vehicle)
 			if target < 0:
+				target = Missiles.target_for(state, vehicle, true)
+				memory.aim_back = target >= 0
+			if target < 0:
 				return false
 			var gap: float = track.offset_delta(vehicle.track_offset,
 					state.vehicles[target].track_offset)
-			return gap > MISSILE_MIN and gap < MISSILE_MAX
-		PowerupDef.Kind.BUBBLE:
+			if memory.aim_back:
+				gap = -gap
+			return gap > MISSILE_MIN \
+					and gap < (MISSILE_MAX_BACK if memory.aim_back else MISSILE_MAX)
+		PowerupDef.Kind.RUBBER_BAND:
+			if _in_cone(vehicle, state, 1.0):
+				return true
+			memory.aim_back = _in_cone(vehicle, state, -1.0)
+			return memory.aim_back
+		PowerupDef.Kind.SPRING:
+			for missile: MissileState in state.missiles:
+				if missile.target_id == vehicle.id \
+						and missile.position.distance_to(vehicle.position) < SPRING_DISTANCE:
+					return true
+		PowerupDef.Kind.KITCHEN_TIMER:
+			var ahead: int = 0
+			for other: VehicleState in state.vehicles:
+				ahead += int(other.is_active() and other.race_position < vehicle.race_position)
+			return ahead >= TIMER_AHEAD
+		PowerupDef.Kind.GIANT:
+			if not _on_straight(vehicle, track):
+				return false
+			for other: VehicleState in state.vehicles:
+				if other.id != vehicle.id and other.is_active() \
+						and other.position.distance_to(vehicle.position) < GIANT_REACH:
+					return true
+		PowerupDef.Kind.BUBBLE, PowerupDef.Kind.MAGNET:
 			return _is_threatened(vehicle, state)
 		PowerupDef.Kind.TURBO_CELL:
-			var now: Vector3 = track.direction_at(vehicle.track_offset)
-			return vehicle.slow_ticks == 0 \
-					and now.angle_to(track.direction_at(vehicle.track_offset + 40.0)) \
-							< STRAIGHT_BEND \
-					and now.angle_to(track.direction_at(vehicle.track_offset + 80.0)) \
-							< STRAIGHT_BEND \
-					and (-Basis(vehicle.rotation).z).dot(now) > 0.9
+			return vehicle.slow_ticks == 0 and _on_straight(vehicle, track)
 		PowerupDef.Kind.BURST:
 			return not Burst.targets_for(state, vehicle, def.homing_distance * BURST_REACH).is_empty()
-		PowerupDef.Kind.GLUE, PowerupDef.Kind.SMOKE_TRAIL:
+		PowerupDef.Kind.GLUE, PowerupDef.Kind.SMOKE_TRAIL, PowerupDef.Kind.MARBLES:
 			for other: VehicleState in state.vehicles:
 				if other.id == vehicle.id or not other.is_active():
 					continue
 				var behind: float = track.offset_delta(other.track_offset, vehicle.track_offset)
 				if behind > BEHIND_MIN and behind < BEHIND_MAX:
 					return true
+	return false
+
+
+# Mirando a lo largo de un tramo sin curvas.
+static func _on_straight(vehicle: VehicleState, track: TrackDefinition) -> bool:
+	var now: Vector3 = track.direction_at(vehicle.track_offset)
+	return now.angle_to(track.direction_at(vehicle.track_offset + 40.0)) < STRAIGHT_BEND \
+			and now.angle_to(track.direction_at(vehicle.track_offset + 80.0)) < STRAIGHT_BEND \
+			and (-Basis(vehicle.rotation).z).dot(now) > 0.9
+
+
+# Un rival a tiro recto; side -1 mira hacia atrás.
+static func _in_cone(vehicle: VehicleState, state: RaceState, side: float) -> bool:
+	var forward: Vector3 = -Basis(vehicle.rotation).z * side
+	for other: VehicleState in state.vehicles:
+		if other.id == vehicle.id or not other.is_active():
+			continue
+		var toward: Vector3 = other.position - vehicle.position
+		var distance: float = toward.length()
+		var aim: Vector3 = forward
+		# El auto tira a ras: solo cuenta el ángulo en planta.
+		if vehicle.category == VehicleState.Category.GROUND:
+			toward.y = 0.0
+			aim.y = 0.0
+		if distance > BAND_MIN and distance < BAND_MAX and aim.angle_to(toward) < BAND_CONE:
+			return true
 	return false
 
 

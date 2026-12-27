@@ -177,7 +177,7 @@ Mezclar categorías es el mayor riesgo de balance del juego. Se resuelve así:
 | RF-14 | Los powerups se obtienen al atravesar cápsulas de juguete repartidas al azar a lo largo del recorrido, dentro y fuera de la pista, en el suelo y en el aire. No forman filas ni columnas. | MVP |
 | RF-15 | Una cápsula recogida reaparece a los 4 segundos. | MVP |
 | RF-16 | El jugador lleva hasta 2 powerups y usa primero el más antiguo. Con el inventario lleno, la cápsula se consume sin otorgar nada. | MVP |
-| RF-17 | Los ataques pueden dirigirse hacia adelante o hacia atrás cuando el powerup lo permite. | 1.0 |
+| RF-17 | Los ataques pueden dirigirse hacia adelante o hacia atrás cuando el powerup lo permite: el misil y la banda elástica. Hacia atrás, el misil persigue al rival inmediato de atrás. | 1.0 |
 | RF-18 | Todo ataque teledirigido avisa al objetivo con sonido e indicador de dirección. | MVP |
 | RF-19 | Tras recibir un impacto de powerup hay 2 segundos de inmunidad a nuevos impactos. | MVP |
 | RF-20 | La partida privada permite desactivar powerups, individualmente o en su totalidad. | 1.0 |
@@ -198,16 +198,16 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 | Powerup | Tipo | Efecto | MVP |
 |---|---|---|:---:|
 | Misil de corcho | Ataque | Persigue al rival inmediato de adelante; 40 de daño, frena y desestabiliza (RF-92) | Sí |
-| Banda elástica | Ataque | Disparo recto que rebota hasta 3 veces; 30 de daño | No |
+| Banda elástica | Ataque | Disparo recto que rebota hasta 3 veces; 30 de daño, frena y desestabiliza como el misil | No |
 | Ráfaga de bolitas | Ataque | Solo aviones. 20 disparos rectos en 1,7 s, repartidos entre los dos aviones más cercanos, a menos de 120 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
 | Burbuja de jabón | Defensa | Absorbe un impacto; dura 5 s | Sí |
-| Imán invertido | Defensa | Desvía proyectiles cercanos durante 3 s | No |
+| Imán invertido | Defensa | Desvía durante 3 s los proyectiles ajenos a menos de 12 u. El desviado sigue recto, pierde su objetivo y puede golpear a otro rival | No |
 | Pila turbo | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
-| Resorte | Movilidad | Salto o ascenso inmediato para esquivar o tomar un atajo | No |
+| Resorte | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
 | Pegamento | Trampa | Solo autos. Mancha que reduce la velocidad un 40 % durante 2 s; permanece 15 s | Sí |
 | Estela de humo | Trampa | Solo aviones, en lugar del pegamento. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
-| Canicas | Trampa | Esparce 6 canicas que desestabilizan; en el aire quedan suspendidas | No |
-| Reloj de cocina | Especial | Ralentiza un 20 % a todos los que van adelante durante 3 s | No |
+| Canicas | Trampa | Esparce detrás 6 canicas que desestabilizan sin frenar ni dañar, una vez por vehículo; en el aire quedan suspendidas. Permanecen 12 s | No |
+| Reloj de cocina | Especial | Ralentiza un 20 % a todos los que van adelante durante 3 s. No se suma a otra ralentización: queda la más fuerte | No |
 | Gigante | Especial | Duplica el tamaño y empuja rivales durante 6 s; no atraviesa pasos estrechos | No |
 
 La ráfaga no da inmunidad: cada disparo daña por separado, salvo durante la inmunidad que deja un misil (RF-19). Los efectos se adaptan a cada categoría, pero conservan función y potencia.

@@ -67,6 +67,8 @@ static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
 	state.tilt_ticks = 0
 	state.smoke_ticks = 0
 	state.burst_ticks = 0
+	state.magnet_ticks = 0
+	state.giant_ticks = 0
 	state.drift_ticks = 0
 	state.turbo_ticks = 0
 	state.stuck_ticks = 0

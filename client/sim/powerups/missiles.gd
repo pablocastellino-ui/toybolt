@@ -15,15 +15,17 @@ const MOVABLE_PUSH: float = 12.0
 
 
 static func launch(state: RaceState, config: RaceConfig, track: TrackDefinition,
-		vehicle: VehicleState, powerup: int, events: Array[RaceEvent]) -> void:
+		vehicle: VehicleState, powerup: int, events: Array[RaceEvent],
+		backward: bool = false) -> void:
 	var missile := MissileState.new()
 	missile.id = state.next_missile_id
 	state.next_missile_id += 1
 	missile.owner_id = vehicle.id
 	missile.powerup = powerup
-	missile.target_id = target_for(state, vehicle)
+	missile.target_id = target_for(state, vehicle, backward)
+	missile.backward = backward
 	var forward: Vector3 = -Basis(vehicle.rotation).z
-	missile.direction = forward
+	missile.direction = -forward if backward else forward
 	missile.position = vehicle.position
 	missile.track_offset = vehicle.track_offset
 	missile.hugs_ground = vehicle.category == VehicleState.Category.GROUND
@@ -35,16 +37,18 @@ static func launch(state: RaceState, config: RaceConfig, track: TrackDefinition,
 			missile.position, missile.id, missile.target_id, config.powerups[powerup].id))
 
 
-## Rival inmediato de adelante que sigue en carrera; -1 si no hay.
-static func target_for(state: RaceState, vehicle: VehicleState) -> int:
+## Rival inmediato de adelante (o de atrás) que sigue en carrera; -1 si no hay.
+static func target_for(state: RaceState, vehicle: VehicleState, behind: bool = false) -> int:
 	var best: int = -1
-	var best_position: int = 0
+	var best_gap: int = 0
 	for other: VehicleState in state.vehicles:
-		if other.id != vehicle.id and not other.is_finished() \
-				and other.race_position < vehicle.race_position \
-				and other.race_position > best_position:
+		if other.id == vehicle.id or other.is_finished():
+			continue
+		var gap: int = other.race_position - vehicle.race_position if behind \
+				else vehicle.race_position - other.race_position
+		if gap > 0 and (best < 0 or gap < best_gap):
 			best = other.id
-			best_position = other.race_position
+			best_gap = gap
 	return best
 
 
@@ -70,8 +74,11 @@ static func step(state: RaceState, config: RaceConfig, track: TrackDefinition,
 static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		world: SimWorld, missile: MissileState, events: Array[RaceEvent]) -> bool:
 	var def: PowerupDef = config.powerups[missile.powerup]
+	Magnet.deflect(state, config, missile, events)
 	if def.kind == PowerupDef.Kind.BURST:
 		return Burst.advance(state, def, track, world, missile, events)
+	if def.kind == PowerupDef.Kind.RUBBER_BAND:
+		return RubberBand.advance(state, def, track, world, missile, events)
 	missile.life_ticks -= 1
 	if missile.life_ticks < 0:
 		return false
@@ -83,8 +90,8 @@ static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinitio
 			missile.height = move_toward(missile.height,
 					chased.position.y - track.point_at(chased.track_offset).y,
 					CLIMB_SPEED * SimClock.TICK_DELTA)
-	var aim: Vector3 = track.point_at(missile.track_offset + LOOK_AHEAD) \
-			+ Vector3.UP * missile.height
+	var ahead: float = -LOOK_AHEAD if missile.backward else LOOK_AHEAD
+	var aim: Vector3 = track.point_at(missile.track_offset + ahead) + Vector3.UP * missile.height
 	var direct: bool = false
 	if missile.target_id >= 0:
 		var target: VehicleState = state.vehicles[missile.target_id]
@@ -95,7 +102,8 @@ static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinitio
 			aim = target.position
 			direct = true
 	var to_aim: Vector3 = aim - missile.position
-	if to_aim.length_squared() > 0.0001:
+	# Desviado sigue recto: ni curva ni persecución.
+	if not missile.deflected and to_aim.length_squared() > 0.0001:
 		missile.direction = to_aim.normalized()
 	var motion: Vector3 = missile.direction * distance
 	if missile.hugs_ground and not direct:
@@ -113,16 +121,21 @@ static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinitio
 			continue
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
 				vehicle.position, from, missile.position)
-		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
+		if closest.distance_to(vehicle.position) < HIT_DISTANCE * vehicle.size():
 			Damage.apply_hit(state, track, vehicle, def.damage, missile.owner_id, def.id, events,
 					missile.direction)
 			return false
-	return not _hit_movable(state, track, missile)
+	# El corcho se rompe contra un obstáculo suelto y lo empuja.
+	var struck: MovableState = movable_at(state, track, missile)
+	if struck == null:
+		return true
+	push_movable(track, struck, missile)
+	return false
 
 
-# El corcho se rompe contra un obstáculo suelto y lo empuja.
-static func _hit_movable(state: RaceState, track: TrackDefinition,
-		missile: MissileState) -> bool:
+## El obstáculo suelto que toca el proyectil, o null.
+static func movable_at(state: RaceState, track: TrackDefinition,
+		missile: MissileState) -> MovableState:
 	for movable: MovableState in state.movables:
 		var spot: MovableSpot = track.movables[movable.id]
 		var reach: float = spot.radius + BODY_RADIUS
@@ -131,8 +144,13 @@ static func _hit_movable(state: RaceState, track: TrackDefinition,
 		var local: Vector3 = (missile.position - movable.position) * Basis(movable.rotation)
 		if MovableShape.surface(spot.def, local).distance_to(local) > BODY_RADIUS:
 			continue
-		Movables.wake(movable)
-		movable.linear_velocity = (movable.linear_velocity + missile.direction
-				* (MOVABLE_PUSH / spot.def.mass)).limit_length(Movables.MAX_SPEED)
-		return true
-	return false
+		return movable
+	return null
+
+
+static func push_movable(track: TrackDefinition, movable: MovableState,
+		missile: MissileState) -> void:
+	Movables.wake(movable)
+	movable.linear_velocity = (movable.linear_velocity + missile.direction
+			* (MOVABLE_PUSH / track.movables[movable.id].def.mass)) \
+			.limit_length(Movables.MAX_SPEED)

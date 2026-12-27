@@ -22,6 +22,17 @@ static func create_all() -> Dictionary[String, AudioStreamWAV]:
 		"burst": _repeat(_sweep(700.0, 160.0, 0.07, 1.0), 20, 5.0 / 60.0),
 		"hit": _sweep(180.0, 50.0, 0.3, 0.8),
 		"bump": _sweep(130.0, 70.0, 0.1, 0.6),
+		"rubber": _wobble(320.0, 620.0, 0.22, 30.0, 0.18),
+		"boing": _wobble(260.0, 170.0, 0.25, 18.0, 0.3),
+		"snap": _sweep(900.0, 120.0, 0.12, 0.9),
+		"magnet": _wobble(160.0, 330.0, 0.5, 12.0, 0.1),
+		"deflect": _wobble(1500.0, 2600.0, 0.18, 45.0, 0.15),
+		"spring": _wobble(150.0, 700.0, 0.45, 22.0, 0.35),
+		"marbles": _strikes([2100.0, 2650.0, 1900.0, 2400.0, 2900.0, 2200.0], 0.06, 0.07),
+		"clink": _strikes([2500.0, 3300.0], 0.04, 0.16),
+		"timer": _strikes([1600.0, 1100.0, 1600.0, 1100.0, 1600.0, 1100.0], 0.14, 0.035),
+		"bell": _strikes([1760.0, 1760.0, 1760.0, 1760.0, 1760.0, 1760.0], 0.07, 0.2),
+		"giant": _wobble(70.0, 210.0, 0.6, 9.0, 0.12),
 	}
 
 
@@ -52,6 +63,35 @@ static func _tones(notes: Array[float], seconds: float) -> AudioStreamWAV:
 		for index: int in length:
 			var envelope: float = minf(1.0, index / 100.0) * (1.0 - float(index) / length)
 			samples.append(sin(TAU * note * index / RATE) * envelope * 0.6)
+	return _wav(samples)
+
+
+# Barrido con vibrato: goma, resorte y campo magnético.
+static func _wobble(from: float, to: float, seconds: float, rate: float,
+		depth: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	var length: int = int(seconds * RATE)
+	var phase: float = 0.0
+	for index: int in length:
+		var weight: float = float(index) / length
+		var bend: float = 1.0 + depth * sin(TAU * rate * index / RATE)
+		phase += TAU * lerpf(from, to, weight) * bend / RATE
+		var envelope: float = minf(1.0, index / 100.0) * (1.0 - weight)
+		samples.append((sin(phase) + sin(phase * 2.0) * 0.3) * envelope * 0.5)
+	return _wav(samples)
+
+
+# Golpes seguidos de vidrio o metal: cada nota se apaga sola y lleva un armónico desafinado.
+static func _strikes(notes: Array[float], gap: float, ring: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int((gap * (notes.size() - 1) + ring) * RATE))
+	var length: int = int(ring * RATE)
+	for strike: int in notes.size():
+		var start: int = int(gap * strike * RATE)
+		for index: int in mini(length, samples.size() - start):
+			var envelope: float = minf(1.0, index / 30.0) * pow(1.0 - float(index) / length, 3.0)
+			var angle: float = TAU * notes[strike] * index / RATE
+			samples[start + index] += (sin(angle) + sin(angle * 2.76) * 0.35) * envelope * 0.4
 	return _wav(samples)
 
 

@@ -152,7 +152,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		velocity.y -= tuning.gravity * dt
 	state.linear_velocity = velocity
 
-	var wall: SimHit = VehicleMotion.move(state, velocity * dt, tuning.collision_radius, world)
+	var wall: SimHit = VehicleMotion.move(state, velocity * dt, tuning, world)
 	if wall != null:
 		var grazed: bool = Tilt.graze(state, wall, velocity)
 		_align_to_wall(state, wall.normal,

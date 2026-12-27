@@ -14,12 +14,13 @@ static func shape(vehicle: VehicleState, config: RaceConfig) -> MovableVehicle:
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
 	var result := MovableVehicle.new()
 	var axis: Vector3 = VehicleCollisions.body_axis(vehicle, tuning)
-	result.add_capsule(vehicle.position - axis, vehicle.position + axis, tuning.body_radius)
+	var center: Vector3 = vehicle.position + VehicleMotion.lift(vehicle, tuning.body_radius)
+	result.add_capsule(center - axis, center + axis, tuning.body_radius * vehicle.size())
 	var wing: PackedVector3Array = VehicleCollisions.wing_segment(vehicle, tuning,
 			vehicle.position)
 	if not wing.is_empty():
-		result.add_capsule(wing[0], wing[1], tuning.wing_radius)
-	result.mass = tuning.mass_for(config.participants[vehicle.id].stats)
+		result.add_capsule(wing[0], wing[1], tuning.wing_radius * vehicle.size())
+	result.mass = VehicleCollisions.mass_of(vehicle, config)
 	result.velocity = vehicle.linear_velocity
 	result.motion = vehicle.linear_velocity * SimClock.TICK_DELTA
 	return result
@@ -39,7 +40,7 @@ static func collide(vehicle: VehicleState, movables: Array[MovableState],
 		vehicle.linear_velocity += impact.velocity_change
 	if impact.position_correction != Vector3.ZERO:
 		VehicleMotion.move(vehicle, impact.position_correction,
-				config.tuning_for(vehicle.category).collision_radius, world)
+				config.tuning_for(vehicle.category), world)
 	return impact
 
 

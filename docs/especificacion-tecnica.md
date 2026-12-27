@@ -223,6 +223,16 @@ El impacto desestabiliza (`Stagger`, RF-92): `stagger_ticks` cuenta 42 pasos y s
 
 `PowerupDef.categories` limita qué categoría recibe cada powerup. La estela (`SmokeTrail`, RF-93) suelta una nube cada 6 pasos durante 90; las nubes son `GluePatch` y comparten a quién afectaron. La ráfaga (`Burst`, RF-94) dispara cada 5 pasos durante 100, a 220 u/s y con 46 pasos de vida (unas 170 u: llega a un avión que huye a 60 u/s desde 120 u); cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige. Ambas emisiones se cuentan en el estado del vehículo y el cliente las predice (protocolo 8).
 
+Los seis de la etapa 7 (protocolo 12):
+
+- **Banda elástica** (`RubberBand`): un `MissileState` sin objetivo que refleja su dirección contra el escenario y los obstáculos sueltos mientras le queden rebotes. La de un auto va a ras del suelo y no cuenta el suelo como rebote.
+- **Hacia atrás** (RF-17): `PowerupDef.aims_back` lo habilita y `MissileState.backward` hace que el misil recorra la curva en contra del sentido.
+- **Imán** (`Magnet`): antes de avanzar cada proyectil ajeno que se acerca, refleja su dirección. El proyectil queda `deflected`: recto y sin objetivo.
+- **Resorte** (`Spring`): impulso vertical de 27 u/s. En el avión sube un nivel y suma el empuje a `knock_velocity`. Los misiles cercanos que lo persiguen quedan `deflected`.
+- **Canicas** (`Marbles`): seis `GluePatch` en zigzag; las del mismo puñado comparten a quién afectaron.
+- **Reloj** (`KitchenTimer`): lo aplica solo la carrera del servidor, porque depende del puesto de los rivales. El factor de la ralentización viaja en el estado.
+- **Gigante**: `VehicleState.size()` duplica el volumen frente a rivales, obstáculos y escenario, y multiplica la masa por 4. La esfera contra el escenario crece hacia arriba, sin tocar el piso, y no entra en pasos estrechos.
+
 ### 5.6 Bots
 
 - Siguen la curva de carrera y generan la misma `VehicleInput` que un jugador (RF-24).
@@ -441,7 +451,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
 | Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Los que tienen luces suman una superficie `Lamp` (`toy_lamp.gdshader`), con las mismas texturas. Flujo completo en [flujo-autos.md](flujo-autos.md) y [flujo-aviones.md](flujo-aviones.md) |
-| Powerups y efectos | Cápsulas, misil, pegamento y pila en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
+| Powerups y efectos | Cápsulas, misil, pegamento, pila, banda, canicas, imán, resorte y reloj en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
 | Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
@@ -688,10 +698,9 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 - Frases y emoticones en públicas (RF-47).
 - Empaquetar el GameHost para producción. Si se cierra de golpe, sus servidores siguen hasta terminar la carrera.
 
-**Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos y los cuatro aviones, uno por arquetipo. Faltan:
+**Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos y los cuatro aviones, uno por arquetipo, los doce powerups y los ataques hacia atrás (RF-17). Faltan:
 
 - Categoría espacial: perfil de física, protocolo, bots y cuatro vehículos.
-- Seis powerups: banda elástica, imán invertido, resorte, canicas, reloj de cocina y gigante. También los ataques hacia atrás (RF-17).
 - Trece pistas: el segundo recorrido de Cocina y los otros seis escenarios.
 - Desbloqueo de los vehículos no equilibrados (RF-04), que depende de la progresión de la etapa 8. Hoy están todos disponibles.
 

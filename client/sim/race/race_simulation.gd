@@ -88,9 +88,12 @@ func _run(inputs: Dictionary[int, VehicleInput], events: Array[RaceEvent]) -> vo
 		_move(vehicle, applied[vehicle.id], events)
 	VehicleCollisions.resolve(state, config, world, events, track)
 	_step_movables(events)
+	var first_use: int = events.size()
 	for vehicle: VehicleState in state.vehicles:
 		PowerupSystem.use(state, config, track, world, vehicle, applied[vehicle.id], events)
 		PowerupSystem.emit(state, config, world, vehicle)
+	# Lo que afecta a otros sin proyectil lo decide solo la carrera, no la predicción.
+	KitchenTimer.apply_uses(state, config, events, first_use)
 	PowerupSystem.collect_capsules(state, config, track, _rng, events)
 	Missiles.step(state, config, track, world, events)
 	Glue.step(state, config, events)

@@ -12,11 +12,14 @@ const FLOOR_NORMAL_Y: float = 0.6
 
 ## Mueve el vehículo deslizando contra la geometría. Devuelve el primer contacto
 ## con una pared u obstáculo, o null.
-static func move(state: VehicleState, motion: Vector3, radius: float, world: SimWorld) -> SimHit:
+static func move(state: VehicleState, motion: Vector3, tuning: VehicleTuning,
+		world: SimWorld) -> SimHit:
+	var radius: float = tuning.collision_radius * state.size()
+	var raised: Vector3 = lift(state, tuning.collision_radius)
 	var wall: SimHit = null
-	var overlap: SimHit = world.overlap_sphere(state.position, radius)
+	var overlap: SimHit = world.overlap_sphere(state.position + raised, radius)
 	if overlap.hit:
-		var depth: float = radius - state.position.distance_to(overlap.position)
+		var depth: float = radius - (state.position + raised).distance_to(overlap.position)
 		if depth > 0.0:
 			state.position += overlap.normal * (depth + SKIN)
 			state.linear_velocity = _remove_into(state.linear_velocity, overlap.normal)
@@ -27,7 +30,7 @@ static func move(state: VehicleState, motion: Vector3, radius: float, world: Sim
 	for index: int in MAX_SLIDES:
 		if remaining.length_squared() < 0.0000001:
 			break
-		var hit: SimHit = world.sweep_sphere(state.position, remaining, radius)
+		var hit: SimHit = world.sweep_sphere(state.position + raised, remaining, radius)
 		if not hit.hit:
 			state.position += remaining
 			break
@@ -37,6 +40,14 @@ static func move(state: VehicleState, motion: Vector3, radius: float, world: Sim
 		if wall == null and hit.normal.y < FLOOR_NORMAL_Y:
 			wall = hit
 	return wall
+
+
+## Cuánto sube el centro del volumen de un auto que crece, para que su parte baja quede donde
+## estaba y no toque el piso. radius es el de tamaño normal. Nulo en los demás.
+static func lift(state: VehicleState, radius: float) -> Vector3:
+	if state.giant_ticks <= 0 or state.category != VehicleState.Category.GROUND:
+		return Vector3.ZERO
+	return Basis(state.rotation).y * (radius * (state.size() - 1.0))
 
 
 ## Coloca el vehículo quieto (el aéreo, a velocidad mínima) mirando hacia forward.
@@ -64,6 +75,8 @@ static func place(state: VehicleState, point: Vector3, forward: Vector3, tuning:
 	state.tilt_ticks = 0
 	state.smoke_ticks = 0
 	state.burst_ticks = 0
+	state.magnet_ticks = 0
+	state.giant_ticks = 0
 	state.pitch_held = 0
 	state.air_ticks = 0
 	state.bounce_ticks = 0

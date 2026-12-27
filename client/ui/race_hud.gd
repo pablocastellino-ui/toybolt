@@ -10,6 +10,9 @@ const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 
 ## Dos segundos en sentido contrario.
 const WRONG_WAY_TICKS: int = 120
+const USE_HINT: String = "E / X: usar"
+## Con un powerup que admite dispararse hacia atrás (RF-17).
+const AIM_BACK_HINT: String = "E / X: usar   +Q / LB: atrás"
 
 var _source: RaceSource
 var _camera: Camera3D
@@ -22,6 +25,7 @@ var _speed: Label
 var _extra: Label
 var _charge: ProgressBar
 var _icons: Array[PowerupIcon] = []
+var _hint: Label
 var _minimap: Minimap
 var _warning: MissileWarning
 var _banner: Label
@@ -72,15 +76,15 @@ func _ready() -> void:
 		slots.add_child(icon)
 		_icons.append(icon)
 	_anchor(slots, Control.PRESET_BOTTOM_RIGHT)
-	var hint: Label = UiStyle.label("E / X: usar", 22)
-	hint.add_theme_constant_override("outline_size", 8)
-	hint.add_theme_color_override("font_outline_color", UiStyle.INK)
-	root.add_child(hint)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT,
+	_hint = UiStyle.label(USE_HINT, 22)
+	_hint.add_theme_constant_override("outline_size", 8)
+	_hint.add_theme_color_override("font_outline_color", UiStyle.INK)
+	root.add_child(_hint)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT,
 			Control.PRESET_MODE_MINSIZE, 28)
-	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	hint.offset_top -= 150
-	hint.offset_bottom -= 150
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hint.offset_top -= 150
+	_hint.offset_bottom -= 150
 
 	_minimap = Minimap.new()
 	_minimap.setup(_source)
@@ -122,6 +126,9 @@ func refresh(player: VehicleState, delta: float) -> void:
 	for index: int in _icons.size():
 		_icons[index].show_powerup(config.powerups[player.inventory[index]]
 				if index < player.inventory.size() else null)
+	# La pista habla del que se usará ahora, el más antiguo.
+	_hint.text = AIM_BACK_HINT if not player.inventory.is_empty() \
+			and config.powerups[player.inventory[0]].aims_back else USE_HINT
 	_minimap.queue_redraw()
 	_warning.track_missiles(state, player, _camera)
 	_banner_left -= delta
@@ -142,7 +149,9 @@ func _status_text(player: VehicleState) -> String:
 	if player.checkpoint_missed:
 		lines.append("Te desviaste de más: sigue el camino rosa" if player.must_return
 				else "Falta un punto de control: sigue el camino rosa")
-	if player.slow_ticks > 0:
+	if _source.clock_slowed(player):
+		lines.append("Reloj de cocina: velocidad reducida")
+	elif player.slow_ticks > 0:
 		lines.append("%s: velocidad reducida" % ("Humo"
 				if player.category == VehicleState.Category.AIR else "Pegamento"))
 	if player.turbo_ticks > 0:

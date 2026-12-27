@@ -42,6 +42,8 @@ class Kind:
 	## Eje propio que queda vertical al asentarse.
 	var flat_axis: Vector3 = Vector3.UP
 	var sticks: bool = false
+	## En los trazos: se enfrían como una chispa; si no, conservan su color.
+	var ember: bool = true
 	## Recorrido de la animación: inicio, fin y curva.
 	var frames: Vector3 = Vector3(0.0, 1.0, 1.0)
 	var shadows: bool = false
@@ -75,6 +77,8 @@ var _warmup: int = WARMUP_FRAMES
 func _ready() -> void:
 	_add(&"spark", EffectMeshes.spark(), {facing = Facing.STREAK, capacity = 192,
 			gravity = 30.0, drag = 1.2, bounce = 0.45, rest = 0.0, shrink = 1.0})
+	_add(&"zap", EffectMeshes.spark(), {facing = Facing.STREAK, capacity = 96,
+			gravity = 6.0, drag = 4.0, rest = 0.0, shrink = 1.0, ember = false})
 	_add(&"dust", EffectMeshes.cloud(false, 0), {facing = Facing.SPRITE, capacity = 64,
 			gravity = 0.0, drag = 3.5, grow = 2.2, shrink = 1.0})
 	_add(&"smoke", EffectMeshes.cloud(false, 1), {facing = Facing.SPRITE, capacity = 64,
@@ -142,6 +146,33 @@ func sparks(at: Vector3, amount: int = 24, floor_y: float = -INF) -> void:
 		_spark(at + direction * 0.5, direction * _random.randf_range(3.0, 11.0 if scrape else 22.0),
 				_random.randf_range(0.1, 0.25) if scrape else _random.randf_range(0.18, 0.7),
 				floor_y)
+
+
+## El imán desvía un proyectil: chispazo azul.
+func zap(at: Vector3) -> void:
+	for index: int in _count(36):
+		var direction: Vector3 = _direction(-0.8, 1.0)
+		_emit(_kinds[&"zap"], at + direction * 0.3, direction * _random.randf_range(9.0, 24.0),
+				_random.randf_range(0.07, 0.13), _random.randf_range(0.2, 0.45),
+				Color(0.12, 1.1, 5.0))
+
+
+## Destellos de vidrio de dos canicas que se golpean.
+func glint(at: Vector3) -> void:
+	for index: int in _count(14):
+		var direction: Vector3 = _direction(-0.3, 1.0)
+		_emit(_kinds[&"zap"], at + direction * 0.4, direction * _random.randf_range(5.0, 14.0),
+				_random.randf_range(0.04, 0.08), _random.randf_range(0.12, 0.3),
+				Color(2.6, 3.0, 3.4))
+
+
+## Golpe sordo de goma: una nube corta y clara.
+func thud(at: Vector3) -> void:
+	for index: int in _count(5):
+		var direction: Vector3 = _direction(-0.2, 0.8)
+		_cloud(&"dust", at + direction * 0.3, direction * _random.randf_range(2.0, 5.0),
+				_random.randf_range(0.8, 1.3), _random.randf_range(0.25, 0.45),
+				Color(0.8, 0.74, 0.64, 0.45))
 
 
 ## Bocanada de humo de un golpe.
@@ -533,7 +564,10 @@ func _step(kind: Kind, delta: float) -> void:
 				var side: Vector3 = direction.cross(Vector3.UP if absf(direction.y) < 0.95
 						else Vector3.RIGHT).normalized()
 				basis = Basis(side * size, direction * length, side.cross(direction) * size)
-				color = _ember(t)
+				if kind.ember:
+					color = _ember(t)
+				else:
+					color.a = 1.0 - t * t
 			Facing.STRETCH:
 				if kind.sticks and grounded:
 					basis = Basis.from_scale(Vector3(2.0, 0.2, 2.0) * size)

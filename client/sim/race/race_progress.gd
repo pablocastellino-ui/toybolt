@@ -213,6 +213,8 @@ static func _count(state: RaceState, config: RaceConfig, track: TrackDefinition,
 	vehicle.finish_tick = state.tick
 	vehicle.inventory.clear()
 	vehicle.bubble_ticks = 0
+	vehicle.magnet_ticks = 0
+	vehicle.giant_ticks = 0
 	vehicle.smoke_ticks = 0
 	vehicle.burst_ticks = 0
 	var place: int = 0

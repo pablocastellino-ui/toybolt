@@ -29,6 +29,16 @@ const TURBO: int = 16
 const BUBBLE: int = 32
 const SLOW: int = 64
 const USE_HELD: int = 128
+# Segundo byte de indicadores.
+const MAGNET: int = 1
+const GIANT: int = 2
+
+# Byte de indicadores de un misil; los rebotes ocupan los dos bits altos.
+const HUGS_GROUND: int = 1
+const BACKWARD: int = 2
+const DEFLECTED: int = 4
+const BOUNCES_SHIFT: int = 3
+const MAX_BOUNCES: int = 3
 
 # Campos opcionales del bloque propio.
 const OWN_ANGULAR: int = 1
@@ -304,7 +314,10 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 	var air: bool = vehicle.category == VehicleState.Category.AIR
 	var yaw: float = vehicle.angular_velocity.y if air \
 			else vehicle.angular_velocity.dot(Basis(vehicle.rotation).y)
+	var extra: int = (MAGNET if vehicle.magnet_ticks > 0 else 0) \
+			| (GIANT if vehicle.giant_ticks > 0 else 0)
 	writer.u8(flags)
+	writer.u8(extra)
 	writer.position16(vehicle.position)
 	writer.u32(pack_rotation(vehicle.rotation))
 	writer.scaled16(vehicle.linear_velocity.x, NetWriter.VELOCITY_SCALE)
@@ -336,6 +349,11 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 		writer.u16(clampi(vehicle.bubble_ticks, 0, 65535))
 	if flags & SLOW != 0:
 		writer.u16(clampi(vehicle.slow_ticks, 0, 65535))
+		writer.u8(clampi(roundi(vehicle.slow_factor * 100.0), 0, 100))
+	if extra & MAGNET != 0:
+		writer.u16(clampi(vehicle.magnet_ticks, 0, 65535))
+	if extra & GIANT != 0:
+		writer.u16(clampi(vehicle.giant_ticks, 0, 65535))
 	if flags & FINISHED != 0:
 		writer.u32(vehicle.finish_tick)
 
@@ -344,6 +362,7 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 		input: VehicleInput) -> void:
 	var air: bool = vehicle.category == VehicleState.Category.AIR
 	var flags: int = reader.u8()
+	var extra: int = reader.ranged(reader.u8(), 0, MAGNET | GIANT)
 	vehicle.grounded = flags & GROUNDED != 0
 	vehicle.checkpoint_missed = flags & MISSED != 0
 	vehicle.use_held = flags & USE_HELD != 0
@@ -385,6 +404,11 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 		vehicle.bubble_ticks = reader.u16()
 	if flags & SLOW != 0:
 		vehicle.slow_ticks = reader.u16()
+		vehicle.slow_factor = reader.ranged(reader.u8(), 0, 100) / 100.0
+	if extra & MAGNET != 0:
+		vehicle.magnet_ticks = reader.u16()
+	if extra & GIANT != 0:
+		vehicle.giant_ticks = reader.u16()
 	if flags & FINISHED != 0:
 		vehicle.finish_tick = reader.ranged(reader.u32(), 0, 0x7FFFFFFF)
 
@@ -414,7 +438,9 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 			| (4 if vehicle.use_held else 0) | (8 if vehicle.must_return else 0)
 			| (16 if vehicle.stagger_ticks != 0 else 0)
 			| (32 if vehicle.smoke_ticks != 0 else 0) | (64 if vehicle.burst_ticks != 0 else 0)
-			| (128 if vehicle.tilt_ticks != 0 else 0) | (256 if vehicle.falling else 0))
+			| (128 if vehicle.tilt_ticks != 0 else 0) | (256 if vehicle.falling else 0)
+			| (512 if vehicle.magnet_ticks != 0 else 0)
+			| (1024 if vehicle.giant_ticks != 0 else 0))
 	writer.vector3(vehicle.position)
 	var rotation: Quaternion = vehicle.rotation
 	writer.f32(rotation.x)
@@ -466,6 +492,10 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 		writer.u8(vehicle.burst_ticks)
 	if vehicle.tilt_ticks != 0:
 		writer.i8(vehicle.tilt_ticks)
+	if vehicle.magnet_ticks != 0:
+		writer.u16(vehicle.magnet_ticks)
+	if vehicle.giant_ticks != 0:
+		writer.u16(vehicle.giant_ticks)
 	if mask & OWN_AIR != 0:
 		writer.u16(mini(vehicle.air_ticks, 65535))
 		writer.u16(vehicle.bounce_ticks)
@@ -479,7 +509,7 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 
 static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 	var mask: int = reader.u16()
-	var flags: int = reader.ranged(reader.u16(), 0, 511)
+	var flags: int = reader.ranged(reader.u16(), 0, 2047)
 	vehicle.falling = flags & 256 != 0
 	vehicle.grounded = flags & 1 != 0
 	vehicle.checkpoint_missed = flags & 2 != 0
@@ -536,6 +566,10 @@ static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 		vehicle.burst_ticks = reader.u8()
 	if flags & 128 != 0:
 		vehicle.tilt_ticks = reader.ranged(reader.i8(), -Tilt.TICKS, Tilt.TICKS)
+	if flags & 512 != 0:
+		vehicle.magnet_ticks = reader.u16()
+	if flags & 1024 != 0:
+		vehicle.giant_ticks = reader.u16()
 	if mask & OWN_AIR != 0:
 		vehicle.air_ticks = reader.u16()
 		vehicle.bounce_ticks = reader.u16()
@@ -585,7 +619,10 @@ static func _write_missile(writer: NetWriter, missile: MissileState) -> void:
 	writer.i8(roundi(missile.direction.z * 127.0))
 	writer.u16(clampi(roundi(missile.track_offset * OFFSET_SCALE), 0, 65535))
 	writer.u16(clampi(missile.life_ticks, 0, 65535))
-	writer.u8(1 if missile.hugs_ground else 0)
+	writer.u8((HUGS_GROUND if missile.hugs_ground else 0)
+			| (BACKWARD if missile.backward else 0)
+			| (DEFLECTED if missile.deflected else 0)
+			| (clampi(missile.bounces, 0, MAX_BOUNCES) << BOUNCES_SHIFT))
 
 
 static func _read_missile(reader: NetReader, vehicles: int) -> MissileState:
@@ -598,5 +635,9 @@ static func _read_missile(reader: NetReader, vehicles: int) -> MissileState:
 	missile.direction = Vector3(reader.i8(), reader.i8(), reader.i8()).normalized()
 	missile.track_offset = reader.u16() / OFFSET_SCALE
 	missile.life_ticks = reader.u16()
-	missile.hugs_ground = reader.ranged(reader.u8(), 0, 1) == 1
+	var flags: int = reader.ranged(reader.u8(), 0, (MAX_BOUNCES << BOUNCES_SHIFT) | 7)
+	missile.hugs_ground = flags & HUGS_GROUND != 0
+	missile.backward = flags & BACKWARD != 0
+	missile.deflected = flags & DEFLECTED != 0
+	missile.bounces = flags >> BOUNCES_SHIFT
 	return missile

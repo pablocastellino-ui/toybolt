@@ -1,9 +1,10 @@
-"""Modelos de juguete de las cápsulas, el misil de corcho, el pegamento y la pila turbo (RF-79).
+"""Modelos de juguete de las cápsulas y de los powerups que se ven en carrera (RF-79).
 
 Uso: blender --background --factory-startup --python art/powerups/build_powerups.py -- \
          [--out client/assets/powerups] [--render imagen.png]
 
-40 unidades equivalen a 1 metro. El frente del misil y de la pila es +Y (-Z en Godot).
+40 unidades equivalen a 1 metro. El frente del misil, la pila, la banda y el imán es +Y (-Z en Godot);
+la cara del temporizador mira a -Y.
 El color va por vértice; cada material solo define rugosidad, metálico y alfa. Godot reconoce
 el material "Shell" por su nombre y le pone el sombreador de cápsula.
 """
@@ -48,6 +49,7 @@ CORK = linear("#C89B62")
 # Violeta de la trampa (#571F69) aclarado un 10 %.
 GLUE = linear("#683579")
 GLUE_LIGHT = linear("#C58FDA")
+BLUE, VIOLET = linear("#146ACB"), linear("#571F69")
 
 
 def material(name):
@@ -450,13 +452,135 @@ def chevron(model, side, tip):
     model.add(points, faces, "Toy", INK)
 
 
+# --- Banda elástica -------------------------------------------------------------------
+
+def rubber_band():
+    """Óvalo estirado con una torsión atrás: las dos hebras se cruzan y se lee como goma."""
+    model = Model("RubberBand")
+    steps = 56
+    path = []
+    for i in range(steps + 1):
+        t = math.tau * i / steps
+        y = math.cos(t)
+        # El ancho cambia de signo cerca de la cola: ahí se cruzan las hebras.
+        width = .52 * math.tanh((y + .42) * 3.2)
+        path.append(Vector((width * math.sin(t), y, .12 * math.sin(t) * math.exp(-8 * (y + .42) ** 2))))
+    points, faces = tube(path, .095, 8)
+    model.add(points, faces[:-2], "Toy", lambda p, c: RED * (1.15 if p.z > .03 else .9))
+    return model.build(60)
+
+
+# --- Canicas --------------------------------------------------------------------------
+
+def marble(name, base, vein, accent, twist):
+    """Canica de vidrio con dos vetas en espiral."""
+    model = Model(name)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.45)
+    bm.verts.index_update()
+    points = [v.co.copy() for v in bm.verts]
+    faces = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+
+    def paint(p, c):
+        around = math.atan2(p.y, p.x) + p.z * twist + .2 * noise.noise(p * 3)
+        wave = math.cos(2 * around)
+
+        def band(value, low, high):
+            k = min(max((value - low) / (high - low), 0.0), 1.0)
+            return k * k * (3 - 2 * k)
+
+        color = base * (1.0 + .35 * noise.noise(p * 3))
+        color = color.lerp(vein, band(wave, .35, .75) * (1 - band(abs(p.z), .34, .44)))
+        return color.lerp(accent, band(-wave, .7, .92) * (1 - band(abs(p.z), .3, .4)))
+
+    model.add(points, faces, "Glue", paint)
+    return model.build(80)
+
+
+# --- Imán -----------------------------------------------------------------------------
+
+def magnet():
+    """Herradura con las puntas hacia adelante y arriba, sobre una cuna como la de la pila."""
+    model = Model("Magnet")
+    tilt = Matrix.Translation((0, 0, .1)) @ Matrix.Rotation(math.radians(38), 4, "X")
+    radius, reach = .3, .2
+    path = [Vector((-radius, reach, 0)), Vector((-radius, 0, 0))]
+    path += [Vector((-radius * math.cos(math.pi * i / 14), -radius * math.sin(math.pi * i / 14), 0))
+             for i in range(1, 14)]
+    path += [Vector((radius, 0, 0)), Vector((radius, reach, 0))]
+    points, faces = tube(path, .125, 12)
+    model.add([tilt @ p for p in points], faces, "Toy", RED)
+    for x in (-radius, radius):
+        tip = [Vector((x, reach, 0)), Vector((x, reach + .2, 0))]
+        points, faces = tube(tip, .127, 12)
+        model.add([tilt @ p for p in points], faces, "Metal", STEEL)
+    model.add(*rounded_box((.34, .66, .05), .018, Matrix.Translation((0, -.04, -.215))), "Toy", INK)
+    model.add(*rounded_box((.2, .2, .2), .04, Matrix.Translation((0, -.14, -.12))), "Toy", INK)
+    for x in (-.11, .11):
+        for y in (-.3, .22):
+            screw = Matrix.Translation((x, y, -.19))
+            model.add(*lathe([(.035, 0), (.028, .022), (0, .028)], 8, screw), "Metal", STEEL)
+    return model.build(40)
+
+
+# --- Resorte --------------------------------------------------------------------------
+
+def spring():
+    """Resorte de acero con base y tapa amarillas; el origen está en la base."""
+    model = Model("Spring")
+    turns, steps = 3.5, 60
+    path = []
+    for i in range(steps + 1):
+        a = math.tau * turns * i / steps
+        path.append(Vector((.42 * math.cos(a), .42 * math.sin(a), .12 + .96 * i / steps)))
+    model.add(*tube(path, .075, 7), "Metal", STEEL)
+    base = [(0, 0), (.56, 0), (.6, .04), (.56, .11), (0, .11)]
+    model.add(*lathe(base, 24), "Toy", YELLOW)
+    top = [(0, 1.08), (.48, 1.08), (.52, 1.13), (.47, 1.2), (0, 1.2)]
+    model.add(*lathe(top, 24), "Toy", YELLOW)
+    return model.build(45)
+
+
+# --- Temporizador de cocina -----------------------------------------------------------
+
+def kitchen_timer():
+    model = Model("KitchenTimer")
+    face = Matrix.Rotation(math.pi / 2, 4, "X")
+    body = [(0, -.2), (.44, -.2), (.54, -.16), (.58, -.08), (.58, .08), (.54, .16), (.47, .19),
+            (0, .19)]
+    model.add(*lathe(body, 32, face), "Toy", CREAM)
+    ring = [face @ Vector((.49 * math.cos(a), .49 * math.sin(a), .19))
+            for a in [math.tau * i / 32 for i in range(33)]]
+    model.add(*tube(ring, .075, 8), "Toy", RED)
+    for i in range(12):
+        long = .11 if i % 3 == 0 else .06
+        place = face @ Matrix.Rotation(math.tau * i / 12, 4, "Z") \
+            @ Matrix.Translation((0, .37 - long / 2, .195))
+        model.add(*rounded_box((.045, long, .02), .008, place, 1), "Toy", INK)
+    hand = face @ Matrix.Rotation(math.radians(-55), 4, "Z") @ Matrix.Translation((0, .12, .215))
+    model.add(*rounded_box((.07, .32, .03), .012, hand, 1), "Toy", INK)
+    model.add(*lathe([(.1, .19), (.09, .25), (.05, .27), (0, .275)], 14, face), "Toy", RED)
+    # Perilla de arriba, estriada, y dos patas.
+    model.add(*lathe([(.1, .55), (.1, .6), (.2, .61), (.22, .66), (.2, .76), (0, .78)], 12),
+              "Toy", INK)
+    for x in (-.32, .32):
+        foot = Matrix.Translation((x, 0, -.56))
+        model.add(*rounded_box((.16, .3, .12), .04, foot, 1), "Toy", INK)
+    return model.build(40)
+
+
 # --- Exportación ----------------------------------------------------------------------
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
     objects = [capsule("Capsule", False), capsule("CapsuleRepair", True), missile(), glue_stain(),
-               glue_cloud(), battery()]
+               glue_cloud(), battery(), rubber_band(),
+               marble("Marble", VIOLET * 1.3, CREAM, YELLOW, 2.5),
+               marble("Marble1", BLUE, YELLOW, CREAM, -3.0),
+               marble("Marble2", linear("#54BAA6"), VIOLET, CREAM, 2.0),
+               magnet(), spring(), kitchen_timer()]
     for ob in objects:
         ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "powerups.glb"), export_format="GLB",
@@ -469,7 +593,8 @@ def main():
 
 def preview(objects, path):
     places = [(-3.2, 2.4, 1.0), (0, 2.4, 1.0), (3.2, 2.4, .6), (-2.8, -1.6, 0), (2.8, -1.4, 1.0),
-              (0, -.4, .3)]
+              (0, -.4, .3), (-4.4, -4.6, .2), (-2.6, -4.6, .45), (-1.5, -4.6, .45),
+              (-.4, -4.6, .45), (1.1, -4.6, .25), (2.5, -4.6, 0), (4.0, -4.6, .62)]
     for ob, place in zip(objects, places):
         ob.location = place
     for ob in objects[:2]:
@@ -488,7 +613,7 @@ def preview(objects, path):
     world = bpy.data.worlds.new("W")
     bpy.context.scene.world = world
     world.color = (.4, .4, .42)
-    bpy.ops.object.camera_add(location=(0, -11, 8.5), rotation=(math.radians(53), 0, 0))
+    bpy.ops.object.camera_add(location=(0, -14, 10.5), rotation=(math.radians(53), 0, 0))
     scene = bpy.context.scene
     scene.camera = bpy.context.object
     scene.camera.data.lens = 50

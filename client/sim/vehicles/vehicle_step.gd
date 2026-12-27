@@ -10,6 +10,8 @@ static func step(vehicle: VehicleState, input: VehicleInput, config: RaceConfig,
 	vehicle.bubble_ticks = maxi(0, vehicle.bubble_ticks - 1)
 	vehicle.slow_ticks = maxi(0, vehicle.slow_ticks - 1)
 	vehicle.bump_ticks = maxi(0, vehicle.bump_ticks - 1)
+	vehicle.magnet_ticks = maxi(0, vehicle.magnet_ticks - 1)
+	vehicle.giant_ticks = maxi(0, vehicle.giant_ticks - 1)
 	Stagger.advance(vehicle)
 	Tilt.advance(vehicle)
 	var stats: VehicleStats = config.participants[vehicle.id].stats

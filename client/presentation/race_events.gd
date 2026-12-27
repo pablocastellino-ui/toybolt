@@ -7,6 +7,7 @@ const Effects: GDScript = preload("res://presentation/effects.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceHud: GDScript = preload("res://ui/race_hud.gd")
+const RaceVehicles: GDScript = preload("res://presentation/race_vehicles.gd")
 
 ## Separación entre pitidos del aviso de misil.
 const ALARM_SECONDS: float = 0.35
@@ -14,6 +15,9 @@ const ALARM_SECONDS: float = 0.35
 const FULL_HIT_SPEED: float = 40.0
 ## Obstáculos que sacan chispas al golpearlos.
 const METAL: Array[StringName] = [&"can"]
+
+## Quien dibuja lo que sale de un vehículo al usar un powerup.
+var vehicles: RaceVehicles
 
 var _source: RaceSource
 var _effects: Effects
@@ -79,11 +83,18 @@ func _handle(event: RaceEvent) -> void:
 			_play_near("pick", event.position, mine)
 		RaceEvent.Type.POWERUP_USED:
 			_play_near(_use_sound(event.powerup), event.position, mine)
+			if event.powerup == &"spring" and vehicles != null:
+				vehicles.spring(event.vehicle_id)
 		RaceEvent.Type.HIT:
 			var glue: bool = event.value == 0
 			var struck: VehicleState = _source.state.vehicles[event.vehicle_id]
 			if event.powerup == &"smoke_trail":
 				_effects.smoke(event.position, Color(0.04, 0.038, 0.04, 0.85))
+			elif event.powerup == &"marbles":
+				_effects.glint(event.position)
+			elif event.powerup == &"kitchen_timer":
+				if mine:
+					_hud.announce("¡Reloj de cocina! Vas más lento", 2.0)
 			elif glue:
 				_effects.glue(event.position, _floor_under(event))
 			elif event.powerup == &"burst" and struck.integrity > 0:
@@ -92,6 +103,9 @@ func _handle(event: RaceEvent) -> void:
 				# Al desarmarse, la explosión la pone WRECKED.
 				if event.powerup == &"cork_missile":
 					_effects.missile_blast(event.position, _floor_under(event))
+				elif event.powerup == &"rubber_band":
+					_effects.thud(event.position)
+					_effects.sparks(event.position, 12, _floor_under(event))
 				else:
 					_effects.sparks(event.position, 24, _floor_under(event))
 					_effects.smoke(event.position)
@@ -100,7 +114,18 @@ func _handle(event: RaceEvent) -> void:
 			_effects.shield_pop(event.position)
 			_play_near("bubble", event.position, mine)
 		RaceEvent.Type.MISSILE_DESTROYED:
-			_effects.cork(event.position, _floor_below(event.position))
+			# La banda no es de corcho: se afloja sin dejar migas.
+			if event.powerup == &"rubber_band":
+				_effects.thud(event.position)
+				_play_near("boing", event.position, false, -6.0)
+			else:
+				_effects.cork(event.position, _floor_below(event.position))
+		RaceEvent.Type.MISSILE_DEFLECTED:
+			_effects.zap(event.position)
+			_play_near("deflect", event.position, mine or event.other_id == player)
+		RaceEvent.Type.MISSILE_BOUNCED:
+			_effects.thud(event.position)
+			_play_near("boing", event.position, mine)
 		RaceEvent.Type.WRECKED:
 			var paint: ToyPalette.Paint = _source.paint_of(event.vehicle_id) as ToyPalette.Paint
 			_effects.debris(event.position, ToyPalette.COLORS[paint], _floor_under(event))
@@ -140,6 +165,12 @@ static func _hit_sound(event: RaceEvent) -> String:
 			return "smoke"
 		&"burst":
 			return "bump"
+		&"rubber_band":
+			return "snap"
+		&"marbles":
+			return "clink"
+		&"kitchen_timer":
+			return "bell"
 	return "glue" if event.value == 0 else "hit"
 
 
@@ -155,6 +186,18 @@ static func _use_sound(powerup: StringName) -> String:
 			return "smoke"
 		&"burst":
 			return "burst"
+		&"rubber_band":
+			return "rubber"
+		&"magnet":
+			return "magnet"
+		&"spring":
+			return "spring"
+		&"marbles":
+			return "marbles"
+		&"kitchen_timer":
+			return "timer"
+		&"giant":
+			return "giant"
 	return "glue"
 
 

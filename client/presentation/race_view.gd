@@ -93,6 +93,7 @@ func _ready() -> void:
 	audio.start_engines(source.state.vehicles.size(), source.category)
 
 	_events = RaceEvents.new(source, _effects, audio, _hud)
+	_events.vehicles = _vehicles
 	_events.handle(source.start())
 	_vehicles.update(1.0, 0.0)
 	_connect_ambience()
@@ -113,7 +114,8 @@ func _connect_ambience() -> void:
 func _on_jump_finished(vehicle: Node3D, air_time: float, _distance: float) -> void:
 	if air_time < DUST_AIR_TIME or not vehicle.visible:
 		return
-	var floor_y: float = vehicle.global_position.y - Effects.GROUND_OFFSET
+	var floor_y: float = vehicle.global_position.y \
+			- Effects.GROUND_OFFSET * vehicle.global_basis.get_scale().y
 	_effects.landing(Vector3(vehicle.global_position.x, floor_y, vehicle.global_position.z), floor_y)
 
 
@@ -140,7 +142,8 @@ func _process(delta: float) -> void:
 	var player: VehicleState = source.state.vehicles[source.player_id]
 	_return_path.update(player, _vehicles.player_transform().origin, delta)
 	_camera.follow(_vehicles.player_transform(), Input.is_action_pressed("look_back"),
-			source.world, delta, player.linear_velocity.length())
+			source.world, delta, player.linear_velocity.length(), _vehicles.player_size(),
+			source.category)
 	_hud.refresh(player, delta)
 	_events.update(delta)
 

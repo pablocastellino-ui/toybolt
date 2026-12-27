@@ -13,6 +13,12 @@ const TURBO: int = 2
 const GLUE: int = 3
 const SMOKE: int = 4
 const BURST: int = 5
+const BAND: int = 6
+const MAGNET: int = 7
+const SPRING: int = 8
+const MARBLES: int = 9
+const TIMER: int = 10
+const GIANT: int = 11
 
 
 static func create(fixture: Fixture, participants: int = 1,

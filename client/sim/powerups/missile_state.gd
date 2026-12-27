@@ -14,6 +14,12 @@ var height: float = 0.0
 ## Los disparados desde un auto se pegan al suelo.
 var hugs_ground: bool = true
 var life_ticks: int = 0
+## Rebotes que le quedan.
+var bounces: int = 0
+## Lanzado hacia atrás: recorre la curva en contra del sentido.
+var backward: bool = false
+## Desviado por un imán o esquivado con un resorte: sigue recto, sin objetivo.
+var deflected: bool = false
 
 
 func duplicate_state() -> MissileState:
@@ -28,4 +34,7 @@ func duplicate_state() -> MissileState:
 	copy.height = height
 	copy.hugs_ground = hugs_ground
 	copy.life_ticks = life_ticks
+	copy.bounces = bounces
+	copy.backward = backward
+	copy.deflected = deflected
 	return copy

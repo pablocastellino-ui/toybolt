@@ -20,6 +20,8 @@ var idle_ticks: int = 0
 var ready_ticks: int = -1
 var held_ticks: int = 0
 var press: bool = false
+## El uso pedido va hacia atrás.
+var aim_back: bool = false
 
 
 func duplicate_state() -> BotMemory:

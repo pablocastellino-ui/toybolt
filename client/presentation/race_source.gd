@@ -20,6 +20,17 @@ func tag_of(_id: int) -> String:
 	return ""
 
 
+## El vehículo va más lento por el reloj de cocina y no por pegamento o humo.
+func clock_slowed(vehicle: VehicleState) -> bool:
+	if vehicle.slow_ticks <= 0:
+		return false
+	for def: PowerupDef in config.powerups:
+		if def.kind == PowerupDef.Kind.KITCHEN_TIMER:
+			# En red el factor puede llegar redondeado.
+			return absf(vehicle.slow_factor - def.speed_factor) < 0.05
+	return false
+
+
 ## Hechos del comienzo.
 func start() -> Array[RaceEvent]:
 	return []

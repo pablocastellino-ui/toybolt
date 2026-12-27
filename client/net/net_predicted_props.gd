@@ -11,7 +11,8 @@ var _config: RaceConfig
 var _own_id: int
 ## Por paso de lanzamiento.
 var _missiles: Dictionary[int, MissileState] = {}
-var _glues: Dictionary[int, GluePatch] = {}
+## Por paso: un uso puede soltar varias trampas.
+var _glues: Dictionary[int, Array] = {}
 ## Id del servidor de un misil propio -> id con que se dibujó al lanzarlo.
 var _aliases: Dictionary[int, int] = {}
 var _server_glues: Array[GluePatch] = []
@@ -38,8 +39,8 @@ func add(tick: int, missiles: Array[MissileState], glues: Array[GluePatch]) -> v
 	for missile: MissileState in missiles:
 		missile.id = -tick
 		_missiles[tick] = missile
-	for patch: GluePatch in glues:
-		_glues[tick] = patch
+	if not glues.is_empty():
+		_glues[tick] = glues.duplicate()
 
 
 ## Misiles en el paso now a partir de la lista del servidor en el paso server_tick.
@@ -86,16 +87,23 @@ func glues_at(server: Array[GluePatch], received_tick: int, tick: int,
 		copy.age_ticks = maxi(0, copy.age_ticks + tick - _server_glue_tick)
 		result.append(copy)
 	for drop: int in _glues.keys():
-		if received_tick > drop + GLUE_WAIT or _listed(server, _glues[drop]):
+		var pending: Array = _glues[drop].filter(func(mine: GluePatch) -> bool:
+			return not _listed(server, mine))
+		if received_tick > drop + GLUE_WAIT or pending.is_empty():
 			_glues.erase(drop)
-		elif drop <= tick:
-			var copy: GluePatch = _glues[drop].duplicate_state()
+			continue
+		_glues[drop] = pending
+		if drop > tick:
+			continue
+		for mine: GluePatch in pending:
+			var copy: GluePatch = mine.duplicate_state()
 			copy.age_ticks = tick - drop
 			result.append(copy)
 	var bit: int = 1 << _own_id
 	for copy: GluePatch in result:
 		for old: GluePatch in drawn:
 			if old.affected & bit != 0 and old.owner_id == copy.owner_id \
+					and old.powerup == copy.powerup \
 					and old.position.distance_to(copy.position) < SAME_PATCH_DISTANCE:
 				copy.affected |= bit
 	return result
@@ -111,7 +119,7 @@ func _confirmed_launch(server_tick: int) -> int:
 
 static func _listed(server: Array[GluePatch], mine: GluePatch) -> bool:
 	for patch: GluePatch in server:
-		if patch.owner_id == mine.owner_id \
+		if patch.owner_id == mine.owner_id and patch.powerup == mine.powerup \
 				and patch.position.distance_to(mine.position) < SAME_PATCH_DISTANCE:
 			return true
 	return false

@@ -3,9 +3,11 @@ extends Node
 ## Argumentos tras "--": --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
 ## --quality=low|medium|high --category=ground|air --no-hud --tour (recorre el trazado sin seguir a un auto)
 ## --view=X,Y,Z,X,Y,Z (cámara fija: posición y punto al que mira)
+## --powerups (detiene la carrera, monta escenas con los powerups, las captura en --out y termina)
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
+const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 const GraphicsQuality: GDScript = preload("res://presentation/graphics_quality.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
@@ -13,6 +15,8 @@ const RESOLUTION: Vector2i = Vector2i(1920, 1080)
 ## Los primeros fotogramas compilan sombreadores: no se miden.
 const WARMUP_SECONDS: float = 2.0
 const SEED: int = 7
+## Pasos de carrera antes de detenerla para montar las escenas, contados desde la largada.
+const STAGE_TICKS: int = 300
 const LEVELS: Dictionary[String, GraphicsQuality.Level] = {
 	"low": GraphicsQuality.Level.LOW, "medium": GraphicsQuality.Level.MEDIUM,
 	"high": GraphicsQuality.Level.HIGH,
@@ -25,6 +29,8 @@ var _race: RaceView
 var _quality: String = "high"
 var _hud: bool = true
 var _tour: bool = false
+var _powerups: bool = false
+var _staging: bool = false
 var _view: PackedFloat64Array = PackedFloat64Array()
 var _elapsed: float = 0.0
 var _frame: PackedFloat32Array = PackedFloat32Array()
@@ -52,6 +58,8 @@ func _ready() -> void:
 			_quality = argument.trim_prefix("--quality=")
 		elif argument == "--no-hud":
 			_hud = false
+		elif argument == "--powerups":
+			_powerups = true
 		elif argument == "--tour":
 			_tour = true
 		elif argument.begins_with("--view="):
@@ -87,6 +95,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _powerups:
+		if not _staging and _race.source.state.tick \
+				>= _race.source.config.countdown_ticks + STAGE_TICKS:
+			_staging = true
+			_stage()
+		return
 	_elapsed += delta
 	if _elapsed > WARMUP_SECONDS:
 		var viewport: RID = get_viewport().get_viewport_rid()
@@ -101,6 +115,135 @@ func _process(delta: float) -> void:
 		_capture(_shots.pop_front())
 	if _elapsed > _seconds and _shots.is_empty():
 		_report()
+
+
+## Los seis powerups y el misil hacia atrás sobre un estado fijo: solo cambia lo que se dibuja.
+func _stage() -> void:
+	_race.set_physics_process(false)
+	var source: RaceSource = _race.source
+	var state: RaceState = source.state
+	var player: VehicleState = state.vehicles[source.player_id]
+	var rivals: Array[VehicleState] = []
+	for vehicle: VehicleState in state.vehicles:
+		vehicle.inventory.clear()
+		if vehicle != player:
+			rivals.append(vehicle)
+	var start: float = player.track_offset
+	state.missiles.clear()
+	state.glues.clear()
+
+	# Todos juntos: imán, gigante, reloj, resorte, banda y canicas.
+	_park(player, start, 0.0)
+	_park(rivals[0], start + 20.0, -3.0)
+	_park(rivals[1], start + 17.0, 4.5)
+	_park(rivals[2], start + 9.0, 5.0)
+	_park(rivals[3], start + 8.0, -5.0)
+	for index: int in range(4, rivals.size()):
+		_park(rivals[index], start - 40.0 - index * 5.0, 0.0)
+	rivals[0].magnet_ticks = 600
+	rivals[1].giant_ticks = 600
+	_clock(rivals[2])
+	for index: int in 6:
+		var patch := GluePatch.new()
+		patch.owner_id = rivals[3].id
+		patch.powerup = _index_of(&"marbles")
+		patch.position = _spot(player.category, start + 5.0 + index * 0.9,
+				-1.6 + (index % 2) * 1.6 + index * 0.25)
+		state.glues.append(patch)
+	var band := MissileState.new()
+	band.id = 900
+	band.powerup = _index_of(&"rubber_band")
+	band.position = _spot(player.category, start + 6.0, 2.2)
+	band.direction = source.track.direction_at(start + 6.0)
+	state.missiles.append(band)
+	player.inventory = PackedInt32Array([_index_of(&"rubber_band"), _index_of(&"marbles")])
+	await _wait(1.5)
+	_race._vehicles.spring(rivals[3].id)
+	await _wait(0.14)
+	await _save("01_todos")
+
+	# Imán y pila a la vez, el propio frenado por el reloj y un misil que llega de frente.
+	state.glues.clear()
+	state.missiles.clear()
+	player.magnet_ticks = 600
+	player.turbo_ticks = 600
+	_clock(player)
+	player.inventory = PackedInt32Array([_index_of(&"magnet"), _index_of(&"kitchen_timer")])
+	var missile := MissileState.new()
+	missile.id = 901
+	missile.powerup = _index_of(&"cork_missile")
+	missile.target_id = player.id
+	missile.backward = true
+	missile.position = _spot(player.category, start + 22.0, 0.0)
+	missile.direction = -source.track.direction_at(start + 22.0)
+	state.missiles.append(missile)
+	await _wait(0.8)
+	_race._events.handle([RaceEvent.new(state.tick, RaceEvent.Type.MISSILE_DEFLECTED, player.id,
+			_spot(player.category, start + 5.0, 2.0), 901, rivals[0].id)])
+	await _wait(0.07)
+	await _save("02_iman_reloj_misil")
+
+	# El propio gigante, con la cámara alejada.
+	state.missiles.clear()
+	player.magnet_ticks = 0
+	player.turbo_ticks = 0
+	player.slow_ticks = 0
+	player.giant_ticks = 600
+	player.bubble_ticks = 600
+	rivals[1].giant_ticks = 0
+	player.inventory = PackedInt32Array([_index_of(&"giant"), _index_of(&"spring")])
+	await _wait(1.5)
+	await _save("03_gigante_propio")
+
+	# El resorte del jugador.
+	player.giant_ticks = 0
+	player.bubble_ticks = 0
+	await _wait(1.0)
+	_race._vehicles.spring(player.id)
+	player.position.y += 3.0
+	await _wait(0.16)
+	await _save("04_resorte")
+	get_tree().quit()
+
+
+## Coloca un vehículo quieto a `side` unidades del centro de la pista.
+func _park(vehicle: VehicleState, offset: float, side: float) -> void:
+	vehicle.position = _spot(vehicle.category, offset, side)
+	vehicle.rotation = Basis.looking_at(_race.source.track.direction_at(offset),
+			Vector3.UP).get_rotation_quaternion()
+	vehicle.linear_velocity = Vector3.ZERO
+	vehicle.angular_velocity = Vector3.ZERO
+	vehicle.track_offset = offset
+
+
+func _spot(category: VehicleState.Category, offset: float, side: float) -> Vector3:
+	var track: TrackDefinition = _race.source.track
+	return track.point_at(offset) + track.side_at(offset) * side \
+			+ Vector3.UP * _race.source.config.tuning_for(category).ride_height
+
+
+func _clock(vehicle: VehicleState) -> void:
+	vehicle.slow_ticks = 600
+	vehicle.slow_factor = _race.source.config.powerups[
+			_index_of(&"kitchen_timer")].speed_factor
+
+
+func _index_of(id: StringName) -> int:
+	var powerups: Array[PowerupDef] = _race.source.config.powerups
+	for index: int in powerups.size():
+		if powerups[index].id == id:
+			return index
+	push_error("No está el powerup %s" % id)
+	return 0
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _save(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_out.path_join(label + ".png"))
 
 
 func _capture(tick: int) -> void:

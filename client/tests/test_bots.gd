@@ -77,3 +77,38 @@ func test_bot_fires_missile_at_rival_ahead() -> void:
 	assert_equal(Helper.count(events, RaceEvent.Type.MISSILE_LAUNCHED, 0), 1, "dispara")
 	assert_true(events[0].tick - simulation.config.countdown_ticks
 			>= simulation.config.bot_difficulty.reaction_ticks, "tarda en reaccionar")
+
+
+func _decide(powerup: int, own: float, rival: float) -> BotMemory:
+	_fixture = Fixture.create_flat()
+	var simulation: RaceSimulation = _race(Helper.GROUND, 1, 2)
+	Helper.run(simulation, simulation.config.countdown_ticks)
+	var vehicle: VehicleState = Helper.place(simulation, 0, own)
+	Helper.place(simulation, 1, rival)
+	RaceProgress.rank(simulation.state, simulation.track)
+	vehicle.race_position = 1 if own > rival else 2
+	simulation.state.vehicles[1].race_position = 3 - vehicle.race_position
+	vehicle.inventory = PackedInt32Array([powerup])
+	var memory := BotMemory.new()
+	for index: int in 10:
+		BotPowerups.decide(vehicle, memory, simulation.state, simulation.config, simulation.track)
+		if memory.press:
+			break
+	return memory
+
+
+func test_bot_aims_back_when_the_rival_is_behind() -> void:
+	for powerup: int in [Helper.MISSILE, Helper.BAND]:
+		var memory: BotMemory = _decide(powerup, 150.0, 120.0)
+		assert_true(memory.press and memory.aim_back, "atrás %d" % powerup)
+		_fixture.dispose()
+		memory = _decide(powerup, 120.0, 150.0)
+		assert_true(memory.press and not memory.aim_back, "adelante %d" % powerup)
+		_fixture.dispose()
+	_fixture = Fixture.create_flat()
+
+
+func test_bot_keeps_the_spring_without_a_threat() -> void:
+	assert_true(not _decide(Helper.SPRING, 100.0, 130.0).press, "sin amenaza")
+	_fixture.dispose()
+	assert_true(_decide(Helper.GIANT, 100.0, 115.0).press, "gigante con rival cerca")

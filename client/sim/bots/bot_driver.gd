@@ -36,6 +36,7 @@ static func drive(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 	var input: VehicleInput = PathFollower.drive(vehicle, tuning,
 			config.participants[vehicle.id].stats, track, memory.lateral, memory.level)
 	input.use_powerup = memory.press
+	input.aim_back = memory.press and memory.aim_back
 	memory.press = false
 	_recover(vehicle, memory, input)
 	_give_up(vehicle, memory, input)

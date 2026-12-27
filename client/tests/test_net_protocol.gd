@@ -129,6 +129,8 @@ func test_own_block_keeps_every_active_field() -> void:
 	vehicle.smoke_ticks = 90
 	vehicle.tilt_ticks = -120
 	vehicle.burst_ticks = 50
+	vehicle.magnet_ticks = 170
+	vehicle.giant_ticks = 350
 	vehicle.bubble_ticks = 14
 	vehicle.slow_ticks = 15
 	vehicle.slow_factor = 0.55
@@ -145,6 +147,60 @@ func test_own_block_keeps_every_active_field() -> void:
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			assert_equal(copy.get(property["name"]), vehicle.get(property["name"]),
 					property["name"])
+
+
+func test_new_vehicle_and_missile_fields_round_trip() -> void:
+	var fixture: Fixture = Fixture.create_flat()
+	var simulation: RaceSimulation = RaceHelper.create(fixture, 4)
+	var state: RaceState = simulation.state
+	state.vehicles[1].magnet_ticks = 170
+	state.vehicles[1].giant_ticks = 350
+	state.vehicles[2].slow_ticks = 100
+	state.vehicles[2].slow_factor = 0.8
+	var events: Array[RaceEvent] = []
+	RubberBand.launch(state, simulation.config, state.vehicles[0], RaceHelper.BAND, events, true)
+	state.missiles[0].deflected = true
+	state.missiles[0].bounces = 2
+	Missiles.launch(state, simulation.config, fixture.track, state.vehicles[3],
+			RaceHelper.MISSILE, events)
+	var packet: Dictionary = NetStateCodec.decode(
+			NetStateCodec.encode(state, simulation.last_inputs, 1, 0, 0), CATEGORIES)
+	var vehicles: Array[VehicleState] = packet["vehicles"]
+	assert_equal([vehicles[1].magnet_ticks, vehicles[1].giant_ticks], [170, 350], "contadores")
+	assert_equal([vehicles[2].slow_ticks, vehicles[2].slow_factor], [100, 0.8], "ralentización")
+	var band: MissileState = packet["missiles"][0]
+	assert_equal([band.hugs_ground, band.backward, band.deflected, band.bounces],
+			[true, true, true, 2], "banda")
+	var missile: MissileState = packet["missiles"][1]
+	assert_equal([missile.hugs_ground, missile.backward, missile.deflected, missile.bounces],
+			[true, false, false, 0], "misil")
+	var bounced: RaceEvent = RaceEvent.new(3, RaceEvent.Type.MISSILE_DEFLECTED, 1,
+			Vector3.ZERO, 7, 0, &"rubber_band")
+	var decoded: Dictionary = NetEventCodec.decode_events(
+			NetEventCodec.encode_events(1, [bounced] as Array[RaceEvent]))
+	assert_equal(decoded["events"][0].type, RaceEvent.Type.MISSILE_DEFLECTED, "hecho")
+	fixture.dispose()
+
+
+func test_full_state_fits_the_packet() -> void:
+	var fixture: Fixture = Fixture.create_flat()
+	var categories := PackedInt32Array([1, 1, 1, 1, 1, 1, 1, 1])
+	var simulation: RaceSimulation = RaceHelper.create(fixture, 8, VehicleState.Category.AIR)
+	var state: RaceState = simulation.state
+	for vehicle: VehicleState in state.vehicles:
+		for counter: String in ["turbo_ticks", "bubble_ticks", "slow_ticks", "magnet_ticks",
+				"giant_ticks", "smoke_ticks", "burst_ticks", "immunity_ticks"]:
+			vehicle.set(counter, 90)
+		vehicle.knock_velocity = Vector3.ONE
+	state.capsule_ticks.resize(64)
+	for index: int in Burst.MAX_LIVE:
+		Missiles.launch(state, simulation.config, fixture.track, state.vehicles[index % 8],
+				RaceHelper.MISSILE, [] as Array[RaceEvent])
+	var data: PackedByteArray = NetStateCodec.encode(state, simulation.last_inputs, 1, 0, 0)
+	assert_true(data.size() <= NetStateCodec.MAX_STATE_BYTES, "%d bytes" % data.size())
+	print_verbose("estado lleno: %d bytes" % data.size())
+	assert_true(not NetStateCodec.decode(data, categories).is_empty(), "válido")
+	fixture.dispose()
 
 
 func test_event_and_glue_round_trip() -> void:

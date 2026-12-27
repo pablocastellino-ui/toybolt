@@ -17,7 +17,8 @@ static func archetype_index(stats: VehicleStats) -> int:
 
 
 const POWERUPS: Array[String] = ["cork_missile", "bubble", "turbo_cell", "glue",
-		"smoke_trail", "burst"]
+		"smoke_trail", "burst", "rubber_band", "magnet", "spring", "marbles", "kitchen_timer",
+		"giant"]
 
 
 ## Todos de la misma categoría; los arquetipos se reparten en orden.

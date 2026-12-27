@@ -46,5 +46,13 @@ func _draw() -> void:
 	var font: Font = get_theme_default_font()
 	var at: Vector2 = Vector2(0.0, size.y * 0.32)
 	var text: String = "¡MISIL a %d u!" % roundi(_distance)
-	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, 14, UiStyle.INK)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, UiStyle.ERROR)
+	var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER
+	var width: float = size.x
+	# De frente, como uno lanzado hacia atrás, la flecha cae sobre el texto y debajo van los
+	# avisos de estado: va al costado de la flecha.
+	if direction.y < -0.5:
+		at = tip + Vector2(70.0, 45.0)
+		align = HORIZONTAL_ALIGNMENT_LEFT
+		width = -1.0
+	draw_string_outline(font, at, text, align, width, 40, 14, UiStyle.INK)
+	draw_string(font, at, text, align, width, 40, UiStyle.ERROR)

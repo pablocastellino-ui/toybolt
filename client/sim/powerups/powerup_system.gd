@@ -73,9 +73,20 @@ static func use(state: RaceState, config: RaceConfig, track: TrackDefinition,
 	var def: PowerupDef = config.powerups[index]
 	events.append(RaceEvent.new(state.tick, RaceEvent.Type.POWERUP_USED, vehicle.id,
 			vehicle.position, 0, -1, def.id))
+	var back: bool = input.aim_back and def.aims_back
 	match def.kind:
 		PowerupDef.Kind.CORK_MISSILE:
-			Missiles.launch(state, config, track, vehicle, index, events)
+			Missiles.launch(state, config, track, vehicle, index, events, back)
+		PowerupDef.Kind.RUBBER_BAND:
+			RubberBand.launch(state, config, vehicle, index, events, back)
+		PowerupDef.Kind.MAGNET:
+			vehicle.magnet_ticks = def.duration_ticks
+		PowerupDef.Kind.SPRING:
+			Spring.use(state, config, vehicle, def)
+		PowerupDef.Kind.MARBLES:
+			Marbles.drop(state, config, world, vehicle, index)
+		PowerupDef.Kind.GIANT:
+			vehicle.giant_ticks = def.duration_ticks
 		PowerupDef.Kind.BUBBLE:
 			vehicle.bubble_ticks = def.duration_ticks
 		PowerupDef.Kind.TURBO_CELL:

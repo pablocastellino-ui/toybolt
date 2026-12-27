@@ -19,7 +19,7 @@ const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"bubble_ti
 	&"slow_ticks", &"respawn_ticks", &"immunity_ticks", &"integrity", &"inventory",
 	&"finish_tick", &"checkpoints_passed", &"use_held", &"bump_ticks", &"air_ticks",
 	&"bounce_ticks", &"flight_level", &"pitch_held", &"must_return", &"stagger_ticks", &"smoke_ticks",
-	&"burst_ticks", &"tilt_ticks", &"falling"]
+	&"burst_ticks", &"tilt_ticks", &"falling", &"magnet_ticks", &"giant_ticks"]
 
 var config: RaceConfig
 var world: SimWorld
@@ -171,7 +171,7 @@ func _snap(tick: int) -> void:
 	_moved.clear()
 	for vehicle: VehicleState in _client.state.vehicles:
 		var fresh: VehicleState = _client.own_state.duplicate_state() if vehicle.id == own_id \
-				else NetPredictionStep.prepare_rival(vehicle, _inputs[vehicle.id], config)
+				else NetPredictionStep.prepare_rival(vehicle, _inputs[vehicle.id])
 		var old: VehicleState = state.vehicles[vehicle.id]
 		if tick > 1 and _smoothing.correct(vehicle.id, old, fresh) and state.tick > 0:
 			# Tras un corte o un salto de reloj es inevitable: se cuenta aparte.
@@ -224,7 +224,7 @@ func _correct_own(tick: int) -> void:
 func _correct_rival(server: VehicleState, tick: int) -> void:
 	var id: int = server.id
 	var predicted: VehicleState = _history.at(id, tick)
-	var fresh: VehicleState = NetPredictionStep.prepare_rival(server, _inputs[id], config)
+	var fresh: VehicleState = NetPredictionStep.prepare_rival(server, _inputs[id])
 	var old: VehicleState = state.vehicles[id]
 	if predicted != null:
 		stats.rival_errors.append(predicted.position.distance_to(fresh.position))
@@ -260,6 +260,8 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 			entry.position += moved
 			entry.linear_velocity += change
 			entry.rotation = (turn * entry.rotation).normalized()
+			# El tamaño cambia contra qué choca la repetición del propio.
+			entry.giant_ticks = maxi(0, fresh.giant_ticks - (step - tick))
 	var current: VehicleState = fresh.duplicate_state()
 	_history.put(tick, fresh)
 	if ahead == 0:
@@ -273,6 +275,8 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 	current.turbo_ticks = maxi(0, fresh.turbo_ticks - ahead)
 	current.bubble_ticks = maxi(0, fresh.bubble_ticks - ahead)
 	current.slow_ticks = maxi(0, fresh.slow_ticks - ahead)
+	current.magnet_ticks = maxi(0, fresh.magnet_ticks - ahead)
+	current.giant_ticks = maxi(0, fresh.giant_ticks - ahead)
 	return current
 
 

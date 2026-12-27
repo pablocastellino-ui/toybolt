@@ -57,6 +57,7 @@ Cada tipo tiene un color **y** una forma. El color nunca es el único dato (RF-7
 | Reparación | `#54BAA6` | Cruz |
 
 - La cápsula de powerup es de máquina expendedora: mitad superior transparente, mitad inferior tinta y aro crema. Adentro lleva un papel plegado, porque su contenido se decide al recogerla. La mitad tinta la recorta sobre los fondos claros (RF-81). La de reparación usa su color y su cruz.
+- Los demás powerups también son objetos reconocibles: banda de goma roja en ocho, canicas de vidrio con veta, imán de herradura sobre el techo con aros azules que se alejan, resorte metálico bajo el vehículo y temporizador de cocina junto a cada afectado. El gigante duplica el modelo desde las ruedas y la cámara se aleja a 1,5x.
 - Los iconos llevan contorno crema `#F6EFE0` sobre fondos oscuros y contorno tinta `#1B2430` sobre fondos claros. La trampa lo necesita siempre en el HUD.
 - Los peligros del escenario se anuncian con franjas amarillas `#F7C019` y tinta `#1B2430`.
 

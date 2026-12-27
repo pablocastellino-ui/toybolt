@@ -27,19 +27,14 @@ static func move_rival(vehicle: VehicleState, input: VehicleInput, ahead: int,
 		return
 	if ahead > RIVAL_HORIZON:
 		VehicleMotion.move(vehicle, vehicle.linear_velocity * SimClock.TICK_DELTA,
-				config.tuning_for(vehicle.category).collision_radius, world)
+				config.tuning_for(vehicle.category), world)
 		return
 	move_own(vehicle, input, config, world, track)
 
 
 ## Estado de un rival listo para simular: completa lo que no viaja.
-static func prepare_rival(server: VehicleState, input: VehicleInput,
-		config: RaceConfig) -> VehicleState:
+static func prepare_rival(server: VehicleState, input: VehicleInput) -> VehicleState:
 	var vehicle: VehicleState = server.duplicate_state()
-	if vehicle.slow_ticks > 0:
-		for def: PowerupDef in config.powerups:
-			if def.type == PowerupDef.Type.TRAP and def.allows(vehicle.category):
-				vehicle.slow_factor = def.speed_factor
 	if input.drift and vehicle.grounded:
 		vehicle.drift_ticks = 1
 	return vehicle

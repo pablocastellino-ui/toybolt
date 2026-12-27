@@ -88,7 +88,7 @@ static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
 			continue
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
 				vehicle.position, from, shot.position)
-		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
+		if closest.distance_to(vehicle.position) < HIT_DISTANCE * vehicle.size():
 			Damage.apply_light_hit(state, track, vehicle, def.damage, shot.owner_id, def.id,
 					events, shot.direction)
 			return false

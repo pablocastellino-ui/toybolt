@@ -189,6 +189,32 @@ func test_powerup_use_is_shown_once_and_undone_if_rejected() -> void:
 	assert_equal(player.predictor.state.vehicles[id].inventory.size(), 0, "inventario")
 
 
+# Canicas, gigante, imán y resorte propios se ven al instante y no provocan repeticiones.
+func test_own_new_powerups_are_predicted_without_corrections() -> void:
+	var player: Harness.Player = _start(VehicleState.Category.GROUND)
+	var id: int = player.client.my_id
+	_net.server.simulation.state.vehicles[1].position.y = -500.0
+	player.input.throttle = 1.0
+	_net.run(60)
+	for powerup: int in [9, 11, 7, 8]:
+		# Recibir el objeto sí corrige: lo decide el servidor.
+		_server_own(player).inventory.append(powerup)
+		_net.run(30)
+		var before: int = player.predictor.stats.corrections
+		player.input.use_powerup = true
+		_net.run(2)
+		if powerup == 9:
+			assert_equal(player.predictor.state.glues.size(), 6, "seis canicas al instante")
+		if powerup == 11:
+			assert_true(player.predictor.state.vehicles[id].giant_ticks > 0, "gigante al instante")
+		player.input.use_powerup = false
+		_net.run(40)
+		if powerup == 9:
+			assert_equal(player.predictor.state.glues.size(), 6, "sin duplicados")
+		assert_equal(player.predictor.stats.corrections, before, "sin correcciones %d" % powerup)
+	assert_true(player.predictor.state.vehicles[id].giant_ticks > 0, "sigue gigante")
+
+
 func test_rivals_stop_accelerating_past_the_horizon() -> void:
 	var player: Harness.Player = _start(VehicleState.Category.GROUND, 0)
 	var config: RaceConfig = player.predictor.config

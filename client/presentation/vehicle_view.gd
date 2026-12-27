@@ -6,6 +6,7 @@ const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const CarModel: GDScript = preload("res://presentation/car_model.gd")
 const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
 const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
+const MagnetPack: GDScript = preload("res://presentation/magnet_pack.gd")
 const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
 
 ## Umbrales de las etapas de daño (dirección visual, sección 9).
@@ -33,6 +34,7 @@ var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
 var _propellers: Array[Node3D] = []
 var _turbo: TurboPack
+var _magnet: MagnetPack
 var _model: ToyModel
 var _wheel_radius: float = 1.0
 ## Distancia de las ruedas al centro, a lo ancho.
@@ -116,6 +118,19 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 		propeller.rotate_z(30.0 * delta)
 	_turbo.set_active(turbo)
 	_rattle(delta)
+
+
+## Se arma la primera vez que hace falta: casi ningún vehículo lo lleva.
+func set_magnet(active: bool, delta: float) -> void:
+	if _magnet == null:
+		if not active:
+			return
+		_magnet = MagnetPack.new(_model.turbo_mount)
+		add_child(_magnet)
+		if category == VehicleState.Category.GROUND:
+			_sprung.append(_magnet)
+			_sprung_rest.append(Vector3.ZERO)
+	_magnet.update(active, _turbo.visible, delta)
 
 
 ## La caída comprime la suspensión: las ruedas quedan en el suelo y la carrocería baja.

@@ -13,6 +13,8 @@ const COLORS: Dictionary[PowerupDef.Type, Color] = {
 const NAMES: Dictionary[StringName, String] = {
 	&"cork_missile": "Misil", &"bubble": "Burbuja", &"turbo_cell": "Turbo",
 	&"glue": "Pegamento", &"smoke_trail": "Humo", &"burst": "Ráfaga",
+	&"rubber_band": "Banda", &"magnet": "Imán", &"spring": "Resorte", &"marbles": "Canicas",
+	&"kitchen_timer": "Reloj", &"giant": "Gigante",
 }
 
 var _def: PowerupDef

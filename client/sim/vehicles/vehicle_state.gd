@@ -5,6 +5,8 @@ enum Category { GROUND, AIR }
 enum RespawnCause { NONE, MANUAL, FALL, STUCK, WRECK }
 
 const MAX_INTEGRITY: int = 100
+## Tamaño del vehículo mientras dura el gigante.
+const GIANT_SIZE: float = 2.0
 
 var id: int = 0
 var category: Category = Category.GROUND
@@ -62,6 +64,9 @@ var stagger_percent: int = 100
 ## Pasos que faltan de la estela de humo y de la ráfaga en curso.
 var smoke_ticks: int = 0
 var burst_ticks: int = 0
+## Pasos que faltan del imán invertido y del gigante.
+var magnet_ticks: int = 0
+var giant_ticks: int = 0
 ## Índices de RaceConfig.powerups, el más antiguo primero.
 var inventory: PackedInt32Array = PackedInt32Array()
 ## Entrada de usar powerup del paso anterior.
@@ -87,6 +92,11 @@ func is_finished() -> bool:
 ## Puede chocar, recoger cápsulas y ser atacado.
 func is_active() -> bool:
 	return respawn_ticks == 0 and finish_tick < 0
+
+
+## Escala de su volumen frente a rivales, obstáculos y escenario.
+func size() -> float:
+	return GIANT_SIZE if giant_ticks > 0 else 1.0
 
 
 ## Vuelve a la pista, o se lo coloca en ella.
