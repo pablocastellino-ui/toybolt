@@ -1,10 +1,52 @@
 {
   "skills": {
+    "blender-core": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "95809a2a55f80ee6d496dc4e8aa28ff398f5ba794bf5e957f58ff652958299aa",
+      "skillPath": "skills/blender-core/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-export-pipelines": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "e463c2e7088d8e816176afb0c217c624391982303370f6653ebdb46248234632",
+      "skillPath": "skills/blender-export-pipelines/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-hardsurface-modeling": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "bd1bb7346f6c0c40cf15631e1df14fd2ffa4be789f04b1ec27fc390d91aaacf8",
+      "skillPath": "skills/blender-hardsurface-modeling/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-pbr-materials": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "b3c652ec0f627f6649d48f83f584862801b65a37a11bc592d7055cc0d88ed33d",
+      "skillPath": "skills/blender-pbr-materials/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-texture-baking": {
+      "commit": "d26a1324ab74b5e1b952b1f7d5e776231d3aae8e",
+      "computedHash": "d3bac738140c13fd35d643d110b6a02bdbf949effc0d15b92c7472ff2bae4611",
+      "skillPath": "skills/blender-texture-baking/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
     "find-skills": {
       "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
       "computedHash": "049631f8f56e3cab50f24a50e0f05aaa2ba8f0181e68e15b4566dad0e5c03883",
       "skillPath": "skills/find-skills/SKILL.md",
       "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "godot-3d-essentials": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "cdc9017c459af2884135383ce69a76eddd1100c9708bce087976664d6f418c4a",
+      "skillPath": "skills/godot/godot-3d-essentials/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
     "godot-gdscript": {
