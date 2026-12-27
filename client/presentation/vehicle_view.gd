@@ -2,13 +2,10 @@ extends Node3D
 ## Auto y avión de metal a escala. El origen es el centro del vehículo; el frente es -Z.
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
-const HatchModel: GDScript = preload("res://presentation/hatch_model.gd")
-const PlaneModel: GDScript = preload("res://presentation/plane_model.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
+const CarModel: GDScript = preload("res://presentation/car_model.gd")
+const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
 const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
-
-## Apoyo de la pila turbo: techo del auto y centro del ala del avión.
-const CAR_TURBO_MOUNT: Vector3 = Vector3(0.0, 0.5, 0.65)
-const PLANE_TURBO_MOUNT: Vector3 = Vector3(0.0, 0.75, 0.05)
 const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
 
 ## Umbrales de las etapas de daño (dirección visual, sección 9).
@@ -25,6 +22,8 @@ const JOLT_MIN: float = 3.0
 const JOLT_SHARE: float = 0.16
 
 var category: VehicleState.Category = VehicleState.Category.GROUND
+## Índice en RaceSetup.ARCHETYPES: decide el modelo.
+var archetype: int = 0
 ## Color principal de la carrocería.
 var paint: ToyPalette.Paint = ToyPalette.Paint.RED
 ## Fija dónde aparecen los golpes; en carrera es el id del vehículo.
@@ -32,12 +31,15 @@ var seed_id: int = 0
 
 var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
-var _propeller: Node3D
+var _propellers: Array[Node3D] = []
 var _turbo: TurboPack
 var _model: ToyModel
+var _wheel_radius: float = 1.0
+## Distancia de las ruedas al centro, a lo ancho.
+var _wheel_track: float = 0.0
 var _body: Node3D
 var _glass: MeshInstance3D
-var _blades: MeshInstance3D
+var _blades: Array[MeshInstance3D] = []
 var _damage: float = 0.0
 var _integrity: int = 100
 var _shake: float = 0.0
@@ -51,10 +53,19 @@ var _bent_wheel: int = 0
 
 
 func _ready() -> void:
+	_model = VehicleModels.create(category, archetype, paint)
+	_model.setup_damage(seed_id)
+	_body = _model.body()
+	add_child(_body)
+	_glass = _model.glass()
+	add_child(_glass)
 	if category == VehicleState.Category.AIR:
-		_build_plane()
+		_add_propellers(_model as AircraftModel)
 	else:
-		_build_car()
+		_add_wheels(_model as CarModel)
+	_turbo = TurboPack.new()
+	_turbo.position = _model.turbo_mount
+	add_child(_turbo)
 	_bent_wheel = seed_id % 4
 	if category == VehicleState.Category.GROUND:
 		for part: Node3D in [_body, _turbo]:
@@ -80,15 +91,15 @@ static func damage_for(integrity: int) -> float:
 
 
 ## Giro sobre las ruedas que siguen en el suelo; angle positivo levanta el lado derecho.
-static func on_two_wheels(angle: float) -> Transform3D:
-	var pivot := Vector3(-signf(angle) * HatchModel.WHEEL_OFFSET.x, -1.15, 0.0)
+func on_two_wheels(angle: float) -> Transform3D:
+	var pivot := Vector3(-signf(angle) * _wheel_track, -1.15, 0.0)
 	var turn := Basis(Vector3.BACK, angle)
 	return Transform3D(turn, pivot - turn * pivot)
 
 
 ## Desde donde sale el humo, respecto del centro.
 func engine_point() -> Vector3:
-	return PlaneModel.ENGINE if category == VehicleState.Category.AIR else HatchModel.ENGINE
+	return _model.engine
 
 
 func dent_points() -> PackedVector3Array:
@@ -97,12 +108,12 @@ func dent_points() -> PackedVector3Array:
 
 func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -> void:
 	for wheel: Node3D in _wheels:
-		wheel.rotate_x(-forward_speed / HatchModel.WHEEL_RADIUS * delta)
+		wheel.rotate_x(-forward_speed / _wheel_radius * delta)
 	for pivot: Node3D in _front_pivots:
 		var direction: float = -1.0 if forward_speed < 0.0 else 1.0
 		pivot.rotation.y = clampf(yaw_rate * 0.2 * direction, -0.45, 0.45)
-	if _propeller != null:
-		_propeller.rotate_z(30.0 * delta)
+	for propeller: Node3D in _propellers:
+		propeller.rotate_z(30.0 * delta)
 	_turbo.set_active(turbo)
 	_rattle(delta)
 
@@ -139,25 +150,19 @@ func _rattle(delta: float) -> void:
 			# Se abre abajo y bailotea al girar.
 			camber = side * (0.2 * bent + sin(_wheels[index].rotation.x) * 0.07 * loose)
 		pivot.rotation.z = camber
-	if _blades != null:
-		_blades.position = Vector3(0.05 * bent + 0.012 * loose, 0.0, 0.0)
-		_blades.rotation = Vector3(0.1 * loose + 0.08 * bent, 0.14 * bent, 0.0)
+	for blades: MeshInstance3D in _blades:
+		blades.position = Vector3(0.05 * bent + 0.012 * loose, 0.0, 0.0)
+		blades.rotation = Vector3(0.1 * loose + 0.08 * bent, 0.14 * bent, 0.0)
 
 
-func _build_car() -> void:
-	var model: HatchModel = HatchModel.new(paint)
-	model.setup_damage(seed_id, HatchModel.REAR_DENTS, HatchModel.DENTS, HatchModel.GLASS_HITS,
-			HatchModel.SOOT)
-	_model = model
-	_body = model.body()
-	add_child(_body)
-	_glass = model.glass()
-	add_child(_glass)
-	for side: float in [-HatchModel.WHEEL_OFFSET.x, HatchModel.WHEEL_OFFSET.x]:
-		for end: float in [-HatchModel.WHEEL_OFFSET.y, HatchModel.WHEEL_OFFSET.y]:
+func _add_wheels(model: CarModel) -> void:
+	_wheel_radius = model.wheel_radius
+	_wheel_track = model.wheel_offset.x
+	for side: float in [-model.wheel_offset.x, model.wheel_offset.x]:
+		for end: float in [-model.wheel_offset.y, model.wheel_offset.y]:
 			var pivot := Node3D.new()
 			# Las ruedas apoyan en el suelo, 1,15 por debajo del centro.
-			pivot.position = Vector3(side, HatchModel.WHEEL_RADIUS - 1.15, end)
+			pivot.position = Vector3(side, model.wheel_radius - 1.15, end)
 			add_child(pivot)
 			var wheel := Node3D.new()
 			pivot.add_child(wheel)
@@ -165,26 +170,19 @@ func _build_car() -> void:
 			_wheels.append(wheel)
 			if end < 0.0:
 				_front_pivots.append(pivot)
-	_add_turbo(CAR_TURBO_MOUNT)
 
 
-func _build_plane() -> void:
-	var model: PlaneModel = PlaneModel.new(paint)
-	model.setup_damage(seed_id, PlaneModel.REAR_DENTS, PlaneModel.DENTS, PlaneModel.GLASS_HITS,
-			PlaneModel.SOOT)
-	_model = model
-	add_child(model.body())
-	_glass = model.glass()
-	add_child(_glass)
-	_propeller = Node3D.new()
-	_propeller.position = PlaneModel.HUB
-	add_child(_propeller)
-	_blades = model.propeller()
-	_propeller.add_child(_blades)
-	_add_turbo(PLANE_TURBO_MOUNT)
+func _add_propellers(model: AircraftModel) -> void:
+	for hub: Vector3 in model.hubs:
+		var propeller := Node3D.new()
+		propeller.position = hub
+		add_child(propeller)
+		_propellers.append(propeller)
+		var blades: MeshInstance3D = model.propeller()
+		propeller.add_child(blades)
+		_blades.append(blades)
 
 
-func _add_turbo(mount: Vector3) -> void:
-	_turbo = TurboPack.new()
-	_turbo.position = mount
-	add_child(_turbo)
+## Punta del soporte de exhibición, respecto del centro. Solo en aviones.
+func socket() -> Vector3:
+	return (_model as AircraftModel).socket

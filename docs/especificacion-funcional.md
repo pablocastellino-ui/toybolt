@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.11 (borrador para revisión) |
+| Versión | 0.12 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
@@ -32,7 +32,7 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 
 ### Dirección visual
 
-**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz, escala y efectos especiales; las formas y proporciones siguen siendo de juguete. No se busca imitar vehículos reales. La paleta y las referencias están en [dirección visual](direccion-visual.md).
+**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz, escala y efectos especiales; las formas y proporciones siguen siendo de juguete. Cada vehículo parte de un tipo real, para que se reconozca qué es, y se aleja del original: no reproduce un modelo concreto ni usa marcas o nombres reales. La paleta y las referencias están en [dirección visual](direccion-visual.md).
 
 | ID | Requisito | Prioridad |
 |---|---|---|
@@ -74,8 +74,8 @@ Jugadores de PC de carreras arcade y juegos de fiesta, incluidos grupos de amigo
 
 | Categoría | Ejemplos | Manejo | Ventaja | Limitación |
 |---|---|---|---|---|
-| Terrestre | Deportivo, camioneta, tanque, buggy | Aceleración, freno y derrape | Atajos estrechos a ras del suelo; el derrape carga un turbo | Depende del terreno: agua, migas y alfombra lo frenan |
-| Aérea | Biplano, caza, helicóptero, hidroavión | Vuelo asistido en tres niveles de altura | Evita los obstáculos del suelo y adelanta por otro nivel | Giros más amplios; vulnerable a corrientes de aire |
+| Terrestre | Compacto, buggy, deportivo, camioneta | Aceleración, freno y derrape | Atajos estrechos a ras del suelo; el derrape carga un turbo | Depende del terreno: agua, migas y alfombra lo frenan |
+| Aérea | Avioneta, caza, biplano, hidroavión | Vuelo asistido en tres niveles de altura | Evita los obstáculos del suelo y adelanta por otro nivel | Giros más amplios; vulnerable a corrientes de aire |
 | Espacial | Interceptor, transbordador, platillo, carguero | Flotación con inercia y desplazamiento lateral | Esquiva lateral rápida; ignora el tipo de terreno | La inercia penaliza el frenado tardío |
 | Acuática (Post) | Lancha, submarino, aerodeslizador | Flotación con oleaje | Se define con el contenido correspondiente | Requiere pistas con agua |
 
@@ -91,6 +91,15 @@ Cada categoría tiene cuatro vehículos en 1.0 (**12 en total**), uno por arquet
 | Ligero | 5 | 7 | 6 | 2 | 20 |
 | Ágil | 4 | 6 | 8 | 2 | 20 |
 | Pesado | 7 | 3 | 3 | 7 | 20 |
+
+| Arquetipo | Terrestre | Aérea | Espacial (sin hacer) |
+|---|---|---|---|
+| Equilibrado | Compacto | Avioneta | Interceptor |
+| Ligero | Buggy | Caza de hélice, sin armas ni marcas militares | Transbordador |
+| Ágil | Deportivo descubierto | Biplano | Platillo |
+| Pesado | Camioneta | Hidroavión bimotor | Carguero |
+
+Los cuatro vehículos de una categoría tienen el mismo volumen de colisión: la diferencia está en las estadísticas.
 
 El peso determina quién desplaza a quién en un choque y quién recibe más daño.
 

@@ -120,6 +120,15 @@ Los autos rojo, azul, violeta y blanco llevan escamas de metal muy sutiles, como
 
 Sirven para comunicar una intención. No se copian modelos, marcas, logotipos ni diseños reconocibles.
 
+**Vehículos con base real.** Cada vehículo toma de un tipo real las proporciones y la función, no el diseño:
+
+- La base es una clase de vehículo (buggy de playa, biplano de escuela), no un modelo que haya que reproducir.
+- Se cambian al menos seis rasgos reconocibles, entre ellos el frente, las luces, la cola y la línea de ventanillas.
+- Sin nombres, emblemas, parrillas características, libreas, escarapelas ni tipografías de una marca o fuerza aérea. Los textos son inventados.
+- Los cambios se anotan en los flujos de [autos](flujo-autos.md) y [aviones](flujo-aviones.md), y en el [registro de arte](registro-arte.md).
+
+Estas reglas reducen el riesgo, pero no reemplazan una revisión legal antes de publicar.
+
 ### Juegos
 
 | Referencia | Qué tomar | Qué evitar |
@@ -204,7 +213,7 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 
 Los modelos base se generan con ayuda de IA y se corrigen en Blender antes de entrar al juego.
 
-1. Generar el modelo base, sin nombrar marcas, juguetes ni vehículos reales en el pedido.
+1. Generar el modelo base, sin nombrar marcas, juguetes ni modelos reales en el pedido.
 2. Corregir en Blender: escala, topología, UV, materiales de la sección 6 y presupuesto de triángulos.
 3. Revisar que no se parezca a un producto o marca reconocible.
 4. Registrar el origen en [registro-arte.md](registro-arte.md): herramienta, fecha, pedido, licencia y cambios hechos.

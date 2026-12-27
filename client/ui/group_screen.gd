@@ -10,6 +10,7 @@ const Selector: GDScript = preload("res://ui/selector.gd")
 const ChoiceDialog: GDScript = preload("res://ui/choice_dialog.gd")
 const PlayerMenu: GDScript = preload("res://ui/player_menu.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const Social: GDScript = preload("res://platform/social.gd")
@@ -43,6 +44,7 @@ var _copy: Button
 var _privacy: Selector
 var _mode: Selector
 var _category: Selector
+var _vehicle: Selector
 var _track: Selector
 var _laps: Selector
 var _participants: Selector
@@ -181,10 +183,9 @@ func _build_full(parent: Control) -> void:
 		social.update_settings({"laps": index + 1}))
 	_participants = _selector(right, "Participantes", range(2, 9).map(_text),
 			func(index: int) -> void: social.update_settings({"participants": index + 2}))
-	var names: Array = RaceOptions.RaceSetup.ARCHETYPES.map(
-			func(id: String) -> String: return RaceOptions.ARCHETYPE_NAMES[id])
-	_selector(right, "Vehículo", names, func(index: int) -> void:
-		options.archetype = index).show_index(options.archetype)
+	_vehicle = _selector(right, "Vehículo", VehicleModels.labels(VehicleState.Category.GROUND),
+			func(index: int) -> void: options.archetype = index)
+	_vehicle.show_index(options.archetype)
 	var colors: Array = range(NetProtocol.COLOR_COUNT).map(func(value: int) -> String:
 		return "%s, n.º %d" % [RaceOptions.COLOR_NAMES[value], value + 1])
 	_selector(right, "Color", colors, func(index: int) -> void:
@@ -265,6 +266,9 @@ func _show_group() -> void:
 	_privacy.show_index(SocialData.PRIVACIES.find(group["privacy"]))
 	_mode.show_index(SocialData.MODES.find(group["mode"]))
 	_category.show_index(SocialData.CATEGORIES.find(group["category"]))
+	_vehicle.options = PackedStringArray(VehicleModels.labels(VehicleState.Category.AIR
+			if group["category"] == "air" else VehicleState.Category.GROUND))
+	_vehicle.show_index(options.archetype)
 	_track.show_index(SocialData.TRACKS.find(group["track"]))
 	_laps.show_index(group["laps"] - 1)
 	_participants.show_index(group["participants"] - 2)

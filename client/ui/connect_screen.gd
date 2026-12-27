@@ -8,6 +8,7 @@ const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
 var options: RaceOptions
@@ -28,9 +29,7 @@ func _ready() -> void:
 			UiStyle.SECONDARY))
 	_host = _field(content, "Dirección", host, 253)
 	_port = _field(content, "Puerto", str(port), 5)
-	var names: Array = RaceOptions.RaceSetup.ARCHETYPES.map(
-			func(id: String) -> String: return RaceOptions.ARCHETYPE_NAMES[id])
-	_selector(content, "Vehículo", names, options.archetype).changed.connect(
+	_selector(content, "Vehículo", VehicleModels.labels_for_any(), options.archetype).changed.connect(
 			func(index: int) -> void: options.archetype = index)
 	var colors: Array = range(NetProtocol.COLOR_COUNT).map(func(value: int) -> String:
 		return "%s, n.º %d" % [RaceOptions.COLOR_NAMES[value], value + 1])

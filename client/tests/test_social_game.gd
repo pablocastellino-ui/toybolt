@@ -202,7 +202,8 @@ func test_results_name_players_and_mark_bots() -> void:
 	session.client = NetClient.new()
 	session.client.my_id = 0
 	var participant: Dictionary = {"archetype": 0, "color": 0}
-	session.client.race_info = {"participants": [participant, participant, participant],
+	session.client.race_info = {"category": VehicleState.Category.GROUND,
+			"participants": [participant, participant, participant],
 			"countdown_ticks": 180}
 	var rows: Array[Dictionary] = []
 	for id: int in 3:

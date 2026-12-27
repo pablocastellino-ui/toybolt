@@ -20,19 +20,33 @@ var _glass_material: ShaderMaterial
 var _moving_material: ShaderMaterial
 var _dent_points: PackedVector3Array = PackedVector3Array()
 
+## Golpes posibles (RF-82), como [punto aproximado, dirección hacia adentro, radio]. Uno de los
+## traseros va siempre primero: es lo que se ve desde la cámara de carrera.
+var rear_dents: Array[Array] = []
+var dents: Array[Array] = []
+var glass_hits: Array[Array] = []
+## Hollín: centro y alcance.
+var soot: Vector4 = Vector4.ZERO
+## Desde donde sale el humo.
+var engine: Vector3 = Vector3.ZERO
+## Apoyo de la pila turbo.
+var turbo_mount: Vector3 = Vector3.ZERO
 
-func _setup(paint: ToyPalette.Paint, scene: PackedScene, albedo: Texture2D, orm: Texture2D,
-		normal: Texture2D, mask: Texture2D) -> void:
+
+## Los archivos de cada modelo se llaman como su carpeta.
+func _setup(paint: ToyPalette.Paint, name: String) -> void:
+	var base: String = "res://assets/vehicles/%s/%s" % [name, name]
+	var scene := load(base + ".glb") as PackedScene
 	var source: Node = scene.instantiate()
 	for node: Node in source.find_children("*", "MeshInstance3D", true, false):
 		_meshes[node.name] = (node as MeshInstance3D).mesh
 	source.free()
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
-	_material.set_shader_parameter(&"albedo_map", albedo)
-	_material.set_shader_parameter(&"orm_map", orm)
-	_material.set_shader_parameter(&"normal_map", normal)
-	_material.set_shader_parameter(&"mask_map", mask)
+	_material.set_shader_parameter(&"albedo_map", load(base + "_albedo.png"))
+	_material.set_shader_parameter(&"orm_map", load(base + "_orm.png"))
+	_material.set_shader_parameter(&"normal_map", load(base + "_normal.png"))
+	_material.set_shader_parameter(&"mask_map", load(base + "_mask.png"))
 	_material.set_shader_parameter(&"paint_color", ToyPalette.COLORS[paint])
 	# Franjas crema, salvo donde no se distinguirían de la carrocería.
 	var light: bool = paint in [ToyPalette.Paint.WHITE, ToyPalette.Paint.YELLOW]
@@ -44,7 +58,7 @@ func _setup(paint: ToyPalette.Paint, scene: PackedScene, albedo: Texture2D, orm:
 	_material.set_shader_parameter(&"clearcoat", 1.0 if metallic else 0.7)
 	_glass_material = ShaderMaterial.new()
 	_glass_material.shader = GLASS_SHADER
-	_glass_material.set_shader_parameter(&"orm_map", orm)
+	_glass_material.set_shader_parameter(&"orm_map", load(base + "_orm.png"))
 	for material: ShaderMaterial in [_material, _glass_material]:
 		material.set_shader_parameter(&"noise_volume", _noise_volume())
 	_moving_material = _material.duplicate() as ShaderMaterial
@@ -67,24 +81,21 @@ func _instance(part: StringName, material: Material) -> MeshInstance3D:
 	return instance
 
 
-## Reparte los golpes de este vehículo (RF-82): la semilla decide cuáles aparecen primero.
-## Cada golpe es [punto aproximado, dirección hacia adentro, radio]. Uno de los traseros va
-## siempre primero: es lo que se ve desde la cámara de carrera.
-func setup_damage(seed_id: int, rear: Array[Array], dents: Array[Array],
-		glass_hits: Array[Array], soot: Vector4) -> void:
+## Reparte los golpes de este vehículo: la semilla decide cuáles aparecen primero.
+func setup_damage(seed_id: int) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = seed_id * 7919 + 17
-	var first_rear: int = random.randi_range(0, rear.size() - 1)
+	var first_rear: int = random.randi_range(0, rear_dents.size() - 1)
 	var order: Array[Array] = dents.duplicate()
-	for index: int in rear.size():
+	for index: int in rear_dents.size():
 		if index != first_rear:
-			order.append(rear[index])
+			order.append(rear_dents[index])
 	for index: int in range(order.size() - 1, 0, -1):
 		var other: int = random.randi_range(0, index)
 		var held: Array = order[index]
 		order[index] = order[other]
 		order[other] = held
-	order.push_front(rear[first_rear])
+	order.push_front(rear_dents[first_rear])
 	var centers := PackedVector4Array()
 	var directions := PackedVector4Array()
 	var body_surface: TriangleMesh = _meshes[&"Body"].generate_triangle_mesh()

@@ -1,11 +1,10 @@
 extends Node3D
 ## Vitrina del auto o del avión como miniatura de metal sobre una mesa, vista con lente macro.
-## Argumentos tras "--": --category=ground|air --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
+## Argumentos tras "--": --category=ground|air --archetype=0..3 --turbo --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
 ## --integrity=N (muestra el daño) --shot=RUTA.png (sin interfaz ni movimiento; guarda la imagen y termina).
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
-const PlaneModel: GDScript = preload("res://presentation/plane_model.gd")
 const SKY_SHADER: Shader = preload("res://presentation/studio_sky.gdshader")
 const WOOD_ALBEDO: Texture2D = preload("res://assets/kitchen/textures/wood_albedo.png")
 const WOOD_NORMAL: Texture2D = preload("res://assets/kitchen/textures/wood_normal.png")
@@ -109,7 +108,11 @@ const PRESETS: Array[Dictionary] = [
 	},
 ]
 
+const ARCHETYPE_COUNT: int = 4
+
 var _category: VehicleState.Category = VehicleState.Category.GROUND
+var _archetype: int = 0
+var _turbo: bool = false
 var _paint: int = ToyPalette.Paint.RED
 var _light: int = 0
 var _yaw: float = 140.0
@@ -177,7 +180,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_vehicle.set_integrity(_integrity, delta)
-	_vehicle.animate(0.0, 0.0, false, delta)
+	_vehicle.animate(0.0, 0.0, _turbo, delta)
 	if not _dragging:
 		_idle += delta
 		if _idle > IDLE_SECONDS:
@@ -225,6 +228,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_tree().quit()
 			KEY_TAB:
 				_toggle_category()
+			KEY_V:
+				_archetype = (_archetype + 1) % ARCHETYPE_COUNT
+				_spawn_vehicle()
 			KEY_K:
 				_integrity = INTEGRITY_STEPS[(INTEGRITY_STEPS.find(_integrity) + 1)
 						% INTEGRITY_STEPS.size()]
@@ -249,6 +255,10 @@ func _read_arguments() -> void:
 			if value == "air":
 				_category = VehicleState.Category.AIR
 				_distance = PLANE_DISTANCE
+		elif argument.begins_with("--archetype="):
+			_archetype = clampi(value.to_int(), 0, ARCHETYPE_COUNT - 1)
+		elif argument == "--turbo":
+			_turbo = true
 		elif argument.begins_with("--paint="):
 			_paint = clampi(value.to_int(), 0, ToyPalette.Paint.size() - 1)
 		elif argument.begins_with("--light="):
@@ -389,7 +399,7 @@ func _build_label() -> void:
 func _update_label() -> void:
 	if _label != null:
 		_label.text = ("Arrastrar: girar   Rueda: zoom   L: luz (%s)   "
-				+ "Tab: auto o avión   K: daño (integridad %d)   "
+				+ "Tab: auto o avión   V: vehículo   K: daño (integridad %d)   "
 				+ "Izquierda/Derecha: color   Esc: salir") % [PRESETS[_light]["name"], _integrity]
 
 
@@ -401,16 +411,17 @@ func _spawn_vehicle() -> void:
 		_stand = null
 	_vehicle = VehicleView.new()
 	_vehicle.category = _category
+	_vehicle.archetype = _archetype
 	_vehicle.paint = _paint as ToyPalette.Paint
 	add_child(_vehicle)
 	_vehicle.set_integrity(_integrity, 0.0, true)
-	_vehicle.animate(0.0, 0.0, false, 0.0)
+	_vehicle.animate(0.0, 0.0, _turbo, 0.0)
 	_target = TARGET
 	if _category == VehicleState.Category.AIR:
 		_vehicle.rotation_degrees = PLANE_TILT_DEGREES
 		# El encastre de la panza queda justo en la punta del soporte.
 		_vehicle.position = Vector3(0.0, TABLE_Y + STAND_HEIGHT, 0.0) \
-				- _vehicle.basis * PlaneModel.SOCKET
+				- _vehicle.basis * _vehicle.socket()
 		_target = Vector3(0.0, _vehicle.position.y - 0.3, 0.0)
 		_build_stand()
 	for mesh: Node in _vehicle.find_children("*", "MeshInstance3D", true, false):

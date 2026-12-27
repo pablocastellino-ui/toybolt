@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.22 (borrador para revisión) |
+| Versión | 0.23 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -159,7 +159,8 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 - `VehicleState` contiene solo datos: posición, rotación, velocidades, integridad, turbo, efectos e inventario.
 - Las estadísticas de 1 a 10 se convierten a valores físicos interpolando los valores para 1, 5 y 10 definidos en un recurso `VehicleTuning` por categoría.
 - La velocidad máxima varía poco entre extremos (58,4 a 63 u/s, con 60 en la estadística 5) y la maniobra también (1,9 a 2,7 rad/s en autos; 1,6 a 2,2 en aviones). Con extremos de maniobra más separados, el arquetipo Pesado frenaba en cada curva y no ganaba nunca entre bots en Cocina.
-- La forma de colisión depende del **arquetipo y la categoría**, nunca del cosmético (RF-05).
+- La forma de colisión depende de la **categoría**, nunca del arquetipo ni del cosmético (RF-05). Los cuatro modelos de una categoría respetan una envolvente común, y en los aviones el ala coincide con el volumen de RF-89; lo comprueba `test_vehicle_models.gd`.
+- El modelo se elige con `VehicleModels.create(categoría, arquetipo)`. Cada uno declara ruedas o hélices, golpes, hollín, humo y apoyo del turbo; el servidor no los carga.
 - Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo. No chocan quienes reaparecen ni quienes ya llegaron.
 - Un choque daña a partir de cierta velocidad de cierre, más al más liviano y con una espera entre golpes de la misma víctima (RF-87).
 - El avión suma al cuerpo un volumen a lo largo de las alas, que gira con el alabeo (RF-89).
@@ -621,6 +622,8 @@ El balance entre bots detecta desvíos, pero el margen de 3 % debe confirmarse c
 
 Los autos tardan un 8 % más que los aviones, en carreras de una sola categoría. Supera el margen del 3 % que exige el modo mixto (especificación funcional, 4.3), que todavía no se ofrece.
 
+Con los ocho modelos distintos (cuatro por categoría) el dibujo no cambió: 4,1 ms de GPU antes y después en la misma medición de autos, con 1,26 GB de video. El volumen de choque tampoco, así que estos resultados siguen valiendo.
+
 Dibujo en calidad Alta a 1080p en el equipo recomendado, carrera normal: fotograma de 4,6 ms en autos (p99 5,0 ms) y 4,2 ms en aviones (p99 5,0 ms), con 1,2 GB de video. Paso del servidor: 2,2 ms de media y 4,1 ms en el p99.
 
 ---
@@ -675,6 +678,13 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 - En privadas, dificultad de los bots y powerups (RF-37).
 - Frases y emoticones en públicas (RF-47).
 - Empaquetar el GameHost para producción. Si se cierra de golpe, sus servidores siguen hasta terminar la carrera.
+
+**Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos y los cuatro aviones, uno por arquetipo. Faltan:
+
+- Categoría espacial: perfil de física, protocolo, bots y cuatro vehículos.
+- Seis powerups: banda elástica, imán invertido, resorte, canicas, reloj de cocina y gigante. También los ataques hacia atrás (RF-17).
+- Trece pistas: el segundo recorrido de Cocina y los otros seis escenarios.
+- Desbloqueo de los vehículos no equilibrados (RF-04), que depende de la progresión de la etapa 8. Hoy están todos disponibles.
 
 La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un fallo obligaría a revisar DT-01.
 

@@ -1,5 +1,7 @@
 extends SceneTree
 ## Ejecutor de pruebas: corre los métodos test_* de res://tests/test_*.gd.
+## La variable de entorno TEST_ONLY=net,social limita a los archivos cuyo nombre contiene alguno de
+## esos textos y TEST_SKIP los excluye. Sirven para repartir las pruebas entre procesos.
 
 const TESTS_DIR: String = "res://tests"
 
@@ -25,13 +27,26 @@ func _initialize() -> void:
 	await process_frame
 	OS.add_logger(_errors)
 	for file: String in DirAccess.get_files_at(TESTS_DIR):
-		if file.begins_with("test_") and file.ends_with(".gd"):
+		if file.begins_with("test_") and file.ends_with(".gd") and _selected(file):
 			await _run_file(file)
 	if _run_count == 0:
 		_fail("run_tests.gd", "no se encontraron pruebas")
 	print("Pruebas: %d, fallos: %d" % [_run_count, _failure_count])
 	OS.remove_logger(_errors)
 	quit(0 if _failure_count == 0 else 1)
+
+
+func _selected(file: String) -> bool:
+	var only: PackedStringArray = OS.get_environment("TEST_ONLY").split(",", false)
+	var skip: PackedStringArray = OS.get_environment("TEST_SKIP").split(",", false)
+	return (only.is_empty() or _contains_any(file, only)) and not _contains_any(file, skip)
+
+
+func _contains_any(file: String, texts: PackedStringArray) -> bool:
+	for text: String in texts:
+		if file.contains(text):
+			return true
+	return false
 
 
 func _run_file(file: String) -> void:

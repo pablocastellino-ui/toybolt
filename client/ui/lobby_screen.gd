@@ -6,7 +6,7 @@ signal leave_requested
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
-const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
 var audio: AudioDirector
@@ -82,8 +82,8 @@ func refresh() -> void:
 			_wanted = player["ready"]
 			_show_ready()
 		_table.add_child(_number(player["color"]))
-		var archetype: String = RaceOptions.RaceSetup.ARCHETYPES[player["archetype"]]
-		_table.add_child(UiStyle.label(RaceOptions.ARCHETYPE_NAMES[archetype]
+		_table.add_child(UiStyle.label(
+				VehicleModels.vehicle_name(client.category, player["archetype"])
 				+ ("  (tú)" if mine else ""), 30, color))
 		if not player["connected"]:
 			_table.add_child(UiStyle.label("Desconectado", 30, UiStyle.ERROR))

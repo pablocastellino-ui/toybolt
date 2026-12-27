@@ -7,6 +7,7 @@ signal exit_requested
 signal group_requested
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
 const OnlineSource: GDScript = preload("res://presentation/online_source.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
@@ -322,14 +323,13 @@ func _result_table(rows: Array[Dictionary]) -> Array[Dictionary]:
 	var table: Array[Dictionary] = []
 	for row: Dictionary in rows:
 		var participant: Dictionary = info["participants"][row["id"]]
-		var archetype: String = RaceOptions.RaceSetup.ARCHETYPES[participant["archetype"]]
 		var ticks: int = row["finish_tick"] - info["countdown_ticks"]
 		var entry: Dictionary = {
 			"position": row["position"],
 			"paint": participant["color"],
 			"player": row["id"] == client.my_id,
 			"bot": row["bot"] and row["id"] != client.my_id,
-			"archetype": RaceOptions.ARCHETYPE_NAMES[archetype],
+			"vehicle": VehicleModels.vehicle_name(info["category"], participant["archetype"]),
 			"seconds": ticks * SimClock.TICK_DELTA if row["finish_tick"] >= 0 else -1.0,
 		}
 		if not match_info.is_empty():

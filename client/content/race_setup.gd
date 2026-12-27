@@ -8,6 +8,14 @@ static func archetype(name: String) -> VehicleStats:
 	return load("res://content/vehicles/archetypes/%s.tres" % name) as VehicleStats
 
 
+## Los recursos se comparten: basta con comparar la referencia.
+static func archetype_index(stats: VehicleStats) -> int:
+	for index: int in ARCHETYPES.size():
+		if archetype(ARCHETYPES[index]) == stats:
+			return index
+	return 0
+
+
 const POWERUPS: Array[String] = ["cork_missile", "bubble", "turbo_cell", "glue",
 		"smoke_trail", "burst"]
 

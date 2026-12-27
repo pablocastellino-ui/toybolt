@@ -5,10 +5,11 @@ Cómo se hizo el auto "hatch" y cómo repetirlo con otro modelo. Los nombres de 
 | Pieza | Archivo |
 |---|---|
 | Malla, UV, texturas y exportación (`bpy`) | `art/vehicles/build_hatch.py` |
+| Los otros tres autos (`bpy`) | `build_buggy.py`, `build_roadster.py`, `build_pickup.py` y sus piezas comunes en `car_kit.py` (sección 5) |
 | Funciones comunes de los vehículos (`bpy`) | `art/vehicles/toy_kit.py` |
 | Modelo y texturas | `client/assets/vehicles/hatch/` |
 | Pintura y cristal | `client/presentation/toy_vehicle.gdshader`, `toy_glass.gdshader` |
-| Montaje en el juego | `client/presentation/hatch_model.gd`, `toy_model.gd`, `vehicle_view.gd` |
+| Montaje en el juego | `client/presentation/hatch_model.gd`, `car_model.gd`, `toy_model.gd`, `vehicle_models.gd`, `vehicle_view.gd` |
 | Vitrina con lente macro | `client/presentation/vehicle_showcase.tscn` y `.gd`, `studio_sky.gdshader` |
 
 ```powershell
@@ -134,8 +135,31 @@ Valores de la vitrina. **En carrera no hay desenfoque**, porque reduce la legibi
 | Rueda | Acercamiento, de 5,5 a 16 unidades |
 | Un dedo / dos dedos | Órbita / acercamiento en pantalla táctil |
 | Tab | Cambia entre auto y avión ([flujo-aviones.md](flujo-aviones.md)) |
+| V | Cambia entre los cuatro vehículos de la categoría |
 | L | Cambia la luz: Mañana, Estudio, Velador |
 | Izquierda / Derecha | Cambia entre los 8 colores |
 | Escape | Sale |
 
-Tiene un balanceo leve y gira sola tras 3 segundos sin uso. Admite `--category=ground|air`, `--paint=N`, `--light=N`, `--yaw=GRADOS`, `--pitch=GRADOS`, `--distance=N` y `--shot=RUTA.png`, que guarda una captura y termina. Todavía no se abre desde los menús.
+Tiene un balanceo leve y gira sola tras 3 segundos sin uso. Admite `--category=ground|air`, `--archetype=0..3`, `--turbo`, `--paint=N`, `--light=N`, `--yaw=GRADOS`, `--pitch=GRADOS`, `--distance=N` y `--shot=RUTA.png`, que guarda una captura y termina. Todavía no se abre desde los menús.
+
+---
+
+## 5. Los otros autos
+
+Hechos con `car_kit.py`: cada script define solo la forma, las uniones y la decoración. Cada uno parte de una clase de auto real y se aleja en estos rasgos:
+
+| Auto | Arquetipo | Base | Cómo se aleja |
+|---|---|---|---|
+| `buggy` | Ligero | Playero de los años sesenta con carrocería de fibra | Trompa corta facetada, faros chicos en un marco negro horizontal, aletas planas separadas de canto grueso, techo pintado sobre la jaula, barra de cuatro luces, parabrisas recto en dos paños y escapes gemelos verticales |
+| `roadster` | Ágil | Deportivo descubierto de dos plazas y motor delantero | Faros finos en diagonal, toma trapezoidal dividida, dos jorobas con arco grueso, tomas detrás de la puerta, cola recta con luces en dos bloques, difusor con salida central doble, cola de pato y llantas de rayos dobles |
+| `pickup` | Pesado | Camioneta de cabina simple de los años setenta | Tres ranuras verticales, faros rectangulares apilados, capó con toma ancha, techo más alto atrás, guardabarros traseros ensanchados, defensa de tubo, barra con dos faros, cajones de herramientas y portón en X |
+
+| Medida | `buggy` | `roadster` | `pickup` |
+|---|---:|---:|---:|
+| Largo | 3,47 | 3,47 | 3,56 |
+| Ancho sin espejos | 1,85 | 1,72 | 1,85 |
+| Alto desde el suelo | 1,65 | 1,20 | 1,64 |
+| Radio de rueda | 0,44 | 0,37 | 0,43 |
+| Triángulos con cuatro ruedas | 14.394 | 12.496 | 14.378 |
+
+**Envolvente común.** El volumen de choque es el mismo para los cuatro, así que todo auto nuevo debe medir de 3,2 a 3,6 de largo, hasta 1,85 de ancho sin espejos y hasta 1,65 de alto, con unas 2 unidades entre ejes. Lo comprueba `client/tests/test_vehicle_models.gd`, que también revisa el presupuesto de triángulos y que los golpes caigan sobre la chapa.

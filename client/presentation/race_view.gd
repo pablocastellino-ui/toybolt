@@ -6,6 +6,7 @@ signal restart_requested
 signal quit_requested
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 const LocalSource: GDScript = preload("res://presentation/local_source.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
@@ -175,16 +176,13 @@ func _finish() -> void:
 		return a.race_position < b.race_position)
 	for vehicle: VehicleState in order:
 		var stats: VehicleStats = source.config.participants[vehicle.id].stats
-		var archetype: String = "balanced"
-		for name: String in RaceOptions.RaceSetup.ARCHETYPES:
-			if RaceOptions.RaceSetup.archetype(name) == stats:
-				archetype = name
 		var ticks: int = vehicle.finish_tick - source.config.countdown_ticks
 		rows.append({
 			"position": vehicle.race_position,
 			"paint": source.paint_of(vehicle.id),
 			"player": vehicle.id == source.player_id,
-			"archetype": RaceOptions.ARCHETYPE_NAMES[archetype],
+			"vehicle": VehicleModels.vehicle_name(vehicle.category,
+					RaceOptions.RaceSetup.archetype_index(stats)),
 			"seconds": ticks * SimClock.TICK_DELTA if vehicle.is_finished() else -1.0,
 		})
 	finished.emit.call_deferred(rows)

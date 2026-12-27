@@ -3,6 +3,7 @@ extends Node3D
 
 const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
+const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 
 ## Un salto mayor entre dos pasos es un teletransporte: no se interpola.
@@ -46,6 +47,8 @@ func _ready() -> void:
 	for vehicle: VehicleState in _source.state.vehicles:
 		var view: VehicleView = VehicleView.new()
 		view.category = vehicle.category
+		view.archetype = RaceSetup.archetype_index(
+				_source.config.participants[vehicle.id].stats)
 		view.paint = _source.paint_of(vehicle.id) as ToyPalette.Paint
 		view.seed_id = vehicle.id
 		add_child(view)
@@ -101,7 +104,7 @@ func update(weight: float, delta: float) -> void:
 			_player_transform = view.global_transform
 		# Entre pasos avanza desde el anterior, como la posición.
 		if from.tilt_ticks != 0:
-			view.global_transform *= VehicleView.on_two_wheels(
+			view.global_transform *= view.on_two_wheels(
 					Tilt.angle(from.tilt_ticks, weight))
 		# Al desarmarse el modelo desaparece: quedan las piezas.
 		view.visible = not (current.respawn_ticks > 0

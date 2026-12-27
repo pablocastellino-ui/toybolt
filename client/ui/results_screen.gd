@@ -11,7 +11,7 @@ const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
-## Filas: position, paint, player, archetype, seconds (negativo si no llegó) y,
+## Filas: position, paint, player, vehicle, seconds (negativo si no llegó) y,
 ## en línea, bot. En una partida del backend, además name y player_id (vacío en los bots).
 var rows: Array[Dictionary] = []
 var audio: AudioDirector
@@ -48,7 +48,7 @@ func _ready() -> void:
 			player.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			table.add_child(player)
 			you = ""
-		table.add_child(UiStyle.label(row["archetype"] + you, 32, color))
+		table.add_child(UiStyle.label(row["vehicle"] + you, 32, color))
 		table.add_child(UiStyle.label(format_time(row["seconds"]), 32, color))
 		if named:
 			table.add_child(_actions(row))

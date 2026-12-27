@@ -12,6 +12,7 @@ const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const Account: GDScript = preload("res://platform/account.gd")
 const AccountPanel: GDScript = preload("res://ui/account_panel.gd")
@@ -41,12 +42,13 @@ func _ready() -> void:
 			else "Carrera rápida: pista de prueba", 30, UiStyle.SECONDARY))
 	var category: Selector = _selector(content, "Categoría", ["Auto", "Avión"],
 			int(options.category == VehicleState.Category.AIR))
+	var archetype: Selector = _selector(content, "Vehículo",
+			VehicleModels.labels(options.category), options.archetype)
 	category.changed.connect(func(index: int) -> void:
 		options.category = VehicleState.Category.AIR if index == 1 \
-				else VehicleState.Category.GROUND)
-	var names: Array = RaceOptions.RaceSetup.ARCHETYPES.map(
-			func(id: String) -> String: return RaceOptions.ARCHETYPE_NAMES[id])
-	var archetype: Selector = _selector(content, "Vehículo", names, options.archetype)
+				else VehicleState.Category.GROUND
+		archetype.options = PackedStringArray(VehicleModels.labels(options.category))
+		archetype.show_index(options.archetype))
 	archetype.changed.connect(func(index: int) -> void:
 		options.archetype = index
 		_show_stats())

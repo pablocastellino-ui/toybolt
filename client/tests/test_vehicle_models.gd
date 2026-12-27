@@ -1,0 +1,135 @@
+extends "res://tests/base_test.gd"
+## Modelos por categoría y arquetipo: presupuesto, envolvente común y piezas.
+
+const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
+const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
+const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
+const CarModel: GDScript = preload("res://presentation/car_model.gd")
+const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
+const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
+const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
+const RaceSetup: GDScript = preload("res://content/race_setup.gd")
+
+const MAX_TRIANGLES: int = 15000
+const GROUND: VehicleState.Category = VehicleState.Category.GROUND
+const AIR: VehicleState.Category = VehicleState.Category.AIR
+
+
+func test_each_archetype_has_its_own_model() -> void:
+	assert_equal(VehicleModels.ARCHETYPE_NAMES.size(), RaceSetup.ARCHETYPES.size())
+	for category: VehicleState.Category in [GROUND, AIR]:
+		var names: Array[String] = VehicleModels.labels(category)
+		assert_equal(names.size(), RaceSetup.ARCHETYPES.size(), "nombres")
+		var meshes: Array[Mesh] = []
+		for archetype: int in RaceSetup.ARCHETYPES.size():
+			var model: ToyModel = _model(category, archetype)
+			var body: MeshInstance3D = model.body()
+			assert_true(not body.mesh in meshes, "%s repite modelo" % names[archetype])
+			meshes.append(body.mesh)
+			body.free()
+
+
+func test_triangle_budget() -> void:
+	for category: VehicleState.Category in [GROUND, AIR]:
+		for archetype: int in RaceSetup.ARCHETYPES.size():
+			var view: VehicleView = _view(category, archetype)
+			var triangles: int = 0
+			for node: Node in view.find_children("*", "MeshInstance3D", true, false):
+				var instance := node as MeshInstance3D
+				if instance.get_parent() is TurboPack:
+					continue
+				for surface: int in instance.mesh.get_surface_count():
+					triangles += instance.mesh.surface_get_arrays(surface)[
+							Mesh.ARRAY_INDEX].size() / 3
+			assert_true(triangles > 1000 and triangles <= MAX_TRIANGLES, "%s: %d triángulos"
+					% [VehicleModels.vehicle_name(category, archetype), triangles])
+			view.free()
+
+
+## El volumen de choque es el mismo para toda la categoría: el modelo no puede salirse.
+func test_cars_share_the_envelope() -> void:
+	for archetype: int in RaceSetup.ARCHETYPES.size():
+		var name: String = VehicleModels.vehicle_name(GROUND, archetype)
+		var model := _model(GROUND, archetype) as CarModel
+		var box: AABB = _bounds(model)
+		assert_true(box.size.z >= 3.1 and box.size.z <= 3.75, "%s: largo %.2f" % [name, box.size.z])
+		assert_true(box.size.x >= 1.5 and box.size.x <= 2.05, "%s: ancho %.2f" % [name, box.size.x])
+		assert_true(box.position.y > -1.15, "%s: toca el suelo" % name)
+		assert_true(box.end.y <= 0.55, "%s: alto %.2f" % [name, box.end.y])
+		assert_true(absf(model.wheel_offset.y - 1.0) <= 0.15, "%s: entre ejes" % name)
+		var wheel: MeshInstance3D = model.wheel(false)
+		assert_true(absf(wheel.mesh.get_aabb().size.y * 0.5 - model.wheel_radius) < 0.03,
+				"%s: radio de rueda" % name)
+		wheel.free()
+
+
+## Las alas chocan (RF-89): la cápsula de air.tres debe coincidir con las de cada avión.
+func test_aircraft_wings_match_the_collision() -> void:
+	var tuning := load("res://content/vehicles/tuning/air.tres") as VehicleTuning
+	for archetype: int in RaceSetup.ARCHETYPES.size():
+		var name: String = VehicleModels.vehicle_name(AIR, archetype)
+		var model := _model(AIR, archetype) as AircraftModel
+		var body: MeshInstance3D = model.body()
+		var half_span: float = 0.0
+		for point: Vector3 in body.mesh.get_faces():
+			half_span = maxf(half_span, absf(point.x))
+		assert_true(absf(half_span - tuning.wing_half_span) <= 0.15,
+				"%s: medio ala %.2f" % [name, half_span])
+		# Desde arriba, sobre el eje de la cápsula: la primera chapa es el ala.
+		var surface: TriangleMesh = body.mesh.generate_triangle_mesh()
+		body.free()
+		for x: float in [-1.8, -1.3, 1.3, 1.8]:
+			var hit: Dictionary = surface.intersect_ray(Vector3(x, 3.0, tuning.wing_offset.z),
+					Vector3.DOWN)
+			assert_true(not hit.is_empty() and absf((hit["position"] as Vector3).y
+					- tuning.wing_offset.y) <= tuning.wing_radius,
+					"%s: ala en %.1f a %s" % [name, x, hit.get("position")])
+		assert_true(model.hubs.size() >= 1, "%s: sin hélice" % name)
+
+
+## Los golpes y el humo salen de la chapa, no del aire.
+func test_damage_points_are_on_the_model() -> void:
+	for category: VehicleState.Category in [GROUND, AIR]:
+		for archetype: int in RaceSetup.ARCHETYPES.size():
+			var name: String = VehicleModels.vehicle_name(category, archetype)
+			var model: ToyModel = _model(category, archetype)
+			var glass: MeshInstance3D = model.glass()
+			var body: MeshInstance3D = model.body()
+			var body_surface: TriangleMesh = body.mesh.generate_triangle_mesh()
+			var glass_surface: TriangleMesh = glass.mesh.generate_triangle_mesh()
+			assert_true(model.rear_dents.size() >= 2 and model.dents.size() >= 6
+					and model.glass_hits.size() >= 2, "%s: faltan golpes" % name)
+			for hit: Array in model.rear_dents + model.dents:
+				_check_hit(body_surface, hit, "%s: golpe" % name)
+			for hit: Array in model.glass_hits:
+				_check_hit(glass_surface, hit, "%s: vidrio" % name)
+			assert_true(_bounds(model).grow(0.1).has_point(model.engine), "%s: humo" % name)
+			body.free()
+			glass.free()
+
+
+func _check_hit(surface: TriangleMesh, hit: Array, message: String) -> void:
+	var inward: Vector3 = (hit[1] as Vector3).normalized()
+	var near: Vector3 = hit[0]
+	var found: Dictionary = surface.intersect_ray(near - inward * 3.0, inward)
+	assert_true(not found.is_empty() and (found["position"] as Vector3).distance_to(near) < 0.45,
+			"%s en %s cae en %s" % [message, near, found.get("position")])
+
+
+func _model(category: VehicleState.Category, archetype: int) -> ToyModel:
+	return VehicleModels.create(category, archetype, ToyPalette.Paint.RED)
+
+
+func _bounds(model: ToyModel) -> AABB:
+	var body: MeshInstance3D = model.body()
+	var box: AABB = body.mesh.get_aabb()
+	body.free()
+	return box
+
+
+func _view(category: VehicleState.Category, archetype: int) -> VehicleView:
+	var view: VehicleView = VehicleView.new()
+	view.category = category
+	view.archetype = archetype
+	(Engine.get_main_loop() as SceneTree).root.add_child(view)
+	return view

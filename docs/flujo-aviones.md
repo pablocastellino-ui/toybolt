@@ -5,9 +5,10 @@ Cómo se hizo el avión "plane" y cómo repetirlo con otro modelo. Comparte herr
 | Pieza | Archivo |
 |---|---|
 | Malla, UV y texturas del avión (`bpy`) | `art/vehicles/build_plane.py` |
+| Los otros tres aviones (`bpy`) | `build_fighter.py`, `build_biplane.py`, `build_seaplane.py` y sus piezas comunes en `plane_kit.py` (sección 5) |
 | Funciones comunes de los vehículos (`bpy`) | `art/vehicles/toy_kit.py` |
 | Modelo y texturas | `client/assets/vehicles/plane/` |
-| Montaje en el juego | `client/presentation/plane_model.gd`, `toy_model.gd`, `vehicle_view.gd` |
+| Montaje en el juego | `client/presentation/plane_model.gd`, `aircraft_model.gd`, `toy_model.gd`, `vehicle_models.gd`, `vehicle_view.gd` |
 | Vitrina con soporte | `client/presentation/vehicle_showcase.tscn` y `.gd` |
 
 ```powershell
@@ -46,8 +47,8 @@ Se modela en unidades del juego, con **Unit Scale** 1, y no se escala en Godot, 
 | Cuerda del ala, raíz y punta | 20 y 15 mm | 0,80 y 0,60 |
 
 - Comparada con una avioneta real de 10 m de envergadura, es una miniatura cercana a 1:88. El fuselaje es más ancho y el ala más corta y gruesa que a escala.
-- **Pivote:** en el centro de gravedad, bajo el ala, a cerca de la mitad de la cuerda. El avión cabecea y se inclina sobre ese punto. El choque sigue siendo la esfera de `air.tres`; las alas no chocan.
-- **Hélice:** objeto aparte, con el origen en su eje (`HUB`). Gira sobre Y en Blender y sobre Z en Godot.
+- **Pivote:** en el centro de gravedad, bajo el ala, a cerca de la mitad de la cuerda. El avión cabecea y se inclina sobre ese punto. El choque es la esfera de `air.tres` más un volumen a lo largo de las alas (RF-89).
+- **Hélice:** objeto aparte, con el origen en su eje (`hubs`, uno por motor). Gira sobre Y en Blender y sobre Z en Godot.
 
 ### Detalles exagerados
 
@@ -89,7 +90,7 @@ Vale la lista de [flujo-autos.md](flujo-autos.md), con estos cambios:
 
 - [ ] Objetos `Body`, `Propeller` y `Glass`, sin jerarquía: `vehicle_view.gd` monta la hélice en su eje.
 - [ ] Pivote de la carrocería en el centro de gravedad y de la hélice en su eje.
-- [ ] Encastre del soporte en la panza (`SOCKET` en `plane_model.gd`); si se mueve, cambiar los dos.
+- [ ] Encastre del soporte en la panza (`socket` en `plane_model.gd`); si se mueve, cambiar los dos.
 
 ---
 
@@ -109,3 +110,23 @@ Usa la escena del auto: AgX, `glow_intensity` 0,3, `Camera3D` con `fov` 24 y `Re
 Controles del auto, más `Tab` para cambiar entre auto y avión y `--category=air` para empezar con el avión. En pantalla táctil, un dedo gira y dos acercan.
 
 El pedido original proponía C#. Se escribió en GDScript porque el proyecto usa la versión estándar de Godot, sin .NET.
+
+---
+
+## 5. Los otros aviones
+
+Hechos con `plane_kit.py`. Cada uno parte de una clase de avión real y se aleja en estos rasgos:
+
+| Avión | Arquetipo | Base | Cómo se aleja |
+|---|---|---|---|
+| `fighter` | Ligero | Caza monomotor de hélice de los años cuarenta | Fuselaje de gota corto, ala trapezoidal con puntas en diagonal, cola en V, burbuja retrasada con dos arcos, tomas a los lados del morro, cono grande con cuatro palas y tres escapes gruesos por lado. Sin armas ni marcas militares |
+| `biplane` | Ágil | Biplano de escuela de los años treinta | Capó cerrado con anillo pulido y ranuras, un solo montante en I por lado, ala inferior al 70 % y atrasada, cabina única con parabrisas envolvente, deriva alta con timón partido y hélice de dos palas de madera |
+| `seaplane` | Pesado | Bimotor de casco de los años treinta | Casco ancho en V con redán, cabina alta bajo el ala en lugar de pilón, ojos de buey, góndolas gruesas integradas en el ala, flotadores cortos y gordos, doble deriva ovalada y proa roma con defensa de goma |
+
+| Medida | `fighter` | `biplane` | `seaplane` |
+|---|---:|---:|---:|
+| Envergadura | 4,52 | 4,48 (inferior 3,14) | 4,44 |
+| Largo | 3,49 | 3,38 | 3,52 |
+| Triángulos con hélices | 9.526 | 9.986 | 12.850 |
+
+**Envolvente común.** El ala principal debe medir de 4,3 a 4,6 y quedar entre 0,30 y 0,70 de altura, porque el volumen de choque de las alas es el mismo para los cuatro. Lo comprueba `client/tests/test_vehicle_models.gd`. En el biplano, las puntas del ala inferior quedan fuera de ese volumen: se ven, pero no chocan.

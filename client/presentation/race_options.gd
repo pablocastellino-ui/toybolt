@@ -5,9 +5,6 @@ const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 
-const ARCHETYPE_NAMES: Dictionary[String, String] = {
-	"balanced": "Equilibrado", "light": "Ligero", "agile": "Ágil", "heavy": "Pesado",
-}
 const COLOR_NAMES: Array[String] = [
 	"Rojo", "Azul", "Amarillo", "Verde", "Naranja", "Violeta", "Turquesa", "Blanco",
 ]
