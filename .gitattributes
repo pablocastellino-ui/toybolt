@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
+*.cmd text eol=crlf
+deploy/windows/*.txt text eol=crlf
 
 # Arte y audio en Git LFS
 *.blend filter=lfs diff=lfs merge=lfs -text
