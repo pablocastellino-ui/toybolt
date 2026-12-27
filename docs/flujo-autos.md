@@ -5,9 +5,10 @@ Cómo se hizo el auto "hatch" y cómo repetirlo con otro modelo. Los nombres de 
 | Pieza | Archivo |
 |---|---|
 | Malla, UV, texturas y exportación (`bpy`) | `art/vehicles/build_hatch.py` |
+| Funciones comunes de los vehículos (`bpy`) | `art/vehicles/toy_kit.py` |
 | Modelo y texturas | `client/assets/vehicles/hatch/` |
 | Pintura y cristal | `client/presentation/toy_vehicle.gdshader`, `toy_glass.gdshader` |
-| Montaje en el juego | `client/presentation/hatch_model.gd`, `vehicle_view.gd` |
+| Montaje en el juego | `client/presentation/hatch_model.gd`, `toy_model.gd`, `vehicle_view.gd` |
 | Vitrina con lente macro | `client/presentation/vehicle_showcase.tscn` y `.gd`, `studio_sky.gdshader` |
 
 ```powershell
@@ -64,7 +65,7 @@ Presupuesto: 13.762 triángulos con cuatro ruedas (máximo 15.000) y 2 materiale
 
 ### Pintura con `Principled BSDF`
 
-La función `principled()` del script arma estos nodos:
+La función `principled()` de `toy_kit.py` arma estos nodos:
 
 | Entrada | Valor | Motivo |
 |---|---|---|
@@ -98,7 +99,7 @@ El script ya hace estos pasos; la lista sirve para un modelo hecho a mano.
 - [ ] Frente hacia +Y en Blender: con **+Y Up** queda en -Z, el frente de Godot.
 - [ ] Objetos `Body`, `Wheel` y `Glass`; un solo mapa UV, sin superposiciones.
 - [ ] Pivotes: carrocería en el centro del vehículo y rueda en su eje, con la cara exterior hacia +X.
-- [ ] Materiales en **Placeholder**: los de Godot los asigna `hatch_model.gd`.
+- [ ] Materiales en **Placeholder**: los de Godot los asigna `toy_model.gd`.
 - [ ] Texturas: albedo en sRGB; ORM (oclusión, rugosidad, metálico), normales (OpenGL, +Y) y máscara en **Non-Color**.
 
 ---
@@ -131,8 +132,10 @@ Valores de la vitrina. **En carrera no hay desenfoque**, porque reduce la legibi
 |---|---|
 | Arrastrar con botón izquierdo | Órbita suave; inclinación de 4° a 75° |
 | Rueda | Acercamiento, de 5,5 a 16 unidades |
+| Un dedo / dos dedos | Órbita / acercamiento en pantalla táctil |
+| Tab | Cambia entre auto y avión ([flujo-aviones.md](flujo-aviones.md)) |
 | L | Cambia la luz: Mañana, Estudio, Velador |
 | Izquierda / Derecha | Cambia entre los 8 colores |
 | Escape | Sale |
 
-Tiene un balanceo leve y gira sola tras 3 segundos sin uso. Admite `--paint=N`, `--light=N`, `--yaw=GRADOS`, `--pitch=GRADOS`, `--distance=N` y `--shot=RUTA.png`, que guarda una captura y termina. Todavía no se abre desde los menús.
+Tiene un balanceo leve y gira sola tras 3 segundos sin uso. Admite `--category=ground|air`, `--paint=N`, `--light=N`, `--yaw=GRADOS`, `--pitch=GRADOS`, `--distance=N` y `--shot=RUTA.png`, que guarda una captura y termina. Todavía no se abre desde los menús.

@@ -1,8 +1,9 @@
 extends Node3D
-## Auto con acabado de juguete y avión con primitivas. El origen es el centro del vehículo; el frente es -Z.
+## Auto y avión de metal a escala. El origen es el centro del vehículo; el frente es -Z.
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const HatchModel: GDScript = preload("res://presentation/hatch_model.gd")
+const PlaneModel: GDScript = preload("res://presentation/plane_model.gd")
 
 var category: VehicleState.Category = VehicleState.Category.GROUND
 ## Color principal de la carrocería.
@@ -55,26 +56,13 @@ func _build_car() -> void:
 
 
 func _build_plane() -> void:
-	var body: StandardMaterial3D = ToyPalette.paint(paint)
-	var wings: StandardMaterial3D = ToyPalette.paint(ToyPalette.Paint.YELLOW)
-	_box(Vector3(0.7, 0.7, 2.4), Vector3(0, 0, 0), body)
-	_box(Vector3(0.55, 0.55, 0.35), Vector3(0, 0, -1.35),
-			ToyPalette.plastic(ToyPalette.GREY_PLASTIC))
-	_box(Vector3(0.5, 0.35, 0.7), Vector3(0, 0.5, -0.1),
-			ToyPalette.paint(ToyPalette.Paint.TURQUOISE))
-	_box(Vector3(3.8, 0.12, 0.8), Vector3(0, 0.0, -0.3), wings)
-	# Puntas de ala de distinto color para leer el alabeo.
-	_box(Vector3(0.45, 0.14, 0.82), Vector3(-1.95, 0.0, -0.3),
-			ToyPalette.paint(ToyPalette.Paint.RED))
-	_box(Vector3(0.45, 0.14, 0.82), Vector3(1.95, 0.0, -0.3),
-			ToyPalette.paint(ToyPalette.Paint.GREEN))
-	_box(Vector3(1.6, 0.1, 0.5), Vector3(0, 0.1, 1.15), wings)
-	_box(Vector3(0.1, 0.8, 0.5), Vector3(0, 0.55, 1.15), wings)
+	var model: PlaneModel = PlaneModel.new(paint)
+	add_child(model.body())
+	add_child(model.glass())
 	_propeller = Node3D.new()
-	_propeller.position = Vector3(0, 0, -1.6)
+	_propeller.position = PlaneModel.HUB
 	add_child(_propeller)
-	_box(Vector3(1.6, 0.14, 0.05), Vector3.ZERO,
-			ToyPalette.plastic(ToyPalette.INK)).reparent(_propeller, false)
+	_propeller.add_child(model.propeller())
 
 
 func _box(size: Vector3, offset: Vector3, material: StandardMaterial3D) -> MeshInstance3D:

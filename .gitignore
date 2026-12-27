@@ -10,7 +10,8 @@ obj/
 *.user
 .vs/
 
-# Blender
+# Blender y scripts de arte
+__pycache__/
 *.blend[0-9]*
 
 # Secretos y configuración local

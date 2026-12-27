@@ -1,10 +1,11 @@
 extends Node3D
-## Vitrina del auto como miniatura die-cast sobre una mesa, vista con lente macro.
-## Argumentos tras "--": --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
+## Vitrina del auto o del avión como miniatura de metal sobre una mesa, vista con lente macro.
+## Argumentos tras "--": --category=ground|air --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
 ## --shot=RUTA.png (sin interfaz ni movimiento; guarda la imagen y termina).
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
+const PlaneModel: GDScript = preload("res://presentation/plane_model.gd")
 const SKY_SHADER: Shader = preload("res://presentation/studio_sky.gdshader")
 const WOOD_ALBEDO: Texture2D = preload("res://assets/kitchen/textures/wood_albedo.png")
 const WOOD_NORMAL: Texture2D = preload("res://assets/kitchen/textures/wood_normal.png")
@@ -32,6 +33,7 @@ const DISTANCE_MIN: float = 5.5
 const DISTANCE_MAX: float = 16.0
 const ZOOM_STEP: float = 0.6
 const DRAG_DEGREES_PER_PIXEL: float = 0.3
+const PINCH_UNITS_PER_PIXEL: float = 0.015
 ## Rapidez del suavizado exponencial (1/s).
 const SMOOTHING: float = 9.0
 const IDLE_SECONDS: float = 3.0
@@ -39,8 +41,15 @@ const IDLE_SPIN_DEGREES: float = 6.0
 const SWAY_DEGREES: Vector2 = Vector2(0.7, 0.35)
 const SWAY_SPEED: Vector2 = Vector2(0.47, 0.31)
 
-## Medio ancho y medio largo del auto, para ubicar el plano de foco.
-const CAR_HALF_EXTENT: Vector2 = Vector2(0.85, 1.65)
+## Medio ancho y medio largo, para ubicar el plano de foco.
+const HALF_EXTENT: Dictionary[VehicleState.Category, Vector2] = {
+	VehicleState.Category.GROUND: Vector2(0.85, 1.65),
+	VehicleState.Category.AIR: Vector2(2.2, 1.7),
+}
+## El avión se exhibe en un soporte, con una leve inclinación de vuelo.
+const STAND_HEIGHT: float = 1.0
+const PLANE_TILT_DEGREES: Vector3 = Vector3(5.0, 0.0, 6.0)
+const PLANE_DISTANCE: float = 9.5
 const DOF_AMOUNT: float = 0.13
 const DOF_NEAR_TRANSITION: float = 2.0
 const DOF_FAR_TRANSITION: float = 3.0
@@ -98,6 +107,7 @@ const PRESETS: Array[Dictionary] = [
 	},
 ]
 
+var _category: VehicleState.Category = VehicleState.Category.GROUND
 var _paint: int = ToyPalette.Paint.RED
 var _light: int = 0
 var _yaw: float = 140.0
@@ -112,8 +122,12 @@ var _idle: float = 0.0
 var _time: float = 0.0
 var _frames: int = 0
 var _dragging: bool = false
+## Dedos apoyados en la pantalla: uno gira, dos acercan.
+var _touches: Dictionary[int, Vector2] = {}
 
-var _car: VehicleView
+var _vehicle: VehicleView
+var _stand: Node3D
+var _target: Vector3 = TARGET
 var _camera: Camera3D
 var _attributes: CameraAttributesPractical
 var _environment: Environment
@@ -139,7 +153,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_lights()
 	_build_camera()
-	_spawn_car()
+	_spawn_vehicle()
 	_apply_light(PRESETS[_light])
 	_smooth_yaw = _yaw
 	_smooth_pitch = _pitch
@@ -182,15 +196,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom(-ZOOM_STEP)
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom(ZOOM_STEP)
-	elif event is InputEventMouseMotion and _dragging:
+	elif event is InputEventMouseMotion and _dragging and _touches.size() < 2:
 		var motion: Vector2 = (event as InputEventMouseMotion).relative * DRAG_DEGREES_PER_PIXEL
 		_yaw -= motion.x
 		_pitch = clampf(_pitch + motion.y, PITCH_MIN, PITCH_MAX)
 		_idle = 0.0
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_touches[touch.index] = touch.position
+		else:
+			_touches.erase(touch.index)
+		_idle = 0.0
+	elif event is InputEventScreenDrag and _touches.size() == 2:
+		# Un dedo ya llega como arrastre del mouse; dos se usan para acercar.
+		var drag := event as InputEventScreenDrag
+		var before: float = _touch_gap()
+		_touches[drag.index] = drag.position
+		_zoom((before - _touch_gap()) * PINCH_UNITS_PER_PIXEL)
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		match (event as InputEventKey).keycode:
 			KEY_ESCAPE:
 				get_tree().quit()
+			KEY_TAB:
+				_toggle_category()
 			KEY_L:
 				_next_light()
 			KEY_LEFT:
@@ -199,10 +228,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				_change_paint(1)
 
 
+func _touch_gap() -> float:
+	var points: Array[Vector2] = _touches.values()
+	return points[0].distance_to(points[1])
+
+
 func _read_arguments() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		var value: String = argument.get_slice("=", 1)
-		if argument.begins_with("--paint="):
+		if argument.begins_with("--category="):
+			if value == "air":
+				_category = VehicleState.Category.AIR
+				_distance = PLANE_DISTANCE
+		elif argument.begins_with("--paint="):
 			_paint = clampi(value.to_int(), 0, ToyPalette.Paint.size() - 1)
 		elif argument.begins_with("--light="):
 			_light = clampi(value.to_int(), 0, PRESETS.size() - 1)
@@ -340,23 +378,70 @@ func _build_label() -> void:
 func _update_label() -> void:
 	if _label != null:
 		_label.text = ("Arrastrar: girar   Rueda: zoom   L: luz (%s)   "
+				+ "Tab: auto o avión   "
 				+ "Izquierda/Derecha: color   Esc: salir") % PRESETS[_light]["name"]
 
 
-func _spawn_car() -> void:
-	if _car != null:
-		_car.queue_free()
-	_car = VehicleView.new()
-	_car.category = VehicleState.Category.GROUND
-	_car.paint = _paint as ToyPalette.Paint
-	add_child(_car)
-	for mesh: Node in _car.find_children("*", "MeshInstance3D", true, false):
+func _spawn_vehicle() -> void:
+	if _vehicle != null:
+		_vehicle.queue_free()
+	if _stand != null:
+		_stand.queue_free()
+		_stand = null
+	_vehicle = VehicleView.new()
+	_vehicle.category = _category
+	_vehicle.paint = _paint as ToyPalette.Paint
+	add_child(_vehicle)
+	_target = TARGET
+	if _category == VehicleState.Category.AIR:
+		_vehicle.rotation_degrees = PLANE_TILT_DEGREES
+		# El encastre de la panza queda justo en la punta del soporte.
+		_vehicle.position = Vector3(0.0, TABLE_Y + STAND_HEIGHT, 0.0) \
+				- _vehicle.basis * PlaneModel.SOCKET
+		_target = Vector3(0.0, _vehicle.position.y - 0.3, 0.0)
+		_build_stand()
+	for mesh: Node in _vehicle.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).layers = CAR_LAYER
+
+
+## Base de metal pesado con aro pulido y varilla de acero.
+func _build_stand() -> void:
+	_stand = Node3D.new()
+	add_child(_stand)
+	var enamel: StandardMaterial3D = ToyPalette.plastic(ToyPalette.INK)
+	enamel.clearcoat_enabled = true
+	enamel.clearcoat = 1.0
+	_stand_piece(0.62, 0.66, 0.09, 0.0, enamel)
+	_stand_piece(0.585, 0.62, 0.025, 0.09, ToyPalette.chrome())
+	_stand_piece(0.07, 0.11, 0.07, 0.115, ToyPalette.chrome())
+	_stand_piece(0.03, 0.036, STAND_HEIGHT - 0.12, 0.15, ToyPalette.chrome())
+
+
+func _stand_piece(top: float, bottom: float, height: float, base: float,
+		material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 64
+	mesh.rings = 1
+	mesh.material = material
+	var piece := MeshInstance3D.new()
+	piece.mesh = mesh
+	piece.position.y = TABLE_Y + base + height * 0.5
+	piece.layers = CAR_LAYER
+	_stand.add_child(piece)
+
+
+func _toggle_category() -> void:
+	_category = VehicleState.Category.AIR if _category == VehicleState.Category.GROUND \
+			else VehicleState.Category.GROUND
+	_spawn_vehicle()
 
 
 func _change_paint(step: int) -> void:
 	_paint = wrapi(_paint + step, 0, ToyPalette.Paint.size())
-	_spawn_car()
+	_spawn_vehicle()
 
 
 func _zoom(step: float) -> void:
@@ -368,11 +453,11 @@ func _update_camera(sway: Vector2) -> void:
 	var yaw: float = deg_to_rad(_smooth_yaw + sway.x)
 	var pitch: float = deg_to_rad(clampf(_smooth_pitch + sway.y, PITCH_MIN, PITCH_MAX))
 	var direction := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	_camera.position = TARGET + direction * _smooth_distance
-	_camera.look_at(TARGET)
-	# Media profundidad del auto vista desde este ángulo.
-	var depth: float = (absf(sin(yaw)) * CAR_HALF_EXTENT.x
-			+ absf(cos(yaw)) * CAR_HALF_EXTENT.y) * cos(pitch)
+	_camera.position = _target + direction * _smooth_distance
+	_camera.look_at(_target)
+	# Media profundidad del vehículo visto desde este ángulo.
+	var depth: float = (absf(sin(yaw)) * HALF_EXTENT[_category].x
+			+ absf(cos(yaw)) * HALF_EXTENT[_category].y) * cos(pitch)
 	_attributes.dof_blur_near_distance = maxf(_smooth_distance - depth - 0.3, 0.5)
 	_attributes.dof_blur_far_distance = _smooth_distance + depth * 0.6
 

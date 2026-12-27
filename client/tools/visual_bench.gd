@@ -1,7 +1,7 @@
 extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
 ## Argumentos tras "--": --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
-## --quality=low|medium|high --no-hud
+## --quality=low|medium|high --category=ground|air --no-hud
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
@@ -40,6 +40,8 @@ func _ready() -> void:
 			_seconds = argument.trim_prefix("--seconds=").to_float()
 		elif argument.begins_with("--paint="):
 			options.paint = argument.trim_prefix("--paint=").to_int()
+		elif argument == "--category=air":
+			options.category = VehicleState.Category.AIR
 		elif argument.begins_with("--shots="):
 			for value: String in argument.trim_prefix("--shots=").split(","):
 				_shots.append(value.to_int())

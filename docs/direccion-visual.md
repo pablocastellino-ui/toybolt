@@ -39,7 +39,7 @@ Un objeto del escenario puede superar el 50 % si es pequeño y no está junto a 
 | Turquesa | `#30C0C7` | Plástico brillante |
 | Blanco | `#F5F3ED` | Metal pintado |
 
-Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El portón, el techo, el alerón y los paragolpes llevan el color de la carrocería, para reconocer al rival desde atrás. La franja doble del capó, el techo y el portón es crema, o tinta en los autos blanco y amarillo. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1`, plástico negro `#232427` y plástico gris `#6E747C`.
+Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El portón, el techo, el alerón y los paragolpes llevan el color de la carrocería, para reconocer al rival desde atrás. La franja doble del capó, el techo y el portón es crema, o tinta en los autos blanco y amarillo. En el avión llevan el color del participante el fuselaje, las alas y la cola; las puntas de ala son siempre roja a la izquierda y verde a la derecha, para leer el alabeo. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1`, plástico negro `#232427` y plástico gris `#6E747C`.
 
 ---
 
@@ -99,8 +99,8 @@ Valores iniciales de `StandardMaterial3D`.
 |---|---:|---:|---:|
 | Plástico brillante | 0 | 0,30 | 0,3 |
 | Metal pintado | 0 | 0,35 | 0,8 |
-| Metal pintado con escamas (autos) | 0,3 | 0,35 | 1,0 |
-| Esmalte liso (autos en colores de plástico) | 0 | 0,35 | 0,7 |
+| Metal pintado con escamas (autos y aviones) | 0,3 | 0,35 | 1,0 |
+| Esmalte liso (autos y aviones en colores de plástico) | 0 | 0,35 | 0,7 |
 | Cromo | 1 | 0,12 | 0 |
 | Goma | 0 | 0,85 | 0 |
 | Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
@@ -127,7 +127,7 @@ Sirven para comunicar una intención. No se copian modelos, marcas, logotipos ni
 
 | Referencia | Qué observar |
 |---|---|
-| Autos de metal a escala, fotografiados de cerca | Uniones, remaches, espesor de pintura y calcomanías imperfectas |
+| Autos y aviones de metal a escala, fotografiados de cerca | Uniones, remaches, espesor de pintura y calcomanías imperfectas |
 | Juguetes de hojalata y de plástico inyectado | Líneas de molde, puntos de inyección y brillo |
 | Fotografía de producto de juguetes | Luz principal amplia con reflejos suaves |
 | Cocina real a 5 cm de altura | Migas, juntas de azulejo, vetas y reflejos rasantes |
