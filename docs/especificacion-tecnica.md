@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.13 (borrador para revisión) |
+| Versión | 0.14 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -391,6 +391,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
 | Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Flujo completo en [flujo-autos.md](flujo-autos.md) y [flujo-aviones.md](flujo-aviones.md) |
 | Powerups y efectos | Cápsulas, misil, pegamento y pila en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
+| Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
 | Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |

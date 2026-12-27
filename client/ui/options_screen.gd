@@ -55,7 +55,7 @@ func _ready() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(hint)
 	_show_values()
-	_level.grab_focus.call_deferred()
+	UiStyle.focus_later(_level)
 
 
 func _unhandled_input(event: InputEvent) -> void:

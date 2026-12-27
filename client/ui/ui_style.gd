@@ -49,6 +49,13 @@ static func label(text: String, size: int, color: Color = CREAM) -> Label:
 	return result
 
 
+## Enfoca al terminar el fotograma. La pantalla puede haberse reemplazado antes.
+static func focus_later(control: Control) -> void:
+	(func() -> void:
+		if control.is_inside_tree():
+			control.grab_focus()).call_deferred()
+
+
 ## Botón de acción principal: amarillo con texto tinta.
 static func primary(button: Button) -> void:
 	button.add_theme_stylebox_override("normal", box(ACTION, INK, 3))

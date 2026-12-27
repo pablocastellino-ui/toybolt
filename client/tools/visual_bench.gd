@@ -49,7 +49,7 @@ func _ready() -> void:
 			_quality = argument.trim_prefix("--quality=")
 		elif argument == "--no-hud":
 			_hud = false
-		else:
+		elif argument != "--bench":
 			push_warning("Argumento desconocido: %s" % argument)
 	DirAccess.make_dir_recursive_absolute(_out)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

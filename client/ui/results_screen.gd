@@ -42,7 +42,7 @@ func _ready() -> void:
 	var repeat: Button = _button(buttons, repeat_text, repeat_requested)
 	UiStyle.primary(repeat)
 	_button(buttons, change_text, change_requested)
-	repeat.grab_focus.call_deferred()
+	UiStyle.focus_later(repeat)
 
 
 static func format_time(seconds: float) -> String:

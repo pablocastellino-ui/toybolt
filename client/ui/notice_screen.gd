@@ -24,7 +24,7 @@ func _ready() -> void:
 	UiStyle.primary(button)
 	button.pressed.connect(dismissed.emit)
 	content.add_child(button)
-	button.grab_focus.call_deferred()
+	UiStyle.focus_later(button)
 
 
 func _unhandled_input(event: InputEvent) -> void:

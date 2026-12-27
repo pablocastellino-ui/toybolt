@@ -1,0 +1,30 @@
+﻿TOYBOLT - versión de prueba para Windows de 64 bits
+
+JUGAR
+Extrae toda la carpeta y abre Toybolt.exe. No hace falta instalar nada.
+Windows puede avisar que el programa es de un editor desconocido, porque esta
+versión no está firmada. Ábrelo solo si recibiste el archivo de quien hace el
+juego: "Más información" y "Ejecutar de todas formas".
+
+Si va lento: Opciones, Calidad: Baja.
+
+CONTROLES                      Teclado                Mando (Xbox)
+Acelerar / frenar              W / S                  RT / LT
+Girar                          A / D                  Stick izquierdo
+Subir / bajar (avión)          Flecha arriba / abajo  Stick derecho
+Derrapar (auto)                Espacio                A
+Usar powerup                   E                      X
+Mirar atrás                    C                      RB
+Reaparecer (mantener)          R                      Y
+Pausa                          Escape                 Start
+
+EN LÍNEA
+Quien organiza la prueba te da la dirección y el puerto. En el menú: "En línea".
+La conexión no está cifrada: juega solo con gente y redes de confianza.
+
+MEDIR EL RENDIMIENTO
+Abre medir.cmd y espera cerca de un minuto sin usar el equipo. Crea medicion.txt
+junto al juego, con el modelo de la tarjeta de video y los tiempos por fotograma.
+No envía nada: el archivo queda en tu equipo.
+
+Las opciones y los registros se guardan en %APPDATA%\Godot\app_userdata\Toybolt.

@@ -55,7 +55,7 @@ func _ready() -> void:
 	buttons.add_child(leave)
 	_show_ready()
 	refresh()
-	_ready_button.grab_focus.call_deferred()
+	UiStyle.focus_later(_ready_button)
 
 
 func _unhandled_input(event: InputEvent) -> void:

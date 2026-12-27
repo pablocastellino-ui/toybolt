@@ -144,6 +144,22 @@ Un cliente sin pantalla, con predicción, que conduce solo (`--contact=1` se peg
 godot --headless --no-header --path client --script res://tools/net_bot_client.gd -- --port=24565
 ```
 
+## Versión de Windows para probar
+
+Requiere las plantillas de exportación de Godot 4.7.2.
+
+```powershell
+tools/build_windows.ps1
+```
+
+Exporta con el preset "Windows" y deja `builds/windows/Toybolt-windows.zip`, fuera de git: el juego, `LEEME.txt` con los controles, `LICENCIAS.txt` (Godot y sus componentes) y `medir.cmd`, que mide las tres calidades en el equipo de quien prueba y escribe `medicion.txt`. El ejecutable no está firmado, así que Windows muestra un aviso al abrirlo.
+
+El juego exportado admite los argumentos de la sección "Jugar" y no puede abrir otra escena; para medir se usa `--bench`, seguido de los argumentos de `visual_bench.gd`:
+
+```powershell
+builds/windows/Toybolt/Toybolt.exe -- --bench --quality=low --seconds=14
+```
+
 ## Servidor Linux en contenedor
 
 Requiere las plantillas de exportación de Godot 4.7.2 y Docker.

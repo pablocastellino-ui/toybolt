@@ -71,7 +71,7 @@ func _ready() -> void:
 			"Flechas o cruceta: elegir y cambiar.  Enter o A: confirmar.", 22, UiStyle.SECONDARY))
 	_show_stats()
 	_show_color()
-	(settings if focus_options else _race).grab_focus.call_deferred()
+	UiStyle.focus_later(settings if focus_options else _race)
 
 
 func _secondary(parent: Control, text: String, action: Callable) -> Button:

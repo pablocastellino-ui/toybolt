@@ -51,6 +51,12 @@ func play(sound: String, bus: StringName, volume_db: float = 0.0) -> void:
 	voice.play()
 
 
+func stop_all() -> void:
+	stop_race_sounds()
+	for voice: AudioStreamPlayer in _voices:
+		voice.stop()
+
+
 func start_engines(count: int, category: VehicleState.Category) -> void:
 	stop_race_sounds()
 	var stream: AudioStreamWAV = Synth.engine(category == VehicleState.Category.AIR)

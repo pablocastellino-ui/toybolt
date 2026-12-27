@@ -38,6 +38,11 @@ func is_adjusted() -> bool:
 			or scale_percent != GraphicsQuality.SCALE_PERCENT[level]
 
 
+## Lo que cambia los sombreadores que usa la carrera.
+func shader_key() -> Array:
+	return [level, screen_reflections, antialiasing, scale_percent]
+
+
 func reset() -> void:
 	set_level(GraphicsQuality.Level.HIGH)
 	flashes_percent = 100

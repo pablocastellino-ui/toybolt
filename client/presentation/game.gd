@@ -2,6 +2,7 @@ extends Node
 ## Flujo del juego: preparación, opciones, carrera y resultados.
 ## Argumentos tras "--": --autopilot --category=ground|air --track=ID --drive-test
 ## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
+## --bench (mide el dibujo; el resto de los argumentos son los de tools/visual_bench.gd)
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
@@ -12,12 +13,16 @@ const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd"
 const OnlineSession: GDScript = preload("res://presentation/online_session.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
 const OptionsScreen: GDScript = preload("res://ui/options_screen.gd")
+const LoadingScreen: GDScript = preload("res://ui/loading_screen.gd")
 const DRIVE_TEST: String = "res://presentation/main_drive_test.tscn"
+const BENCH: String = "res://tools/visual_bench.tscn"
 
 var _options: RaceOptions = RaceOptions.new()
 var _settings: GraphicsSettings = GraphicsSettings.new()
 var _audio: AudioDirector
 var _screen: Node
+## Ajustes con los que ya se compilaron los sombreadores.
+var _prepared: Array = []
 var _address: String = "127.0.0.1"
 var _port: int = NetProtocol.DEFAULT_PORT
 var _auto_connect: bool = false
@@ -28,6 +33,10 @@ func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.has("--drive-test"):
 		add_child((load(DRIVE_TEST) as PackedScene).instantiate())
+		return
+	# El juego exportado no puede abrir otra escena desde la línea de comandos.
+	if arguments.has("--bench"):
+		add_child((load(BENCH) as PackedScene).instantiate())
 		return
 	for argument: String in arguments:
 		if argument == "--autopilot":
@@ -72,6 +81,8 @@ func show_options() -> void:
 
 
 func start_race() -> void:
+	if _load_first(start_race):
+		return
 	_options.race_seed = int(Time.get_unix_time_from_system()) + Time.get_ticks_msec()
 	var race: RaceView = RaceView.new()
 	race.options = _options
@@ -84,6 +95,8 @@ func start_race() -> void:
 
 
 func start_online() -> void:
+	if _load_first(start_online):
+		return
 	var session: OnlineSession = OnlineSession.new()
 	session.options = _options
 	session.audio = _audio
@@ -95,6 +108,23 @@ func start_online() -> void:
 	_auto_connect = false
 	session.exit_requested.connect(show_setup)
 	_show(session)
+
+
+## Si hace falta, muestra la pantalla de carga y sigue con `next`. Cambiar la calidad obliga a
+## compilar otra vez.
+func _load_first(next: Callable) -> bool:
+	var needed: Array = _settings.shader_key()
+	if _prepared == needed:
+		return false
+	var screen: LoadingScreen = LoadingScreen.new()
+	screen.audio = _audio
+	screen.settings = _settings
+	screen.track_id = _options.track_id
+	screen.finished.connect(func() -> void:
+		_prepared = needed
+		next.call())
+	_show(screen)
+	return true
 
 
 func _parse_connect(value: String) -> void:

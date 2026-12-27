@@ -47,7 +47,7 @@ func _ready() -> void:
 	UiStyle.primary(connect_button)
 	_button(content, "Volver", back_requested.emit)
 	_show_color()
-	connect_button.grab_focus.call_deferred()
+	UiStyle.focus_later(connect_button)
 
 
 func _unhandled_input(event: InputEvent) -> void:
