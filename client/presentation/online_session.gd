@@ -16,6 +16,7 @@ const NetOverlay: GDScript = preload("res://ui/net_overlay.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
+const Account: GDScript = preload("res://platform/account.gd")
 
 ## Tiempo que se sigue viendo la carrera antes de los resultados.
 const RESULTS_DELAY: float = 1.5
@@ -23,6 +24,8 @@ const RESULTS_DELAY: float = 1.5
 var options: RaceOptions
 var audio: AudioDirector
 var settings: GraphicsSettings
+## Null sin tienda.
+var account: Account = null
 var host: String = "127.0.0.1"
 var port: int = NetProtocol.DEFAULT_PORT
 ## Entra sin pasar por la pantalla de conexión.
@@ -115,6 +118,9 @@ func _show_lobby() -> void:
 	var screen: LobbyScreen = LobbyScreen.new()
 	screen.audio = audio
 	screen.client = client
+	screen.account = account
+	screen.host = host
+	screen.port = port
 	screen.track_loaded = _track_id == client.track_id and _settling == 0
 	screen.ready_changed.connect(client.set_ready)
 	screen.leave_requested.connect(_leave)

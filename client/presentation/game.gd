@@ -3,6 +3,7 @@ extends Node
 ## Argumentos tras "--": --autopilot --category=ground|air --track=ID --drive-test
 ## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
 ## --bench (mide el dibujo; el resto de los argumentos son los de tools/visual_bench.gd)
+## --store=fake (tienda de prueba) --store-user=ana|beto|carla --store-url=URL --api-url=URL
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
@@ -14,6 +15,9 @@ const OnlineSession: GDScript = preload("res://presentation/online_session.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
 const OptionsScreen: GDScript = preload("res://ui/options_screen.gd")
 const LoadingScreen: GDScript = preload("res://ui/loading_screen.gd")
+const StoreScreen: GDScript = preload("res://ui/store_screen.gd")
+const Account: GDScript = preload("res://platform/account.gd")
+const STORE_ARGUMENTS: Array[String] = ["--store=", "--store-user=", "--store-url=", "--api-url="]
 const DRIVE_TEST: String = "res://presentation/main_drive_test.tscn"
 const BENCH: String = "res://tools/visual_bench.tscn"
 
@@ -27,6 +31,8 @@ var _address: String = "127.0.0.1"
 var _port: int = NetProtocol.DEFAULT_PORT
 var _auto_connect: bool = false
 var _auto_ready: bool = false
+## Null sin --store=fake.
+var _account: Account = null
 
 
 func _ready() -> void:
@@ -50,22 +56,35 @@ func _ready() -> void:
 			_auto_ready = true
 		elif argument.begins_with("--connect="):
 			_parse_connect(argument.trim_prefix("--connect="))
-		elif argument != "--category=ground":
+		elif argument != "--category=ground" and argument != "--store=fake" \
+				and not _is_store_value(argument):
 			push_warning("Argumento desconocido: %s" % argument)
 	_settings.load_saved()
 	_audio = AudioDirector.new()
 	add_child(_audio)
+	_account = Account.from_arguments(arguments)
+	if _account != null:
+		add_child(_account)
 	if _auto_connect:
 		start_online()
 	else:
 		show_setup()
 
 
-func show_setup(focus_options: bool = false) -> void:
+func _is_store_value(argument: String) -> bool:
+	return STORE_ARGUMENTS.any(func(prefix: String) -> bool:
+		return prefix != "--store=" and argument.begins_with(prefix))
+
+
+func show_setup(focus_options: bool = false, focus_store: bool = false) -> void:
 	var screen: SetupScreen = SetupScreen.new()
 	screen.options = _options
 	screen.audio = _audio
 	screen.focus_options = focus_options
+	screen.focus_store = focus_store
+	screen.account = _account
+	screen.store_requested.connect(show_store)
+	screen.invite_accepted.connect(join_invite)
 	screen.options_requested.connect(show_options)
 	screen.race_requested.connect(start_race)
 	screen.online_requested.connect(start_online)
@@ -78,6 +97,22 @@ func show_options() -> void:
 	screen.audio = _audio
 	screen.closed.connect(show_setup.bind(true))
 	_show(screen)
+
+
+func show_store() -> void:
+	var screen: StoreScreen = StoreScreen.new()
+	screen.account = _account
+	screen.audio = _audio
+	screen.closed.connect(show_setup.bind(false, true))
+	_show(screen)
+
+
+## El jugador aceptó una invitación: entra directo a ese servidor.
+func join_invite(host: String, port: int) -> void:
+	_address = host
+	_port = port
+	_auto_connect = true
+	start_online()
 
 
 func start_race() -> void:
@@ -101,6 +136,7 @@ func start_online() -> void:
 	session.options = _options
 	session.audio = _audio
 	session.settings = _settings
+	session.account = _account
 	session.host = _address
 	session.port = _port
 	session.auto_connect = _auto_connect

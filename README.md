@@ -32,6 +32,7 @@ En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7)
 | `--track=kitchen` o `test_track` | Pista (por defecto, `kitchen`) |
 | `--connect=host:puerto` | Entra directo a un servidor, sin pasar por los menús |
 | `--ready` | Con `--connect`, se marca listo solo (la primera vez) |
+| `--store=fake` | Activa la tienda de prueba (ver "Tienda de prueba"). Admite `--store-user=ana`, `beto` o `carla`, `--api-url` y `--store-url` |
 | `--drive-test` | Prueba de manejo: un vehículo en la pista de prueba, sin carrera. Admite `--category` y `--autopilot` |
 
 | Acción | Teclado | Mando (Xbox) |
@@ -55,6 +56,29 @@ tools/check.ps1 -Godot "ruta/al/ejecutable_console.exe"
 ```
 
 Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots) y corre una carrera corta en red. La ruta también puede definirse en la variable `GODOT`.
+
+## Tienda de prueba
+
+Cuentas, compras e invitaciones sin Steam ni Epic y sin cobrar dinero. Requiere .NET 11 y Docker. En una terminal, el backend (Ctrl+C lo detiene; los datos se descartan):
+
+```powershell
+tools/dev_backend.ps1
+```
+
+En otra, el juego:
+
+```powershell
+godot --path client -- --store=fake --store-user=ana
+```
+
+Con una segunda ventana y `--store-user=beto` se prueban las invitaciones, desde el botón "Invitar" de la sala en línea. La dirección que se envía es la que usó quien invita: `127.0.0.1` solo sirve en el mismo equipo.
+
+```powershell
+dotnet test backend/Toybolt.slnx
+tools/store_test.ps1
+```
+
+El primero prueba el backend; el segundo, el cliente contra el backend. El contrato HTTP está en `backend/README.md`.
 
 ## Regenerar el arte y la luz
 

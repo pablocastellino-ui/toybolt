@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Toybolt.Api/Toybolt.Api.csproj" />
+    <Project Path="src/Toybolt.Domain/Toybolt.Domain.csproj" />
+    <Project Path="src/Toybolt.FakeStore/Toybolt.FakeStore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Toybolt.Api.Tests/Toybolt.Api.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.20 (borrador para revisión) |
+| Versión | 0.21 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -103,7 +103,7 @@ Toybolt/
 │   ├── server/                 Escena de arranque headless
 │   └── tests/
 ├── backend/
-│   ├── src/Toybolt.Api/  Toybolt.Domain/  Toybolt.GameHost/
+│   ├── src/Toybolt.Api/  Toybolt.Domain/  Toybolt.FakeStore/  Toybolt.GameHost/
 │   └── tests/
 ├── deploy/                     Imagen del servidor de carrera
 ├── art/                        Archivos fuente de Blender y scripts
@@ -299,6 +299,7 @@ Una sola aplicación modular. No se justifican microservicios para el alcance de
 | Método y ruta | Uso |
 |---|---|
 | `POST /auth/steam`, `POST /auth/epic` | Iniciar sesión con la credencial de la tienda |
+| `POST /auth/fake` | Iniciar sesión con la tienda de prueba; solo si está activada, nunca en producción |
 | `POST /auth/refresh` | Renovar sesión |
 | `POST /account/links`, `POST /account/links/confirm` | Vincular identidades (RF-68 y RF-69) |
 | `POST /account/export`, `DELETE /account` | Derechos sobre los datos (RF-71) |
@@ -309,11 +310,14 @@ Una sola aplicación modular. No se justifican microservicios para el alcance de
 | `POST /matches/{id}/ticket` | Pase de conexión o reconexión |
 | `GET /season`, `POST /season/rewards/{id}/claim` | Pase y recompensas |
 | `GET /store`, `POST /store/orders`, `GET /store/orders` | Catálogo, compra e historial |
+| `POST /store/orders/{id}/confirm`, `POST /store/orders/{id}/acknowledge` | Comprobar el pago con la tienda y marcar visto un reembolso |
 | `POST /reports`, `PUT /blocks/{playerId}` | Moderación |
 | `GET /leaderboards/{trackId}`, `POST /timetrials` | Contrarreloj |
 | `POST /internal/matches/{id}/result` | Resultado, solo para GameHost |
 
 Las operaciones que otorgan o cobran algo exigen una clave de idempotencia. El WebSocket transporta presencia, estado del grupo, chat, invitaciones y avance de la búsqueda.
+
+**Implementado (etapa 5):** inicio de sesión con la tienda de prueba, renovación, perfil, inventario, catálogo y órdenes. El contrato exacto está en [`backend/README.md`](../backend/README.md).
 
 ### 7.3 Grupos
 
@@ -321,7 +325,7 @@ Las operaciones que otorgan o cobran algo exigen una clave de idempotencia. El W
 - El código tiene 6 caracteres sin símbolos ambiguos (excluye 0, O, 1 e I), generados con un generador criptográfico, y un límite de 10 intentos por minuto y jugador.
 - Cada cambio incrementa un número de revisión; el cliente descarta actualizaciones viejas.
 
-**Invitaciones.** Dentro de una misma tienda se usa su sistema de amigos, con el código del grupo como dato de conexión. El cliente lo procesa al iniciar, lo que cubre el juego cerrado (RF-42). Entre tiendas se usa la lista de amigos propia o el código.
+**Invitaciones.** Dentro de una misma tienda se usa su sistema de amigos, con el código del grupo como dato de conexión. El cliente lo procesa al iniciar, lo que cubre el juego cerrado (RF-42). Entre tiendas se usa la lista de amigos propia o el código. Hasta que existan los grupos (etapa 6), la invitación lleva la dirección del servidor de carrera (`race:host:puerto`); el cliente la valida y nunca entra sin que el jugador acepte.
 
 ### 7.4 Emparejamiento
 
@@ -337,6 +341,7 @@ Las operaciones que otorgan o cobran algo exigen una clave de idempotencia. El W
 |---|---|---|
 | `players` | id, nombre, nivel, xp, tornillos | |
 | `identities` | jugador, proveedor, id externo | Único: proveedor + id externo |
+| `refresh_tokens` | hash, familia, jugador, vencimiento, uso, revocación | Reusar una revoca su familia |
 | `friendships`, `blocks` | jugador, otro jugador, estado | Único por par |
 | `groups`, `group_members` | código, líder, privacidad, revisión | Un grupo activo por jugador |
 | `matches`, `match_players` | región, pista, posición, tiempo, abandono | Único: carrera + jugador |
@@ -346,7 +351,7 @@ Las operaciones que otorgan o cobran algo exigen una clave de idempotencia. El W
 | `seasons`, `season_progress` | jugador, temporada, xp, premium, activo | Único: jugador + temporada; un solo pase activo por jugador |
 | `challenge_progress` | jugador, desafío, avance | Único: jugador + desafío |
 | `currency_ledger` | jugador, variación, motivo, referencia | Único: motivo + referencia + jugador |
-| `orders` | tienda, id externo, artículo, importe, moneda, estado | Único: tienda + id externo |
+| `orders` | jugador, tienda, clave de idempotencia, transacción de la tienda, artículo, importe, moneda, estado | Único: jugador + clave; una sola orden abierta por jugador y artículo. El id de la orden es el que recibe la tienda |
 | `reports`, `audit_log` | autor, objeto, motivo, fecha | |
 
 El saldo de Tornillos se modifica en la misma transacción que su movimiento. Las claves únicas impiden entregas duplicadas.
@@ -361,7 +366,7 @@ El saldo de Tornillos se modifica en la misma transacción que su movimiento. La
 2. El backend la valida con Steam o Epic.
 3. Busca o crea la cuenta y devuelve un acceso de 15 minutos y una renovación rotativa de 30 días.
 
-Para vincular cuentas, el jugador genera un código temporal en una versión y lo confirma en la otra. El código es de un solo uso y vence a los 10 minutos.
+Para vincular cuentas, el jugador genera un código temporal en una versión y lo confirma en la otra. El código es de un solo uso y vence a los 10 minutos. La vinculación (RF-68 y RF-69) no está implementada: necesita las dos tiendas y progreso que conservar.
 
 ### 8.2 Compras
 
@@ -375,7 +380,7 @@ Para vincular cuentas, el jugador genera un código temporal en una versión y l
 
 Steam [recomienda consultar `GetReport` al menos una vez al día](https://partner.steamgames.com/doc/features/microtransactions/implementation). Epic documenta la [verificación de titularidad mediante token](https://dev.epicgames.com/documentation/unreal-engine/commerce-interface-in-unreal-engine) para Unreal; debe confirmarse el equivalente en su API web.
 
-**Estados de una orden:** creada → autorizada → pagada → entregada → reembolsada. También puede terminar como cancelada o fallida. Solo el backend cambia el estado.
+**Estados de una orden:** creada → autorizada → pagada → entregada → reembolsada. También puede terminar como cancelada o fallida. Solo el backend cambia el estado. Las órdenes abiertas y los reembolsos se revisan al iniciar sesión y cada minuto.
 
 **Conflicto detectado con RF-59.** Un paquete que descuenta artículos ya adquiridos necesita un precio distinto por jugador. En Steam el importe se define al crear la transacción. En Epic las ofertas suelen tener precio fijo configurado en el portal. Hasta confirmarlo, la solución compatible es no ofrecer un paquete a quien ya posee parte de su contenido.
 
@@ -411,7 +416,7 @@ El backend firma una copia del inventario y el cliente la verifica con una clave
 | Guardado | Archivo versionado con escritura temporal y reemplazo atómico |
 | Contrarreloj | El récord incluye las entradas grabadas; el servidor las vuelve a simular antes de publicarlo |
 
-La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, compras y superposición. Tiene tres implementaciones: Steam, Epic y una simulada para desarrollo y pruebas.
+La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, compras y superposición. Tendrá tres implementaciones: Steam, Epic y una simulada para desarrollo y pruebas. Hoy existe solo la simulada (`platform/fake/`), que se activa con `--store=fake` y no se incluye en las versiones exportadas. Los logros todavía no forman parte de la interfaz.
 
 ### Acabado visual (DT-08)
 
@@ -578,6 +583,7 @@ Cada cambio ejecuta formato, pruebas y exportación. Una versión etiquetada gen
 | Red | 120 ms y 2 % de pérdida simulados; reconexión a los 5, 30 y 59 segundos |
 | Integración | API con PostgreSQL real en contenedor y tiendas simuladas |
 | Compras | Interrupción en cada paso, repetición de avisos y reembolso |
+| Tienda de prueba | `tools/store_test.ps1`: el cliente contra el backend real, con inicio de sesión, invitación, compra, cancelación, compra interrumpida y reembolso |
 | Extremo a extremo | Un cliente de Steam y otro de Epic en el mismo grupo y carrera |
 | Rendimiento | Recorrido fijo por pista en equipo mínimo y recomendado |
 | Manual | Mando, accesibilidad, traducciones y sensación de manejo |
@@ -624,7 +630,7 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 |---|---|
 | P1 | Aprobada el 26/12/2026 por el responsable del proyecto, tras probar el juego. Falta repetirla con otros participantes antes del cierre del MVP |
 | P2 | Aprobada el 26/12/2026 por el responsable del proyecto: con 120 ms simulados, los choques se sienten bien. Falta repetirla con otros participantes, y en especial con aviones, antes del cierre del MVP. Mediciones: con 120 ms y 2 % de pérdida casi no hay saltos (0,02 por minuto y vehículo como máximo). En contacto continuo hay unas 2,5 correcciones visibles por segundo, de menos de 1 u. En carrera normal, los aviones tuvieron de 8 a 57 por minuto según la corrida, siempre con un rival a menos de 5 u; el objetivo era menos de 5 |
-| P3 | Pendiente |
+| P3 | Pendiente. El flujo completo (inicio de sesión, invitación y compra) funciona con la tienda de prueba desde el 27/12/2026, pero eso no valida la superposición real ni la compatibilidad de los SDK con Godot. Faltan las cuentas de desarrollador |
 | P4 | Aprobada el 26/12/2026 en un contenedor Linux local: 9 % de un núcleo y 49 MB con una carrera de 8 clientes; 13,5 % con cuatro carreras a la vez. Falta repetirla en el servidor contratado |
 | P5 | Aprobada el 27/12/2026 por el responsable del proyecto. Un auto (14.622 triángulos, 1 material) y la recta de salida de Cocina terminados; el resto de la pista usa los mismos materiales y luz horneada. En una vuelta completa a 1080p en calidad Alta, en el equipo recomendado: fotograma de 3,5 ms (p99 4,6 ms) frente al objetivo de 16,6 ms, y 1,2 GB de video frente a 3 GB. Cápsulas, powerups y efectos se terminaron después, el mismo día, sin cambiar el tiempo de fotograma (3,7 ms antes y después en la misma medición). Con los efectos realistas y el daño por etapas: 3,8 ms en carrera normal y 4,2 ms con los 8 vehículos muy dañados (p99 5,3 ms), con 1,2 GB de video. Falta medir en el equipo mínimo |
 
@@ -644,6 +650,8 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 | 7. Contenido | Categoría espacial, resto de vehículos, powerups y pistas | Validador y balance |
 | 8. Economía | Progresión, tienda y pase | Pruebas de compra |
 | 9. Beta | Carga, accesibilidad, traducciones y corrección | Criterios de aceptación funcionales |
+
+**Estado de la etapa 5 (27/12/2026):** backend de identidad, órdenes e inventario, y cliente, terminados con la tienda de prueba. Faltan los adaptadores de Steam y Epic, la vinculación de cuentas y P3.
 
 La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un fallo obligaría a revisar DT-01.
 

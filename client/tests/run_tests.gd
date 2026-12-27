@@ -26,7 +26,7 @@ func _initialize() -> void:
 	OS.add_logger(_errors)
 	for file: String in DirAccess.get_files_at(TESTS_DIR):
 		if file.begins_with("test_") and file.ends_with(".gd"):
-			_run_file(file)
+			await _run_file(file)
 	if _run_count == 0:
 		_fail("run_tests.gd", "no se encontraron pruebas")
 	print("Pruebas: %d, fallos: %d" % [_run_count, _failure_count])
@@ -47,7 +47,7 @@ func _run_file(file: String) -> void:
 	if methods.is_empty():
 		_fail(file, "no define métodos test_*")
 	for method: String in methods:
-		_run_method(script, file, method)
+		await _run_method(script, file, method)
 
 
 func _run_method(script: GDScript, file: String, method: String) -> void:
@@ -56,7 +56,8 @@ func _run_method(script: GDScript, file: String, method: String) -> void:
 	var test: RefCounted = script.new()
 	if test.has_method("before_each"):
 		test.call("before_each")
-	test.call(method)
+	# Las pruebas asíncronas se esperan; en las demás, await no hace nada.
+	await test.call(method)
 	if test.has_method("after_each"):
 		test.call("after_each")
 	var failures: PackedStringArray = test.get("failures")

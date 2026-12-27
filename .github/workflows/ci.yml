@@ -28,3 +28,22 @@ jobs:
       - name: Importar, probar y correr la carrera headless
         shell: pwsh
         run: ./tools/check.ps1
+
+  backend:
+    # Las pruebas levantan PostgreSQL con Docker, ya disponible en ubuntu-latest.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Compilar
+        run: dotnet build backend/Toybolt.slnx
+
+      - name: Probar
+        run: dotnet test backend/Toybolt.slnx --no-build
+
+      - name: Comprobar el formato
+        run: dotnet format backend/Toybolt.slnx --verify-no-changes --no-restore

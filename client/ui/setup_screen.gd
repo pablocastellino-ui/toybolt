@@ -4,12 +4,16 @@ extends Control
 signal race_requested
 signal online_requested
 signal options_requested
+signal store_requested
+signal invite_accepted(host: String, port: int)
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
+const Account: GDScript = preload("res://platform/account.gd")
+const AccountPanel: GDScript = preload("res://ui/account_panel.gd")
 
 const STAT_NAMES: Array[String] = ["Velocidad", "Aceleración", "Manejo", "Peso"]
 
@@ -17,6 +21,10 @@ var options: RaceOptions
 var audio: AudioDirector
 ## Al volver de las opciones, el foco queda en su botón.
 var focus_options: bool = false
+## Null sin tienda: la pantalla queda como siempre.
+var account: Account = null
+## Al volver de la tienda, el foco queda en su botón.
+var focus_store: bool = false
 
 var _bars: Array[ProgressBar] = []
 var _values: Array[Label] = []
@@ -65,13 +73,41 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	content.add_child(row)
-	_secondary(row, "En línea", online_requested.emit)
+	var online: Button = _secondary(row, "En línea", online_requested.emit)
+	var store: Button = null
+	if account != null:
+		store = _secondary(row, "Tienda", store_requested.emit)
 	var settings: Button = _secondary(row, "Opciones", options_requested.emit)
 	content.add_child(UiStyle.label(
 			"Flechas o cruceta: elegir y cambiar.  Enter o A: confirmar.", 22, UiStyle.SECONDARY))
 	_show_stats()
 	_show_color()
-	UiStyle.focus_later(settings if focus_options else _race)
+	if account != null:
+		_add_account([_race, online, store, settings], settings)
+	var first: Button = settings if focus_options else _race
+	UiStyle.focus_later(store if focus_store and store != null else first)
+
+
+# Panel a la derecha; se llega con "derecha" desde el botón principal y el último de la fila.
+func _add_account(buttons: Array, last: Button) -> void:
+	var panel: AccountPanel = AccountPanel.new()
+	panel.account = account
+	panel.audio = audio
+	panel.home = _race
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = -480.0
+	panel.offset_right = -40.0
+	panel.offset_top = 48.0
+	panel.invite_accepted.connect(invite_accepted.emit)
+	var link: Callable = func() -> void:
+		var target: Button = panel.first_button()
+		for button: Button in [buttons[0], last]:
+			button.focus_neighbor_right = NodePath() if target == null \
+					else button.get_path_to(target)
+	panel.focus_changed.connect(link)
+	add_child(panel)
+	link.call()
 
 
 func _secondary(parent: Control, text: String, action: Callable) -> Button:
