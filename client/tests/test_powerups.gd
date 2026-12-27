@@ -255,7 +255,7 @@ func test_burst_splits_between_the_two_nearest_planes() -> void:
 	Helper.place(simulation, 3, 150.0)
 	var events: Array[RaceEvent] = _use(simulation, 0, Helper.BURST)
 	var steepest: int = 0
-	for tick: int in 90:
+	for tick: int in 160:
 		events.append_array(Helper.run(simulation, 1))
 		steepest = maxi(steepest, absi(simulation.state.vehicles[1].stagger_percent)
 				if simulation.state.vehicles[1].stagger_ticks != 0 else 0)
@@ -269,11 +269,32 @@ func test_burst_splits_between_the_two_nearest_planes() -> void:
 	assert_true(simulation.state.missiles.is_empty(), "alcance corto")
 
 
+func test_burst_reaches_a_plane_flying_away_at_120() -> void:
+	for gap: float in [115.0, 125.0]:
+		var simulation: RaceSimulation = Helper.create(_fixture, 2, Helper.AIR)
+		var shooter: VehicleState = Helper.place(simulation, 0, 40.0)
+		var rival: VehicleState = Helper.place(simulation, 1, 40.0 + gap)
+		# A velocidad máxima: es cuando más lejos tiene que llegar el disparo.
+		for vehicle: VehicleState in [shooter, rival]:
+			vehicle.cruise_speed = 60.0
+			vehicle.linear_velocity = Vector3(0, 0, -60)
+		var input := VehicleInput.new()
+		input.throttle = 1.0
+		# Recién colocados suben un instante hasta su nivel.
+		Helper.run(simulation, 10, {0: input, 1: input})
+		shooter.burst_ticks = 5
+		var events: Array[RaceEvent] = Helper.run(simulation, 60, {0: input, 1: input})
+		assert_equal(Burst.targets_for(simulation.state, shooter, 120.0).size(),
+				1 if gap < 120.0 else 0, "objetivo a %.0f" % gap)
+		if gap < 120.0:
+			assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, "impacta a %.0f" % gap)
+
+
 func test_burst_reach_is_shorter_than_the_missile() -> void:
 	var config: RaceConfig = Helper.RaceSetup.create(1, Helper.AIR)
 	var missile: PowerupDef = config.powerups[Helper.MISSILE]
 	var burst: PowerupDef = config.powerups[Helper.BURST]
-	assert_true(burst.speed * burst.duration_ticks < missile.speed * missile.duration_ticks * 0.25,
+	assert_true(burst.speed * burst.duration_ticks < missile.speed * missile.duration_ticks * 0.3,
 			"alcance")
 
 

@@ -4,8 +4,8 @@ extends MultiMeshInstance3D
 
 const EffectMeshes: GDScript = preload("res://presentation/effect_meshes.gd")
 
-const PUFFS: int = 4
-const COLOR: Color = Color(0.4, 0.36, 0.46, 0.95)
+const PUFFS: int = 7
+const COLOR: Color = Color(0.025, 0.024, 0.026, 1.0)
 ## Parte de la vida en la que se desvanece.
 const FADE: float = 0.35
 const GROW_TICKS: float = 24.0

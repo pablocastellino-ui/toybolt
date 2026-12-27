@@ -180,7 +180,7 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 | Burbuja | Película de jabón con canto irisado y centro limpio, para ver el vehículo |
 | Burbuja rota | La película se rompe en retazos, gotitas y niebla breve |
 | Pegamento (autos) | Charco con borde claro; salpica gotas al pisarlo |
-| Estela de humo (aviones) | Fila de nubes gris violeta que se agrandan y se disipan |
+| Estela de humo (aviones) | Fila de nubes negras y densas que se agrandan y se disipan |
 | Ráfaga (aviones) | Bolitas amarillas brillantes, estiradas hacia atrás; chispas al impactar |
 | Camino de regreso | Cinta rosa con flechas que corren hacia la pista y columna rosa en el destino; nunca celeste, que es la guía |
 | Misil roto | Migas de corcho |

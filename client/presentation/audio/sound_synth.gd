@@ -19,7 +19,7 @@ static func create_all() -> Dictionary[String, AudioStreamWAV]:
 		"bubble": _sweep(500.0, 1100.0, 0.2, 0.0),
 		"glue": _sweep(260.0, 80.0, 0.3, 0.3),
 		"smoke": _sweep(120.0, 60.0, 0.7, 1.6),
-		"burst": _repeat(_sweep(700.0, 160.0, 0.07, 1.0), 10, 5.0 / 60.0),
+		"burst": _repeat(_sweep(700.0, 160.0, 0.07, 1.0), 20, 5.0 / 60.0),
 		"hit": _sweep(180.0, 50.0, 0.3, 0.8),
 		"bump": _sweep(130.0, 70.0, 0.1, 0.6),
 	}

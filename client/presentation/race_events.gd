@@ -83,7 +83,7 @@ func _handle(event: RaceEvent) -> void:
 			var glue: bool = event.value == 0
 			var struck: VehicleState = _source.state.vehicles[event.vehicle_id]
 			if event.powerup == &"smoke_trail":
-				_effects.smoke(event.position, Color(0.72, 0.68, 0.78, 0.6))
+				_effects.smoke(event.position, Color(0.04, 0.038, 0.04, 0.85))
 			elif glue:
 				_effects.glue(event.position, _floor_under(event))
 			elif event.powerup == &"burst" and struck.integrity > 0:

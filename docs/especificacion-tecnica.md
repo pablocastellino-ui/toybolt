@@ -218,7 +218,7 @@ El objetivo del misil se elige al dispararlo. El servidor simula todos los proye
 
 El impacto desestabiliza (`Stagger`, RF-92): `stagger_ticks` cuenta 42 pasos y su signo es el lado del golpe. El rumbo recibe un giro de suma nula, con un desvío máximo de 20° en autos y 14° en aviones, que además se ladean hasta unos 32°. Mientras dura, el volante rinde un 60 % y el agarre del auto baja de 9 a 2. Sin corregir, el vehículo se corre unas 4 u. El contador viaja en el bloque propio para que la predicción lo repita. `stagger_percent` gradúa la fuerza.
 
-`PowerupDef.categories` limita qué categoría recibe cada powerup. La estela (`SmokeTrail`, RF-93) suelta una nube cada 6 pasos durante 90; las nubes son `GluePatch` y comparten a quién afectaron. La ráfaga (`Burst`, RF-94) dispara cada 5 pasos durante 50, a 170 u/s y con 36 pasos de vida (unas 100 u); cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige. Ambas emisiones se cuentan en el estado del vehículo y el cliente las predice (protocolo 8).
+`PowerupDef.categories` limita qué categoría recibe cada powerup. La estela (`SmokeTrail`, RF-93) suelta una nube cada 6 pasos durante 90; las nubes son `GluePatch` y comparten a quién afectaron. La ráfaga (`Burst`, RF-94) dispara cada 5 pasos durante 100, a 220 u/s y con 46 pasos de vida (unas 170 u: llega a un avión que huye a 60 u/s desde 120 u); cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige. Ambas emisiones se cuentan en el estado del vehículo y el cliente las predice (protocolo 8).
 
 ### 5.6 Bots
 

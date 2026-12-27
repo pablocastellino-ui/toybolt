@@ -181,8 +181,8 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 |---|---|---|
 | RF-87 | Los choques entre vehículos causan daño según la velocidad del golpe y el peso de cada uno. Los roces no dañan y los golpes repetidos se acumulan. | MVP |
 | RF-92 | El impacto de un misil desestabiliza al vehículo de forma moderada durante 0,7 s: el auto pierde agarre y da un coletazo; el avión se ladea y se desvía. El piloto conserva parte del control y el rumbo se recupera solo. La burbuja lo evita. | MVP |
-| RF-93 | El avión que usa la estela de humo la suelta detrás durante 1,5 s. Cada avión que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
-| RF-94 | La ráfaga alcanza mucho menos que el misil, hace poco daño, no frena y desestabiliza un 35 % de lo que un misil. | MVP |
+| RF-93 | El avión que usa la estela de humo, densa y negra, la suelta detrás durante 1,5 s. Cada avión que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
+| RF-94 | La ráfaga alcanza 120 u, mucho menos que el misil, hace poco daño, no frena y desestabiliza un 35 % de lo que un misil. | MVP |
 
 ### 5.3 Catálogo de 1.0
 
@@ -190,7 +190,7 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 |---|---|---|:---:|
 | Misil de corcho | Ataque | Persigue al rival inmediato de adelante; 40 de daño, frena y desestabiliza (RF-92) | Sí |
 | Banda elástica | Ataque | Disparo recto que rebota hasta 3 veces; 30 de daño | No |
-| Ráfaga de bolitas | Ataque | Solo aviones. 10 disparos rectos repartidos entre los dos aviones más cercanos, a menos de 70 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
+| Ráfaga de bolitas | Ataque | Solo aviones. 20 disparos rectos en 1,7 s, repartidos entre los dos aviones más cercanos, a menos de 120 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
 | Burbuja de jabón | Defensa | Absorbe un impacto; dura 5 s | Sí |
 | Imán invertido | Defensa | Desvía proyectiles cercanos durante 3 s | No |
 | Pila turbo | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
