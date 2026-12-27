@@ -15,6 +15,8 @@ func _ready() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if disabled:
+		return
 	var step: int = 0
 	if event.is_action_pressed("ui_left", true):
 		step = -1

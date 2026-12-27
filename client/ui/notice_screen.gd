@@ -46,6 +46,8 @@ static func closed_message(reason: String) -> String:
 			return "Se venció tu lugar en la carrera: pasó demasiado tiempo sin conexión."
 		"kicked":
 			return "El servidor te expulsó por enviar datos no válidos."
+		"invalid_ticket":
+			return "El pase para la carrera venció o no es válido."
 		"server_closed":
 			return "El servidor se cerró."
 		"replaced":

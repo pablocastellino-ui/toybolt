@@ -21,14 +21,19 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func setup(http: HttpJson, url: String, user: String) -> void:
+## "fake" o "fake2": la segunda tienda de prueba.
+var _provider: String = "fake"
+
+
+func setup(http: HttpJson, url: String, user: String, provider: String = "fake") -> void:
+	_provider = provider
 	_http = http
 	_url = url.trim_suffix("/")
 	_user = user
 
 
 func provider_id() -> String:
-	return "fake"
+	return _provider
 
 
 func display_name() -> String:

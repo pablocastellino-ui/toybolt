@@ -3,6 +3,8 @@ extends Control
 
 signal repeat_requested
 signal change_requested
+## Elegido un jugador de la partida (rows con "player_id").
+signal player_selected(row: Dictionary)
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
@@ -10,7 +12,7 @@ const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
 ## Filas: position, paint, player, archetype, seconds (negativo si no llegó) y,
-## en línea, bot.
+## en línea, bot. En una partida del backend, además name y player_id (vacío en los bots).
 var rows: Array[Dictionary] = []
 var audio: AudioDirector
 var repeat_text: String = "Repetir"
@@ -18,14 +20,20 @@ var change_text: String = "Cambiar vehículo"
 
 
 func _ready() -> void:
-	var content: VBoxContainer = UiStyle.package_screen(self, 900.0)
+	var named: bool = not rows.is_empty() and rows[0].has("name")
+	var content: VBoxContainer = UiStyle.package_screen(self, 1640.0 if named else 900.0)
+	if named:
+		UiStyle.compact(theme)
 	content.add_child(UiStyle.label("Resultados", 56, UiStyle.ACTION))
 	var table := GridContainer.new()
-	table.columns = 4
-	table.add_theme_constant_override("h_separation", 60)
+	table.columns = 6 if named else 4
+	table.add_theme_constant_override("h_separation", 40 if named else 60)
 	table.add_theme_constant_override("v_separation", 8)
 	content.add_child(table)
-	for title: String in ["Puesto", "Número", "Vehículo", "Tiempo"]:
+	var titles: Array[String] = ["Puesto", "Número", "Vehículo", "Tiempo"]
+	if named:
+		titles = ["Puesto", "Número", "Jugador", "Vehículo", "Tiempo", ""]
+	for title: String in titles:
 		table.add_child(UiStyle.label(title, 24, UiStyle.SECONDARY))
 	for row: Dictionary in rows:
 		var color: Color = UiStyle.ACTION if row["player"] else UiStyle.CREAM
@@ -34,8 +42,16 @@ func _ready() -> void:
 		var you: String = "  (tú)" if row["player"] else ""
 		if row.get("bot", false):
 			you = "  (bot)"
+		if named:
+			var player: Label = UiStyle.label(row["name"] + you, 30, color)
+			player.custom_minimum_size.x = 660.0
+			player.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			table.add_child(player)
+			you = ""
 		table.add_child(UiStyle.label(row["archetype"] + you, 32, color))
 		table.add_child(UiStyle.label(format_time(row["seconds"]), 32, color))
+		if named:
+			table.add_child(_actions(row))
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 24)
 	content.add_child(buttons)
@@ -43,6 +59,19 @@ func _ready() -> void:
 	UiStyle.primary(repeat)
 	_button(buttons, change_text, change_requested)
 	UiStyle.focus_later(repeat)
+
+
+# Sobre los bots y sobre uno mismo no hay acciones.
+func _actions(row: Dictionary) -> Control:
+	if row["player"] or str(row.get("player_id", "")).is_empty():
+		return Control.new()
+	var button := Button.new()
+	button.text = "Opciones"
+	button.custom_minimum_size = Vector2(150, 44)
+	button.pressed.connect(func() -> void:
+		audio.play("click", AudioDirector.INTERFACE)
+		player_selected.emit(row))
+	return button
 
 
 static func format_time(seconds: float) -> String:

@@ -9,12 +9,13 @@ using Npgsql;
 using Toybolt.Api.Data;
 using Toybolt.Api.Http;
 using Toybolt.Api.Orders;
+using Toybolt.Api.Social;
 using Toybolt.Api.Store;
 using Toybolt.Domain;
 
 namespace Toybolt.Api.Auth;
 
-public sealed record ProfileDto(Guid PlayerId, string DisplayName, string Provider);
+public sealed record ProfileDto(Guid PlayerId, string DisplayName, string Provider, string FriendCode);
 
 public sealed record SessionDto(string AccessToken, int ExpiresInSeconds, string RefreshToken, ProfileDto Profile);
 
@@ -83,7 +84,8 @@ public sealed class AuthService(
         var player = new Player
         {
             Id = Guid.NewGuid(),
-            DisplayName = user.DisplayName,
+            DisplayName = Names.Visible(user.DisplayName),
+            FriendCode = Codes.New(8),
             CreatedAt = clock.GetUtcNow().UtcDateTime,
         };
         db.Players.Add(player);
@@ -145,7 +147,7 @@ public sealed class AuthService(
         });
 
         return new(accessToken, (int)AccessLifetime.TotalSeconds, refreshToken,
-            new(player.Id, player.DisplayName, provider));
+            new(player.Id, player.DisplayName, provider, player.FriendCode));
     }
 
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

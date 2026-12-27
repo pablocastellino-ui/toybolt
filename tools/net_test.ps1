@@ -1,11 +1,13 @@
 # Levanta un servidor de carrera, un intermediario UDP y N clientes sin pantalla, y resume.
 # Uso: tools/net_test.ps1 [-Clients 8] [-Participants 8] [-DelayMs 60] [-JitterMs 10] [-Loss 2]
 #      [-CutAt 20 -CutSeconds 10] [-Laps 1] [-Track kitchen] [-Category ground|air] [-Godot <ruta>]
-#      [-Contact] [-Image toybolt-server]
+#      [-Contact] [-Image toybolt-server] [-Match]
+# -Match: modo partida (backend/SOCIAL.md): DTLS, un asiento y un pase por cliente.
 # -Contact: los clientes conducen pegados para forzar choques.
 # -Image: el servidor corre en un contenedor de esa imagen (ver tools/build_server.ps1).
 # Retraso y variacion son por sentido; -CutAt cuenta desde el primer datagrama.
-# Codigo 1 si algun cliente no termina la carrera con su vehiculo o si falla un proceso.
+# Codigo 1 si algun cliente no termina la carrera con su vehiculo o si falla un proceso
+# (con -Match, tambien si falta el resultado para el GameHost).
 param(
     [ValidateRange(1, 8)][int]$Clients = 8,
     [ValidateRange(2, 8)][int]$Participants = 8,
@@ -19,7 +21,8 @@ param(
     [ValidateSet("ground", "air")][string]$Category = "ground",
     [string]$Godot = $env:GODOT,
     [switch]$Contact,
-    [string]$Image = ""
+    [string]$Image = "",
+    [switch]$Match
 )
 
 if (-not $Godot) {
@@ -85,6 +88,7 @@ function Get-ContainerCpu {
     return @(([double]($lines[0] -split " ")[1] / 1e6), [double]$lines[1])
 }
 
+$secretNames = "TOYBOLT_MATCH_ID", "TOYBOLT_TICKET_KEY", "TOYBOLT_TLS_KEY", "TOYBOLT_TLS_CERT"
 $container = ""
 $processes = @()
 $failures = @()
@@ -95,19 +99,36 @@ $nextSample = 0
 try {
     $serverPort = Get-FreePort
     $proxyPort = Get-FreePort
-    $serverArguments = "--once --track=$Track --category=$Category --participants=$Participants " +
-        "--laps=$Laps --min-players=$Clients"
+    $serverArguments = "--track=$Track --category=$Category --participants=$Participants --laps=$Laps"
+    $dockerOptions = ""
+    $tickets = @()
+    if ($Match) {
+        $setup = Start-Godot "setup" "--script res://tools/net_match_setup.gd -- `"--out=$work`" --players=$Clients"
+        if (-not $setup.WaitForExit(60000) -or $setup.ExitCode -ne 0) { throw "no se pudo preparar la partida" }
+        $data = Get-Content "$work/match.json" -Raw | ConvertFrom-Json
+        $tickets = @($data.tickets)
+        # El servidor hereda los secretos por el entorno, nunca por argumentos.
+        $env:TOYBOLT_MATCH_ID = $data.matchId
+        $env:TOYBOLT_TICKET_KEY = $data.ticketKey
+        $env:TOYBOLT_TLS_KEY = [IO.File]::ReadAllText("$work/key.pem")
+        $env:TOYBOLT_TLS_CERT = [IO.File]::ReadAllText("$work/cert.pem")
+        foreach ($name in $secretNames) { $dockerOptions += "-e $name " }
+        $serverArguments = "--match --players=$Clients " + $serverArguments
+    } else {
+        $serverArguments = "--once --min-players=$Clients " + $serverArguments
+    }
     if ($Image) {
         $container = "toybolt-test-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
         # Solo en esta maquina; el proceso "docker run" termina junto con el contenedor.
         $server = Start-Process -FilePath "docker" -PassThru -NoNewWindow `
-            -ArgumentList "run --rm --name $container -p 127.0.0.1:${serverPort}:24565/udp $Image --port=24565 --bind=* $serverArguments" `
+            -ArgumentList "run --rm --name $container $dockerOptions-p 127.0.0.1:${serverPort}:24565/udp $Image --port=24565 --bind=* $serverArguments" `
             -RedirectStandardOutput "$work/server.out" -RedirectStandardError "$work/server.err"
         $null = $server.Handle
         $processes += $server
     } else {
         $server = Start-Godot "server" ("res://server/net_server_main.tscn -- --port=$serverPort " + $serverArguments)
     }
+    foreach ($name in $secretNames) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
     if (-not (Wait-Line "server" "server_started" $server)) { throw "el servidor no arranco" }
     $proxyArguments = "--script res://tools/net_proxy.gd -- --listen=$proxyPort --target=127.0.0.1:$serverPort " +
         "--delay-ms=$($DelayMs.ToString($culture)) --jitter-ms=$($JitterMs.ToString($culture)) " +
@@ -120,8 +141,9 @@ try {
     $timeout = [int](90 + $Laps * 150 + $CutSeconds)
     $clientProcesses = @()
     for ($i = 0; $i -lt $Clients; $i++) {
+        $credential = if ($Match) { " `"--cert=$work/cert.pem`" --ticket=$($tickets[$i])" } else { "" }
         $clientProcesses += Start-Godot "client$i" ("--script res://tools/net_bot_client.gd -- " +
-            "--port=$proxyPort --archetype=$($i % 4) --color=$i --timeout=$timeout --contact=$([int][bool]$Contact)")
+            "--port=$proxyPort --archetype=$($i % 4) --color=$i --timeout=$timeout --contact=$([int][bool]$Contact)" + $credential)
     }
 
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -162,6 +184,9 @@ catch {
     $failures += "$_"
 }
 finally {
+    # Ni la clave privada ni la de los pases quedan en disco o en el entorno.
+    foreach ($name in $secretNames) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    Remove-Item "$work/key.pem", "$work/match.json" -Force -ErrorAction SilentlyContinue
     # Solo los procesos y el contenedor iniciados por este script.
     if ($container -and -not $server.HasExited) { $null = docker rm -f $container }
     foreach ($process in $processes) {
@@ -201,6 +226,28 @@ foreach ($row in $reports) {
     elseif ($row.own_bot -or $row.own_finish_tick -lt 0) { $failures += "cliente $($row.id) no llego con su vehiculo" }
 }
 if ($reports.Count -ne $Clients) { $failures += "faltan informes: $($reports.Count) de $Clients" }
+
+if ($Match) {
+    $results = @($log | Where-Object { $_.event -eq "match_result" })
+    if ($results.Count -ne 1) { $failures += "match_result emitido $($results.Count) veces" }
+    else {
+        $rows = @($results[0].players)
+        Write-Host "match_result: $($results[0].outcome), $(($rows | ForEach-Object { "asiento $($_.seat) puesto $($_.position) paso $($_.finish_tick) $($_.status)" }) -join '; ')"
+        if ($results[0].outcome -ne "finished" -or $rows.Count -ne $Clients -or
+            @($rows | Where-Object { $_.status -ne "finished" -or $_.finish_tick -lt 0 }).Count -gt 0) {
+            $failures += "match_result inesperado"
+        }
+    }
+    if (@($log | Where-Object { $_.event -eq "player_gone" }).Count -gt 0) { $failures += "player_gone inesperado" }
+}
+# Lo que viajo por UDP, medido en el intermediario; incluye el cifrado y 28 bytes por datagrama.
+$wire = @(Read-Events "proxy" | Where-Object { $_.event -eq "proxy_stats" }) | Select-Object -Last 1
+if ($wire -and $wire.seconds -gt 0) {
+    Write-Host ("UDP en el intermediario ({0:N1} s, {1} clientes): bajada {2:N1} kbit/s ({3} datagramas, {4} bytes), subida {5:N1} kbit/s ({6} datagramas, {7} bytes), por cliente" -f
+        $wire.seconds, $Clients,
+        (($wire.down_bytes + 28 * $wire.down_packets) * 8 / 1000 / $wire.seconds / $Clients), $wire.down_packets, $wire.down_bytes,
+        (($wire.up_bytes + 28 * $wire.up_packets) * 8 / 1000 / $wire.seconds / $Clients), $wire.up_packets, $wire.up_bytes)
+}
 
 $metrics = @($log | Where-Object { $_.event -eq "metrics" })
 if ($metrics.Count -gt 0) {

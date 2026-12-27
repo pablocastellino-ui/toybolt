@@ -1,13 +1,15 @@
 # Backend de Toybolt
 
-Identidad, compras e inventario (etapa 5), con una **tienda de prueba** en lugar de Steam y Epic.
+Identidad, compras e inventario (etapa 5), y grupos, amigos y emparejamiento (etapa 6), con dos **tiendas de prueba** en lugar de Steam y Epic. El contrato de la etapa 6 está en [`SOCIAL.md`](SOCIAL.md).
 
 | Proyecto | Función |
 |---|---|
 | `src/Toybolt.Domain` | Entidades y estados, sin dependencias |
 | `src/Toybolt.Api` | API HTTP y PostgreSQL. Única autoridad sobre cuentas, órdenes e inventario |
 | `src/Toybolt.FakeStore` | Tienda de prueba, en un proceso aparte. Guarda todo en memoria |
+| `src/Toybolt.GameHost` | Lanza un servidor de Godot por carrera e informa el resultado. Solo para la red interna |
 | `tests/Toybolt.Api.Tests` | Pruebas con PostgreSQL real en contenedor |
+| `tests/Toybolt.GameHost.Tests` | Pruebas del GameHost con un servidor simulado (`tests/Toybolt.FakeGameServer`) |
 
 La tienda de prueba imita las dos caras de una tienda: el SDK que usa el cliente (`/sdk`) y la API web que usa el backend (`/web`). No cobra ni pide contraseña, así que nunca debe quedar accesible fuera del equipo.
 
@@ -16,7 +18,7 @@ La tienda de prueba imita las dos caras de una tienda: el SDK que usa el cliente
 - JSON en camelCase. Identificadores UUID. Fechas UTC en ISO 8601. Importes en unidades mínimas (`199` = 1,99) con moneda ISO 4217.
 - Errores: código HTTP y `{"error":{"code":"...","message":"..."}}`. El cliente decide por `code`, nunca por el mensaje.
 - `Authorization: Bearer <accessToken>` en todo `/v1`, salvo `/v1/auth/*`.
-- Puertos locales, solo en `127.0.0.1`: API 5080, tienda de prueba 5081.
+- Puertos locales, solo en `127.0.0.1`: API 5080, tiendas de prueba 5081 y 5083, GameHost 5082. Las carreras usan UDP 7777 a 7792.
 
 ## API (`/v1`)
 

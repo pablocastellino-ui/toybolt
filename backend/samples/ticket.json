@@ -1,0 +1,16 @@
+{
+  "matchId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "ticketKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "tickets": [
+    {
+      "seat": 0,
+      "expires": 1800000000,
+      "ticket": "AADSSWtn98nPrMjDWu5N+odrS1YNcWY5a9RHTlNVgqgKrIXrYg=="
+    },
+    {
+      "seat": 7,
+      "expires": 4102444800,
+      "ticket": "BwBXhvT75bNwGk8bp8p5EaiYzTo57zZTOy9ekjzvj0Eg66TxzQ=="
+    }
+  ]
+}

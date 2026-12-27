@@ -67,6 +67,9 @@ func _close() -> void:
 
 
 func _refresh() -> void:
+	# Retirada, sigue suscrita hasta el final del fotograma.
+	if not is_inside_tree():
+		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	# Sin foco se conserva la anterior: puede haber varios cambios en el mismo fotograma.
 	if focused != null:

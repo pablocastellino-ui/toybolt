@@ -18,6 +18,8 @@ var driving: bool = false
 var confirmed: bool = false
 ## Falta entregarle el resultado de la última carrera.
 var pending_result: bool = false
+## Falso en un asiento de partida que todavía no ocupó nadie.
+var joined: bool = false
 var queue: NetInputQueue = NetInputQueue.new()
 ## Adelanto en pasos de su última entrada; -128 si no hay dato.
 var margin: int = -128

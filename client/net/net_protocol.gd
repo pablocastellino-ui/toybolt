@@ -2,9 +2,11 @@ class_name NetProtocol
 extends RefCounted
 ## Constantes del protocolo de carrera. Cambiar el formato de un mensaje exige subir VERSION.
 
-const VERSION: int = 9
+const VERSION: int = 10
 const MAGIC: int = 0x59424F54
 const SECRET_SIZE: int = 16
+## Campo fijo de HELLO; lo que no usa la credencial va en cero.
+const CREDENTIAL_SIZE: int = NetTicket.SIZE
 const COLOR_COUNT: int = 8
 const DEFAULT_PORT: int = 24565
 
@@ -42,6 +44,9 @@ enum Message {
 	GOODBYE = 24,
 }
 
+## Qué credencial lleva HELLO.
+enum Credential { NONE = 0, SECRET = 1, TICKET = 2 }
+
 ## Motivo de un rechazo o cierre.
 enum Reason {
 	VERSION_MISMATCH = 1,
@@ -51,6 +56,7 @@ enum Reason {
 	KICKED = 5,
 	SERVER_CLOSED = 6,
 	REPLACED = 7,
+	INVALID_TICKET = 8,
 }
 
 const REASON_NAMES: Dictionary[int, String] = {
@@ -61,4 +67,5 @@ const REASON_NAMES: Dictionary[int, String] = {
 	Reason.KICKED: "kicked",
 	Reason.SERVER_CLOSED: "server_closed",
 	Reason.REPLACED: "replaced",
+	Reason.INVALID_TICKET: "invalid_ticket",
 }

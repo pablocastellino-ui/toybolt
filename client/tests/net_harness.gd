@@ -117,6 +117,17 @@ class Player:
 	var shown: Array[RaceEvent] = []
 
 
+## Partida de prueba: los datos del backend.
+const MATCH_UUID: String = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+## El mismo certificado para todas las pruebas: generar la clave tarda.
+static var _certificate: String = ""
+
+var ticket_key: PackedByteArray = PackedByteArray()
+## Hora que ve el servidor para vencer los pases.
+var unix_now: int = 1800000000
+## Cada registro del servidor con sus datos, en orden.
+var entries: Array[Dictionary] = []
 var fixture: Fixture
 var hub: Hub = Hub.new()
 var server: NetServer
@@ -133,7 +144,11 @@ func _init(participants: int = 4) -> void:
 	server.participants = participants
 	server.countdown_ticks = 30
 	server.race_seed = 11
-	server.logged.connect(func(event: String, _data: Dictionary) -> void: log.append(event))
+	server.logged.connect(func(event: String, data: Dictionary) -> void:
+		log.append(event)
+		var entry: Dictionary = {"event": event}
+		entry.merge(data)
+		entries.append(entry))
 
 
 func dispose() -> void:
@@ -153,6 +168,56 @@ func dispose() -> void:
 
 
 func join(archetype: int = 0, color: int = 0) -> Player:
+	var player: Player = _new_player()
+	player.client.connect_to("", 0, VehicleState.Category.GROUND, archetype, color)
+	return player
+
+
+## Pone el servidor en modo partida.
+func open_match(human_seats: int) -> void:
+	ticket_key = Crypto.new().generate_random_bytes(NetTicket.KEY_SIZE)
+	server.unix_time = func() -> int: return unix_now
+	server.open_match(NetTicket.uuid_bytes(MATCH_UUID), ticket_key, human_seats)
+
+
+func ticket(seat: int) -> PackedByteArray:
+	return NetTicket.create(ticket_key, NetTicket.uuid_bytes(MATCH_UUID), seat,
+			unix_now + NetTicket.LIFETIME_SECONDS)
+
+
+static func certificate() -> String:
+	if _certificate.is_empty():
+		_certificate = identity()[0]
+	return _certificate
+
+
+## Certificado y clave nuevos en PEM, como los genera el GameHost.
+static func identity() -> Array[String]:
+	var crypto := Crypto.new()
+	var key: CryptoKey = crypto.generate_rsa(2048)
+	var certificate: X509Certificate = crypto.generate_self_signed_certificate(key,
+			"CN=" + NetEnetTransport.TLS_NAME, "20200101000000", "20490101000000")
+	# Godot incluye el NUL final al convertir el PEM a texto y lo informa.
+	var printing: bool = Engine.print_error_messages
+	Engine.print_error_messages = false
+	var pem: Array[String] = [certificate.save_to_string(), key.save_to_string()]
+	Engine.print_error_messages = printing
+	return pem
+
+
+## Cliente real que entra a la partida con el pase de ese asiento.
+func enter(seat: int, archetype: int = 0, color: int = 0) -> Player:
+	var player: Player = _new_player()
+	player.client.connect_to_match("", 0, certificate(), ticket(seat), archetype, color)
+	return player
+
+
+## Eventos del servidor de un tipo, con sus datos.
+func logged(event: String) -> Array[Dictionary]:
+	return entries.filter(func(entry: Dictionary) -> bool: return entry["event"] == event)
+
+
+func _new_player() -> Player:
 	var player := Player.new()
 	player.client.transport_factory = func() -> NetTransport:
 		var endpoint: Endpoint = Endpoint.new()
@@ -182,7 +247,6 @@ func join(archetype: int = 0, color: int = 0) -> Player:
 	player.client.result_received.connect(func(rows: Array[Dictionary]) -> void:
 		player.rows = rows)
 	player.client.closed.connect(func(reason: String) -> void: player.reason = reason)
-	player.client.connect_to("", 0, VehicleState.Category.GROUND, archetype, color)
 	players.append(player)
 	return player
 

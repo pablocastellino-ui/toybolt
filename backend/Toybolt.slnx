@@ -3,8 +3,11 @@
     <Project Path="src/Toybolt.Api/Toybolt.Api.csproj" />
     <Project Path="src/Toybolt.Domain/Toybolt.Domain.csproj" />
     <Project Path="src/Toybolt.FakeStore/Toybolt.FakeStore.csproj" />
+    <Project Path="src/Toybolt.GameHost/Toybolt.GameHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Toybolt.Api.Tests/Toybolt.Api.Tests.csproj" />
+    <Project Path="tests/Toybolt.FakeGameServer/Toybolt.FakeGameServer.csproj" />
+    <Project Path="tests/Toybolt.GameHost.Tests/Toybolt.GameHost.Tests.csproj" />
   </Folder>
 </Solution>

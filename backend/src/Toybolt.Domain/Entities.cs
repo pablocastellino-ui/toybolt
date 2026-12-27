@@ -4,6 +4,7 @@ public sealed class Player
 {
     public Guid Id { get; set; }
     public required string DisplayName { get; set; }
+    public required string FriendCode { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

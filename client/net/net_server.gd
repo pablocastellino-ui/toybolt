@@ -2,6 +2,10 @@ class_name NetServer
 extends RefCounted
 ## Sala y carrera autoritativas. poll() atiende la red y tick() avanza un paso
 ## (60 por segundo). Los plazos se cuentan en pasos propios, no con los de ENet.
+##
+## Modo partida (open_match): los asientos de los jugadores existen desde el arranque,
+## se entra con pase firmado o secreto y corre una sola carrera. Los hechos que lee
+## el GameHost salen por logged: player_gone y match_result.
 
 ## Registro sin datos personales ni secretos.
 signal logged(event: String, data: Dictionary)
@@ -42,6 +46,12 @@ var track_id: String = ""
 var once: bool = false
 ## 0 usa una semilla aleatoria.
 var race_seed: int = 0
+## Pasos para empezar una partida sin que estén todos (30 s).
+var start_wait_ticks: int = 1800
+## Pasos para darla por abandonada si no hay nadie (60 s).
+var empty_wait_ticks: int = 3600
+## Hora en segundos Unix, para el vencimiento de los pases; las pruebas la reemplazan.
+var unix_time: Callable = func() -> int: return int(Time.get_unix_time_from_system())
 
 var phase: Phase = Phase.LOBBY
 var simulation: RaceSimulation = null
@@ -64,12 +74,36 @@ var _report: RaceReport
 var _result: PackedByteArray = PackedByteArray()
 var _glue_signature: Array = []
 var _close_deadline: int = 0
+var _match_id: PackedByteArray = PackedByteArray()
+var _ticket_key: PackedByteArray = PackedByteArray()
+## Asientos de jugador de la partida; 0 fuera del modo partida.
+var _match_players: int = 0
+## Asientos que ya no pueden volver: {status, finish_tick}.
+var _gone: Dictionary[int, Dictionary] = {}
+## Vacío mientras la partida no tiene resultado.
+var _outcome: String = ""
 
 
 func _init(transport: NetTransport, world: SimWorld, track: TrackDefinition) -> void:
 	_transport = transport
 	_world = world
 	_track = track
+
+
+## Pasa al modo partida. Llamar antes del primer paso, con participants ya asignado.
+func open_match(match_id: PackedByteArray, ticket_key: PackedByteArray, players: int) -> void:
+	assert(match_id.size() == NetTicket.MATCH_ID_SIZE and ticket_key.size() == NetTicket.KEY_SIZE
+			and players >= 1 and players <= participants)
+	_match_id = match_id
+	_ticket_key = ticket_key
+	_match_players = players
+	once = true
+	for id: int in players:
+		var seat := NetSeat.new()
+		seat.id = id
+		seat.archetype = id % RaceSetup.ARCHETYPES.size()
+		seat.color = id % NetProtocol.COLOR_COUNT
+		seats[id] = seat
 
 
 func peer_count() -> int:
@@ -105,10 +139,14 @@ func tick() -> void:
 	now += 1
 	_check_links()
 	_check_seats()
+	if _match_players > 0 and _outcome.is_empty() and _gone.size() == _match_players:
+		_abandon()
 	match phase:
 		Phase.LOBBY:
 			if _can_start():
 				_start_race()
+			elif _match_players > 0 and now >= empty_wait_ticks and _connected_count() == 0:
+				_abandon()
 			elif now % 30 == 0:
 				_send_lobby()
 		Phase.RACE:
@@ -184,7 +222,7 @@ func _dispatch(peer: int, link: Link, channel: int, data: PackedByteArray) -> bo
 			if not control or not NetMessages.is_simple(data, NetProtocol.Message.LEAVE):
 				return false
 			_log("left", {"id": seat.id})
-			_release(seat)
+			_release(seat, "left")
 			_drop(peer, link)
 		_:
 			return false
@@ -207,9 +245,16 @@ func _hello(peer: int, link: Link, data: PackedByteArray) -> bool:
 	if not secret.is_empty():
 		for seat: NetSeat in seats.values():
 			if _crypto.constant_time_compare(seat.secret, secret):
-				_resume(peer, link, seat)
+				_resume(peer, link, seat, true)
 				return true
 		_reject(peer, link, NetProtocol.Reason.SESSION_EXPIRED)
+		return true
+	var ticket: PackedByteArray = hello["ticket"]
+	if _match_players > 0:
+		_hello_ticket(peer, link, hello)
+		return true
+	if not ticket.is_empty():
+		_reject(peer, link, NetProtocol.Reason.INVALID_TICKET)
 		return true
 	if phase != Phase.LOBBY:
 		_reject(peer, link, NetProtocol.Reason.RACE_IN_PROGRESS)
@@ -225,6 +270,7 @@ func _hello(peer: int, link: Link, data: PackedByteArray) -> bool:
 	seat.color = _free_color(hello["color"], _used_colors())
 	seat.peer = peer
 	seat.last_packet = now
+	seat.joined = true
 	seats[seat.id] = seat
 	link.seat = seat
 	_log("player_joined", {"id": seat.id})
@@ -233,7 +279,34 @@ func _hello(peer: int, link: Link, data: PackedByteArray) -> bool:
 	return true
 
 
-func _resume(peer: int, link: Link, seat: NetSeat) -> void:
+# El pase manda sobre el asiento: quien entra último lo toma, con un secreto nuevo.
+func _hello_ticket(peer: int, link: Link, hello: Dictionary) -> void:
+	var id: int = NetTicket.verify(hello["ticket"], _ticket_key, _match_id, _match_players,
+			unix_time.call() as int)
+	if id < 0:
+		_reject(peer, link, NetProtocol.Reason.INVALID_TICKET)
+		return
+	var seat: NetSeat = seats.get(id)
+	if seat == null or _outcome == "abandoned":
+		_reject(peer, link, NetProtocol.Reason.SESSION_EXPIRED)
+		return
+	var returning: bool = seat.joined
+	seat.joined = true
+	seat.confirmed = false
+	seat.ready = false
+	seat.secret = _crypto.generate_random_bytes(NetProtocol.SECRET_SIZE)
+	if phase == Phase.LOBBY:
+		seat.archetype = hello["archetype"]
+		seat.color = _free_color(hello["color"], _used_colors(id))
+	else:
+		# Entra tarde: conserva lo que ya se anunció y le falta el resultado.
+		seat.pending_result = true
+	if not returning:
+		_log("player_joined", {"id": id})
+	_resume(peer, link, seat, returning)
+
+
+func _resume(peer: int, link: Link, seat: NetSeat, returning: bool) -> void:
 	if seat.peer != 0 and seat.peer != peer:
 		var old: Link = _links.get(seat.peer)
 		if old != null:
@@ -244,8 +317,9 @@ func _resume(peer: int, link: Link, seat: NetSeat) -> void:
 	seat.last_packet = now
 	seat.margin = -128
 	link.seat = seat
-	_log("reconnected", {"id": seat.id})
-	_send_welcome(seat, true)
+	if returning:
+		_log("reconnected", {"id": seat.id})
+	_send_welcome(seat, returning)
 	if phase == Phase.RACE:
 		# El bot sigue al volante hasta que lleguen entradas a tiempo.
 		_hand_to_bot(seat)
@@ -302,24 +376,34 @@ func _check_links() -> void:
 
 func _check_seats() -> void:
 	for seat: NetSeat in seats.values():
+		# En la sala de una partida los asientos no vencen: se cuentan desde el inicio.
 		var silence: int = now - seat.last_packet
 		if silence < NetProtocol.SILENCE_TICKS:
 			continue
 		_hand_to_bot(seat)
 		seat.ready = false
-		# Un intento de entrada abandonado no ocupa el lugar un minuto.
-		if not seat.confirmed or silence >= NetProtocol.SILENCE_TICKS + NetProtocol.RESERVE_TICKS:
+		if _match_players > 0 and phase == Phase.LOBBY:
+			continue
+		# Un intento de entrada abandonado no ocupa el lugar un minuto. En una partida
+		# el asiento es del jugador: siempre se le reserva el plazo completo.
+		var abandoned: bool = _match_players == 0 and not seat.confirmed
+		if abandoned or silence >= NetProtocol.SILENCE_TICKS + NetProtocol.RESERVE_TICKS:
 			_log("reservation_expired", {"id": seat.id})
 			var link: Link = _links.get(seat.peer)
 			if link != null:
 				link.seat = null
 				_drop(seat.peer, link)
-			_release(seat)
+			_release(seat, "disconnected")
 
 
-# Libera el lugar; en carrera, el vehículo queda para un bot.
-func _release(seat: NetSeat) -> void:
+# Libera el lugar; en carrera, el vehículo queda para un bot. En una partida sin
+# terminar, el jugador no vuelve y se avisa una sola vez: el asiento deja de existir.
+func _release(seat: NetSeat, status: String) -> void:
 	_hand_to_bot(seat)
+	if _match_players > 0 and _outcome.is_empty():
+		_gone[seat.id] = {"status": status, "finish_tick": -1 if simulation == null
+				else simulation.state.vehicles[seat.id].finish_tick}
+		_log("player_gone", {"seat": seat.id, "status": status})
 	seats.erase(seat.id)
 	if phase == Phase.LOBBY:
 		_send_lobby()
@@ -336,7 +420,7 @@ func _kick(peer: int, link: Link) -> void:
 			"invalid": link.invalid, "excess": link.excess})
 	_send(peer, NetMessages.goodbye(NetProtocol.Reason.KICKED))
 	if link.seat != null:
-		_release(link.seat)
+		_release(link.seat, "left")
 	_drop(peer, link)
 
 
@@ -369,10 +453,12 @@ func _send_lobby() -> void:
 	_broadcast(NetMessages.lobby(entries))
 
 
-func _used_colors() -> Array[int]:
+# Colores de quienes ya entraron, sin contar el asiento indicado.
+func _used_colors(except: int = -1) -> Array[int]:
 	var used: Array[int] = []
 	for seat: NetSeat in seats.values():
-		used.append(seat.color)
+		if seat.joined and seat.id != except:
+			used.append(seat.color)
 	return used
 
 
@@ -385,7 +471,21 @@ static func _free_color(wanted: int, used: Array[int]) -> int:
 	return wanted
 
 
+func _connected_count() -> int:
+	var count: int = 0
+	for seat: NetSeat in seats.values():
+		count += int(seat.is_connected_at(now))
+	return count
+
+
 func _can_start() -> bool:
+	if _match_players > 0:
+		var ready_count: int = 0
+		for seat: NetSeat in seats.values():
+			ready_count += int(seat.is_connected_at(now) and seat.ready)
+		# Quien ya se fue no cuenta: su asiento dejó de existir.
+		return (ready_count > 0 and ready_count == seats.size()) \
+				or (now >= start_wait_ticks and _connected_count() > 0)
 	var connected: int = 0
 	for seat: NetSeat in seats.values():
 		if not seat.is_connected_at(now):
@@ -412,6 +512,11 @@ func _start_race() -> void:
 		var archetype: int = id % RaceSetup.ARCHETYPES.size()
 		var color: int = 0
 		if seat != null:
+			if not seat.joined:
+				# No llegó: arquetipo del bot de ese lugar y un color libre.
+				seat.archetype = archetype
+				seat.color = _free_color(id % NetProtocol.COLOR_COUNT, colors)
+				colors.append(seat.color)
 			archetype = seat.archetype
 			color = seat.color
 			config.participants[id].is_bot = false
@@ -432,8 +537,11 @@ func _start_race() -> void:
 		seat.ready = false
 		seat.queue.clear()
 		seat.margin = -128
-		seat.pending_result = true
+		seat.pending_result = seat.joined
 		seat.driving = true
+		if not seat.joined:
+			# Su plazo de reserva cuenta desde aquí.
+			seat.last_packet = now
 		if not seat.is_connected_at(now):
 			_hand_to_bot(seat)
 	_log("race_started", {"race": _race, "players": seats.size(),
@@ -493,6 +601,8 @@ func _finish_race() -> void:
 	_result = NetMessages.result(_race, rows)
 	_log("race_finished", {"race": _race, "tick": simulation.state.tick,
 			"classification": _report.classification(simulation)})
+	if _match_players > 0:
+		_report_match("finished")
 	phase = Phase.CLOSING if once else Phase.LOBBY
 	_close_deadline = now + FLUSH_TICKS
 	for seat: NetSeat in seats.values():
@@ -502,6 +612,39 @@ func _finish_race() -> void:
 	simulation = null
 	if phase == Phase.LOBBY:
 		_send_lobby()
+
+
+# Nadie llegó o se fueron todos: no hay clasificación que entregar.
+func _abandon() -> void:
+	_report_match("abandoned")
+	for seat: NetSeat in seats.values():
+		seat.driving = false
+		seat.pending_result = false
+	simulation = null
+	phase = Phase.CLOSING
+	_close_deadline = now + FLUSH_TICKS
+
+
+# Un renglón por asiento de jugador, también los que ya no están.
+func _report_match(outcome: String) -> void:
+	_outcome = outcome
+	var finished: bool = outcome == "finished"
+	var rows: Array = []
+	for id: int in _match_players:
+		var vehicle: VehicleState = null if simulation == null else simulation.state.vehicles[id]
+		var status: String = "disconnected"
+		var finish_tick: int = -1 if vehicle == null else vehicle.finish_tick
+		if _gone.has(id):
+			status = _gone[id]["status"]
+			# Lo que hizo después el bot no es del jugador.
+			finish_tick = _gone[id]["finish_tick"]
+		elif finished and seats[id].joined:
+			status = "finished"
+		else:
+			finish_tick = -1
+		rows.append({"seat": id, "position": vehicle.race_position if finished else 0,
+				"finish_tick": finish_tick, "status": status})
+	_log("match_result", {"outcome": outcome, "players": rows})
 
 
 func _deliver_result(seat: NetSeat) -> void:

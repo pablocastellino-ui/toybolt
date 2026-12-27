@@ -10,7 +10,7 @@ const ExternalText: GDScript = preload("res://platform/external_text.gd")
 const StoreScreen: GDScript = preload("res://ui/store_screen.gd")
 const FriendsScreen: GDScript = preload("res://ui/friends_screen.gd")
 const SetupScreen: GDScript = preload("res://ui/setup_screen.gd")
-const LobbyScreen: GDScript = preload("res://ui/lobby_screen.gd")
+const GroupScreen: GDScript = preload("res://ui/group_screen.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
@@ -36,6 +36,7 @@ func _add(node: Node) -> Node:
 func _account(platform: Stubs.Platform, http: Stubs.Http) -> Account:
 	var account: Account = Account.new()
 	account.setup(platform, http, "http://127.0.0.1:5080")
+	account.social.settings_path = "user://test_social.json"
 	_add(account)
 	return account
 
@@ -56,18 +57,10 @@ func test_only_https_or_local_http() -> void:
 
 
 func test_invite_connect_data() -> void:
-	assert_equal(InviteLink.parse("race:127.0.0.1:7777"), {"host": "127.0.0.1", "port": 7777})
-	assert_equal(InviteLink.parse("race:juego.example.com:65535"),
-			{"host": "juego.example.com", "port": 65535})
-	assert_equal(InviteLink.parse("race:::1:7777"), {"host": "::1", "port": 7777})
-	assert_equal(InviteLink.parse(InviteLink.build("localhost", 1)),
-			{"host": "localhost", "port": 1})
-	for text: String in ["", "race:", "race:host", "race::7777", "race:host:0",
-			"race:host:65536", "race:host:-1", "race:host:+1", "race:host:1e3",
-			"race:host:123456", "race:host:7777\n", "race:host\n:7777", "race:a b:7777",
-			"race:999.999:7777", "race:-x:7777", "race:http://x:7777", "race:a/b:7777",
-			"RACE:host:7777", "join:host:7777", "race:[::1]:7777", "race:x;rm:7777",
-			"race:%s:7777" % "a".repeat(300)]:
+	assert_equal(InviteLink.parse("group:abc-DEF_123"), "abc-DEF_123")
+	assert_equal(InviteLink.parse(InviteLink.build("a.b~c+/=")), "a.b~c+/=")
+	for text: String in ["", "group:", "race:127.0.0.1:7777", "GROUP:abc", "group:a b",
+			"group:abc\n", "group:a;rm", "group:http://x", "group:%s" % "a".repeat(300)]:
 		assert_true(InviteLink.parse(text).is_empty(), "se aceptó " + text.c_escape())
 
 
@@ -202,21 +195,21 @@ func test_invite_polls_do_not_overlap() -> void:
 
 func test_invalid_invites_are_dismissed() -> void:
 	var platform := Stubs.Platform.new()
-	platform.add_invite("bad", "race:x:0")
-	platform.add_invite("good", "race:127.0.0.1:7777")
+	platform.add_invite("bad", "race:127.0.0.1:7777")
+	platform.add_invite("good", "group:t1")
 	var account: Account = _account(platform, Stubs.Http.new())
 	await account.connect_account()
 	await _frames(3)
 	assert_equal(account.invites.size(), 1, "solo la válida")
 	assert_true(platform.dismissed.has("bad"), "la inválida se descarta")
-	assert_equal(account.accept_invite("good"), {"host": "127.0.0.1", "port": 7777})
+	assert_equal(account.accept_invite("good"), "t1")
 	await account.poll_invites()
 	assert_true(account.invites.is_empty(), "no revive")
 
 
 func test_screens_survive_requests_in_flight() -> void:
 	var platform := Stubs.Platform.new()
-	platform.add_invite("i1", "race:127.0.0.1:7777")
+	platform.add_invite("i1", "group:t1")
 	var account: Account = _account(platform, Stubs.Http.new())
 	var audio: AudioDirector = _add(AudioDirector.new()) as AudioDirector
 	var setup: SetupScreen = SetupScreen.new()
@@ -232,21 +225,21 @@ func test_screens_survive_requests_in_flight() -> void:
 	_add(store)
 	var friends: FriendsScreen = FriendsScreen.new()
 	friends.account = account
+	friends.social = account.social
 	friends.audio = audio
 	_add(friends)
 	await _frames(5)
 	assert_equal(account.friends.size(), 1, "amigos")
-	var lobby: LobbyScreen = LobbyScreen.new()
-	lobby.audio = audio
-	lobby.client = NetClient.new()
-	lobby.account = account
-	_add(lobby)
-	lobby.call("_open_friends")
+	var group: GroupScreen = GroupScreen.new()
+	group.social = account.social
+	group.options = RaceOptions.new()
+	group.audio = audio
+	_add(group)
 	await _frames(3)
 	platform.hold = true
 	account.load_friends()
 	account.buy("p1")
-	for screen: Node in [store, friends]:
+	for screen: Node in [store, friends, group]:
 		_nodes.erase(screen)
 		screen.queue_free()
 	platform.hold = false

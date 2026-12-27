@@ -32,7 +32,7 @@ En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7)
 | `--track=kitchen` o `test_track` | Pista (por defecto, `kitchen`) |
 | `--connect=host:puerto` | Entra directo a un servidor, sin pasar por los menús |
 | `--ready` | Con `--connect`, se marca listo solo (la primera vez) |
-| `--store=fake` | Activa la tienda de prueba (ver "Tienda de prueba"). Admite `--store-user=ana`, `beto` o `carla`, `--api-url` y `--store-url` |
+| `--store=fake` o `fake2` | Activa una de las dos tiendas de prueba (ver "Tiendas de prueba"). Admite `--store-user=ana`, `beto` o `carla`, `--api-url` y `--store-url` |
 | `--drive-test` | Prueba de manejo: un vehículo en la pista de prueba, sin carrera. Admite `--category` y `--autopilot` |
 
 | Acción | Teclado | Mando (Xbox) |
@@ -55,11 +55,11 @@ Los valores de manejo están en `client/content/vehicles/tuning/`; las pistas, e
 tools/check.ps1 -Godot "ruta/al/ejecutable_console.exe"
 ```
 
-Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots) y corre una carrera corta en red. La ruta también puede definirse en la variable `GODOT`.
+Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots) y corre dos carreras cortas en red: una directa y otra con pases y DTLS. La ruta también puede definirse en la variable `GODOT`.
 
-## Tienda de prueba
+## Tiendas de prueba y grupos
 
-Cuentas, compras e invitaciones sin Steam ni Epic y sin cobrar dinero. Requiere .NET 11 y Docker. En una terminal, el backend (Ctrl+C lo detiene; los datos se descartan):
+Cuentas, compras, amigos, grupos y emparejamiento sin Steam ni Epic y sin cobrar dinero. Requiere .NET 11, Docker y el proyecto importado. En una terminal, el backend (Ctrl+C lo detiene; los datos se descartan):
 
 ```powershell
 tools/dev_backend.ps1
@@ -71,14 +71,21 @@ En otra, el juego:
 godot --path client -- --store=fake --store-user=ana
 ```
 
-Con una segunda ventana y `--store-user=beto` se prueban las invitaciones, desde el botón "Invitar" de la sala en línea. La dirección que se envía es la que usó quien invita: `127.0.0.1` solo sirve en el mismo equipo.
+Y en una tercera, un jugador de la otra tienda:
+
+```powershell
+godot --path client -- --store=fake2 --store-user=beto
+```
+
+Con "Grupo", ana crea uno y beto entra con el código de 6 caracteres. Cuando ambos están listos, el líder empieza una privada o busca una pública; a los 45 segundos los lugares libres se completan con bots (`-BotFillSeconds` lo cambia). El backend abre un servidor por carrera, y al terminar el grupo sigue unido. Desde "Amigos e invitar" se agregan amigos del juego con su código y se invita también a los de la misma tienda.
 
 ```powershell
 dotnet test backend/Toybolt.slnx
 tools/store_test.ps1
+tools/social_test.ps1
 ```
 
-El primero prueba el backend; el segundo, el cliente contra el backend. El contrato HTTP está en `backend/README.md`.
+El primero prueba el backend; el segundo, las compras del cliente contra el backend; el tercero, dos tiendas en el mismo grupo y carrera, con reconexión, búsqueda pública y amigos. Los contratos están en `backend/README.md` y `backend/SOCIAL.md`.
 
 ## Regenerar el arte y la luz
 
@@ -143,7 +150,7 @@ godot --path client -- --connect=127.0.0.1:24565 --ready --autopilot
 
 ## Servidor de carrera en red
 
-Carrera en línea básica por dirección y puerto, sin cuentas ni cifrado: usar solo en una red de confianza. El servidor decide todo; los clientes solo envían entradas. Requiere el proyecto importado.
+Carrera en línea por dirección y puerto, sin cuentas ni cifrado: usar solo en una red de confianza. Las carreras de los grupos las abre el GameHost, con cifrado y un pase por jugador (`--match`). El servidor decide todo; los clientes solo envían entradas. Requiere el proyecto importado.
 
 ```powershell
 godot --headless --no-header --path client res://server/net_server_main.tscn -- --port=24565 --participants=8 --laps=3
@@ -199,7 +206,7 @@ El script exporta con el preset "Linux Server" (`client/export_presets.cfg`) a `
 docker run --rm -p 127.0.0.1:24565:24565/udp toybolt-server --bind=* --category=air --laps=1
 ```
 
-El ejemplo publica el puerto solo en este equipo. Quitar `127.0.0.1:` lo abre a la red: el protocolo todavía no tiene cuentas ni cifrado.
+El ejemplo publica el puerto solo en este equipo. Quitar `127.0.0.1:` lo abre a la red: este modo no tiene cuentas ni cifrado.
 
 ## Probar la red
 
@@ -207,4 +214,4 @@ El ejemplo publica el puerto solo en este equipo. Quitar `127.0.0.1:` lo abre a 
 tools/net_test.ps1 -Clients 8 -DelayMs 60 -JitterMs 10 -Loss 2 -CutAt 30 -CutSeconds 10
 ```
 
-Levanta un servidor, un intermediario UDP (`client/tools/net_proxy.gd`) que retrasa y pierde datagramas, y los clientes. Resume llegada, latencia, margen de las entradas, ancho de banda, duración del paso, memoria y CPU del servidor. Retraso y variación son por sentido; el corte es total. Admite además `-Participants`, `-Laps`, `-Track`, `-Category`, `-Godot`, `-Contact` (clientes pegados, para forzar choques) e `-Image toybolt-server` (servidor en contenedor; CPU y memoria se miden en su cgroup). También resume la predicción: error del vehículo propio y de los rivales, correcciones y saltos por minuto, y coste por fotograma. El código de salida es 1 si algún cliente no llega con su vehículo o si falla un proceso. Usa puertos libres y cierra solo los procesos que inicia.
+Levanta un servidor, un intermediario UDP (`client/tools/net_proxy.gd`) que retrasa y pierde datagramas, y los clientes. Resume llegada, latencia, margen de las entradas, ancho de banda, duración del paso, memoria y CPU del servidor. Retraso y variación son por sentido; el corte es total. Admite además `-Participants`, `-Laps`, `-Track`, `-Category`, `-Godot`, `-Match` (partida con pases y DTLS), `-Contact` (clientes pegados, para forzar choques) e `-Image toybolt-server` (servidor en contenedor; CPU y memoria se miden en su cgroup). También resume la predicción: error del vehículo propio y de los rivales, correcciones y saltos por minuto, y coste por fotograma. El código de salida es 1 si algún cliente no llega con su vehículo o si falla un proceso. Usa puertos libres y cierra solo los procesos que inicia.

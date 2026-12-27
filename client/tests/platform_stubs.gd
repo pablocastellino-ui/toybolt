@@ -12,6 +12,7 @@ class Platform:
 	var invite_queries: int = 0
 	var dismissed: Array[String] = []
 	var _invites: Array[Invite] = []
+	signal sent_invite(connect_data: String)
 
 	func provider_id() -> String:
 		return "fake"
@@ -35,6 +36,10 @@ class Platform:
 		friend.display_name = "Beto"
 		var list: Array[Friend] = [friend]
 		return await _wait(list)
+
+	func send_invite(_friend_id: String, connect_data: String) -> Result:
+		sent_invite.emit(connect_data)
+		return await _wait(null)
 
 	func get_invites() -> Result:
 		invite_queries += 1

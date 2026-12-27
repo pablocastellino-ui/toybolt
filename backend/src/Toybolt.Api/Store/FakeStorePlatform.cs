@@ -4,10 +4,12 @@ using System.Text.Json.Serialization;
 
 namespace Toybolt.Api.Store;
 
-/// <summary>Adaptador de la tienda de prueba (proceso Toybolt.FakeStore).</summary>
-public sealed class FakeStorePlatform(HttpClient http) : IStorePlatform
+/// <summary>Adaptador de una tienda de prueba (proceso Toybolt.FakeStore).</summary>
+public sealed class FakeStorePlatform(string provider, HttpClient http) : IStorePlatform
 {
-    public const string ProviderName = "fake";
+    /// <summary>Las dos tiendas de prueba: sirven para jugar entre tiendas.</summary>
+    public static IReadOnlyList<(string Provider, string Section)> All { get; } =
+        [("fake", "Stores:Fake"), ("fake2", "Stores:Fake2")];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -19,7 +21,7 @@ public sealed class FakeStorePlatform(HttpClient http) : IStorePlatform
     private sealed record ErrorDetail(string? Code);
     private sealed record Refunds(IReadOnlyList<Guid> OrderIds);
 
-    public string Provider => ProviderName;
+    public string Provider => provider;
 
     public Task<StoreUser?> VerifyTicketAsync(string ticket, CancellationToken ct) =>
         SendAsync<StoreUser>(HttpMethod.Post, "web/tickets/verify", new { ticket }, "invalid_ticket", ct);

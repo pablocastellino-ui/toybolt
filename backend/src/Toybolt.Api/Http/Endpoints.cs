@@ -17,7 +17,7 @@ public static class Endpoints
 {
     public const string AuthRateLimit = "auth";
 
-    public static void MapToyboltEndpoints(this WebApplication app, bool fakeStoreEnabled)
+    public static void MapToyboltEndpoints(this WebApplication app, IReadOnlySet<string> fakeStores)
     {
         app.MapGet("/health", async (ToyboltDbContext db, CancellationToken ct) =>
             await db.Database.CanConnectAsync(ct)
@@ -25,14 +25,19 @@ public static class Endpoints
                 : Results.Json(new { status = "degraded" }, statusCode: 503));
 
         var auth = app.MapGroup("/v1/auth").RequireRateLimiting(AuthRateLimit);
-        auth.MapPost("/fake", async (
-            LoginRequest request, AuthService sessions, IEnumerable<IStorePlatform> platforms, CancellationToken ct) =>
+        foreach (var (provider, _) in FakeStorePlatform.All)
         {
-            if (!fakeStoreEnabled)
-                throw ApiException.NotFound();
-            var platform = platforms.Single(p => p.Provider == FakeStorePlatform.ProviderName);
-            return await sessions.LoginAsync(platform, Required(request.Ticket), ct);
-        });
+            auth.MapPost("/" + provider, async (
+                LoginRequest request, AuthService sessions, IEnumerable<IStorePlatform> platforms,
+                CancellationToken ct) =>
+            {
+                if (!fakeStores.Contains(provider))
+                    throw ApiException.NotFound();
+                var platform = platforms.Single(p => p.Provider == provider);
+                return await sessions.LoginAsync(platform, Required(request.Ticket), ct);
+            });
+        }
+
         auth.MapPost("/refresh", (RefreshRequest request, AuthService sessions, CancellationToken ct) =>
             sessions.RefreshAsync(Required(request.RefreshToken), ct));
 
@@ -43,7 +48,7 @@ public static class Endpoints
             var id = PlayerId(user);
             var player = await db.Players.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct)
                 ?? throw ApiException.Unauthorized();
-            return new ProfileDto(player.Id, player.DisplayName, Provider(user));
+            return new ProfileDto(player.Id, player.DisplayName, Provider(user), player.FriendCode);
         });
 
         v1.MapGet("/inventory", async (ClaimsPrincipal user, ToyboltDbContext db, CancellationToken ct) =>
@@ -107,7 +112,7 @@ public static class Endpoints
     private static string Required(string? value) =>
         string.IsNullOrWhiteSpace(value) ? throw ApiException.InvalidRequest() : value;
 
-    private static Guid PlayerId(ClaimsPrincipal user) =>
+    internal static Guid PlayerId(this ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirstValue("sub"), out var id) ? id : throw ApiException.Unauthorized();
 
     private static string Provider(ClaimsPrincipal user) =>

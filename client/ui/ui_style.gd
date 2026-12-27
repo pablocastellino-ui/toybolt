@@ -31,6 +31,20 @@ static func theme() -> Theme:
 	return theme
 
 
+## Menos margen en los botones y letra menor, para las pantallas con muchas filas.
+static func compact(theme: Theme) -> void:
+	theme.default_font_size = 24
+	for name: String in ["normal", "hover", "pressed"]:
+		var style: StyleBoxFlat = theme.get_stylebox(name, "Button").duplicate()
+		style.content_margin_top = 6.0
+		style.content_margin_bottom = 6.0
+		theme.set_stylebox(name, "Button", style)
+	var field: StyleBoxFlat = theme.get_stylebox("normal", "LineEdit").duplicate()
+	field.content_margin_top = 6.0
+	field.content_margin_bottom = 6.0
+	theme.set_stylebox("normal", "LineEdit", field)
+
+
 static func box(fill: Color, border: Color = Color.TRANSPARENT, width: int = 0) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill

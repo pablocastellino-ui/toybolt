@@ -18,6 +18,8 @@ enum Status { IDLE, CONNECTING, LOBBY, RACING, CLOSED }
 const HISTORY: int = 120
 const SILENCE_SECONDS: float = 3.0
 const ATTEMPT_SECONDS: float = 1.5
+## Con DTLS hay más idas y vueltas antes de conectar, y sus reenvíos tardan 1 s.
+const SECURE_ATTEMPT_SECONDS: float = 3.0
 const RETRY_SECONDS: float = 60.0
 const KEEPALIVE_SECONDS: float = 0.5
 ## Adelanto buscado de las entradas respecto del paso del servidor.
@@ -67,6 +69,9 @@ var received_packets: int = 0
 var _transport: NetTransport = null
 var _server_peer: int = 0
 var _secret: PackedByteArray = PackedByteArray()
+## Pase de la partida; vacío al entrar por dirección y puerto.
+var _ticket: PackedByteArray = PackedByteArray()
+var _attempt_seconds: float = ATTEMPT_SECONDS
 var _category: int = 0
 var _archetype: int = 0
 var _color: int = 0
@@ -102,6 +107,35 @@ func connect_to(host: String, port: int, category: VehicleState.Category,
 			transport.connect_to(host, port)
 			return transport
 	_category = category
+	_start(archetype, color)
+
+
+## Entra a una partida del backend: DTLS con ese certificado (PEM) y el pase. Tras la
+## bienvenida se reconecta con el secreto. Conectar las señales antes: con datos
+## inválidos cierra enseguida con "invalid_ticket".
+func connect_to_match(host: String, port: int, certificate: String, ticket: PackedByteArray,
+		archetype: int, color: int) -> void:
+	var parsed: X509Certificate = NetEnetTransport.parse_certificate(certificate)
+	if parsed == null or ticket.size() != NetTicket.SIZE:
+		_close(NetProtocol.REASON_NAMES[NetProtocol.Reason.INVALID_TICKET])
+		return
+	if not transport_factory.is_valid():
+		transport_factory = func() -> NetTransport:
+			var transport := NetEnetTransport.new()
+			transport.connect_to(host, port, parsed)
+			return transport
+	_ticket = ticket.duplicate()
+	_attempt_seconds = SECURE_ATTEMPT_SECONDS
+	_start(archetype, color)
+
+
+## Renueva el pase, que vence a los 2 minutos; se usa si aún no hubo bienvenida.
+func set_ticket(ticket: PackedByteArray) -> void:
+	if ticket.size() == NetTicket.SIZE:
+		_ticket = ticket.duplicate()
+
+
+func _start(archetype: int, color: int) -> void:
 	_archetype = archetype
 	_color = color
 	status = Status.CONNECTING
@@ -165,7 +199,7 @@ func update(delta: float) -> void:
 	elif _time - _lost_at > RETRY_SECONDS:
 		_close("timeout")
 		return
-	elif _time - _attempt_started > ATTEMPT_SECONDS:
+	elif _time - _attempt_started > _attempt_seconds:
 		_open()
 	if _transport != null:
 		_transport.flush()
@@ -223,7 +257,8 @@ func _receive() -> void:
 		match event["kind"] as NetTransport.Kind:
 			NetTransport.Kind.CONNECTED:
 				_server_peer = event["peer"]
-				_send(NetMessages.hello(_secret, _category, _archetype, _color))
+				var credential: PackedByteArray = _ticket if _secret.is_empty() else _secret
+				_send(NetMessages.hello(credential, _category, _archetype, _color))
 			NetTransport.Kind.DISCONNECTED:
 				if online:
 					_lose_connection()

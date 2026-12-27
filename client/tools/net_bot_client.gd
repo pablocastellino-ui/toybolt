@@ -3,6 +3,7 @@ extends SceneTree
 ## predicho. Al salir imprime un resumen JSON; código 0 si recibió el resultado.
 ## Argumentos tras "--": --host=H --port=N --archetype=0..3 --color=0..7 --timeout=S
 ## --contact=1 (conduce pegado a los demás para forzar choques)
+## --cert=RUTA --ticket=BASE64 (entra a una partida con DTLS y pase)
 
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
@@ -31,7 +32,7 @@ var _takeovers: int = 0
 func _initialize() -> void:
 	var options: Dictionary[String, String] = {"host": "127.0.0.1",
 			"port": str(NetProtocol.DEFAULT_PORT), "archetype": "0", "color": "0",
-			"timeout": "600", "contact": "0"}
+			"timeout": "600", "contact": "0", "cert": "", "ticket": ""}
 	for argument: String in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = argument.trim_prefix("--").split("=", true, 1)
 		if parts.size() != 2 or not options.has(parts[0]):
@@ -53,9 +54,15 @@ func _initialize() -> void:
 		_client.leave())
 	_client.closed.connect(func(reason: String) -> void: _reason = reason)
 	_client.connection_changed.connect(_on_connection_changed)
-	_client.connect_to(options["host"], options["port"].to_int(),
-			VehicleState.Category.GROUND, options["archetype"].to_int(),
-			options["color"].to_int())
+	if options["cert"].is_empty():
+		_client.connect_to(options["host"], options["port"].to_int(),
+				VehicleState.Category.GROUND, options["archetype"].to_int(),
+				options["color"].to_int())
+	else:
+		_client.connect_to_match(options["host"], options["port"].to_int(),
+				FileAccess.get_file_as_string(options["cert"]),
+				Marshalls.base64_to_raw(options["ticket"]),
+				options["archetype"].to_int(), options["color"].to_int())
 	_previous_usec = Time.get_ticks_usec()
 
 

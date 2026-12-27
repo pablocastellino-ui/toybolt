@@ -3,6 +3,7 @@ extends SceneTree
 ## Argumentos tras "--": --listen=N --target=HOST:PUERTO --delay-ms=N (por sentido)
 ## --jitter-ms=N --loss=PORCENTAJE --cut=INICIO,DURACIÓN (segundos desde el primer
 ## datagrama) --seed=N
+## Cada segundo escribe lo recibido en total por sentido, sin cabeceras de IP y UDP.
 
 var _listener: PacketPeerUDP = PacketPeerUDP.new()
 var _target_host: String = "127.0.0.1"
@@ -19,6 +20,10 @@ var _upstreams: Dictionary[String, PacketPeerUDP] = {}
 var _clients: Dictionary[String, Array] = {}
 ## [vencimiento, origen, hacia el servidor, datos]
 var _queue: Array[Array] = []
+## Totales: bytes y datagramas hacia el servidor, y desde él.
+var _totals: PackedInt64Array = [0, 0, 0, 0]
+var _last_usec: int = 0
+var _reported_usec: int = 0
 
 
 func _initialize() -> void:
@@ -81,12 +86,22 @@ func _process(_delta: float) -> bool:
 			continue
 		_queue.remove_at(index)
 		_deliver(now, item[1], item[2], item[3])
+	if _first_usec >= 0 and now - _reported_usec >= 1000000:
+		_reported_usec = now
+		print(JSON.stringify({"event": "proxy_stats",
+				"seconds": (_last_usec - _first_usec) / 1000000.0,
+				"up_bytes": _totals[0], "up_packets": _totals[1],
+				"down_bytes": _totals[2], "down_packets": _totals[3]}))
 	return false
 
 
 func _accept(now: int, origin: String, to_server: bool, data: PackedByteArray) -> void:
 	if _first_usec < 0:
 		_first_usec = now
+	_last_usec = now
+	var side: int = 0 if to_server else 2
+	_totals[side] += data.size()
+	_totals[side + 1] += 1
 	if _is_cut(now) or _random.randf() < _loss:
 		return
 	var delay: int = _delay_usec + _random.randi_range(-_jitter_usec, _jitter_usec)

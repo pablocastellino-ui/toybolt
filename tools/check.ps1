@@ -1,4 +1,5 @@
-# Importa el proyecto, corre las pruebas, las carreras headless y una carrera corta en red.
+# Importa el proyecto, corre las pruebas, las carreras headless y dos carreras cortas en red: una
+# directa y otra con pases y DTLS.
 # Uso: tools/check.ps1 [-Godot <ruta>]   (o variable de entorno GODOT)
 param(
     [string]$Godot = $env:GODOT
@@ -45,6 +46,13 @@ Write-Host "== Carrera corta en red"
 & (Join-Path $PSScriptRoot "net_test.ps1") -Godot $Godot -Clients 2 -Participants 4 -Track test_track -DelayMs 30 -JitterMs 5 -Loss 1
 if ($LASTEXITCODE -ne 0) {
     Write-Host "FALLO: Carrera corta en red (codigo $LASTEXITCODE)."
+    exit $LASTEXITCODE
+}
+
+Write-Host "== Carrera con pases y DTLS"
+& (Join-Path $PSScriptRoot "net_test.ps1") -Godot $Godot -Match -Clients 2 -Participants 4 -Track test_track -DelayMs 30 -JitterMs 5 -Loss 1
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "FALLO: Carrera con pases y DTLS (codigo $LASTEXITCODE)."
     exit $LASTEXITCODE
 }
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.21 (borrador para revisión) |
+| Versión | 0.22 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -61,10 +61,10 @@ Ofrece mejor iluminación, vehículos y replicación incorporados. Se descarta p
 
 1. El líder inicia la búsqueda; el backend verifica que el grupo esté listo y que las versiones coincidan.
 2. El emparejador forma la carrera y elige región.
-3. El GameHost inicia un proceso y devuelve dirección, puerto y huella del certificado DTLS.
+3. El GameHost inicia un proceso y devuelve dirección, puerto y certificado DTLS, propio de esa carrera.
 4. El backend entrega a cada cliente un pase firmado, válido para esa carrera y ese jugador, que vence a los 2 minutos.
 5. Los clientes se conectan, votan la pista, eligen vehículo y corren.
-6. El GameHost envía el resultado firmado al backend.
+6. El GameHost envía el resultado al backend por la red interna, con una clave propia.
 7. El backend otorga XP, Tornillos y progreso una sola vez, y el grupo regresa unido al menú.
 
 ---
@@ -104,6 +104,7 @@ Toybolt/
 │   └── tests/
 ├── backend/
 │   ├── src/Toybolt.Api/  Toybolt.Domain/  Toybolt.FakeStore/  Toybolt.GameHost/
+│   ├── samples/                Muestras compartidas con las pruebas del cliente
 │   └── tests/
 ├── deploy/                     Imagen del servidor de carrera
 ├── art/                        Archivos fuente de Blender y scripts
@@ -254,7 +255,9 @@ Con 8 jugadores, el servidor envía unos 440 kbit/s por carrera, sin contar even
 
 **Medido el 27/12/2026** en Cocina con obstáculos sueltos (8 participantes, con eventos y transporte): bajada de 87 kbit/s y subida de 15 kbit/s por jugador; unos 700 kbit/s de salida por carrera con 8 jugadores. Incluye la compresión de ENet. El estado tiene un tope de 1.100 bytes, para que nunca se fragmente.
 
-**Hasta que exista el backend**, el cliente entra por dirección y puerto, sin cifrado ni pase firmado. El servidor escucha por defecto solo en el propio equipo. DTLS y los pases son obligatorios antes de abrirlo a internet.
+**Entrada a una carrera del backend.** La conexión usa DTLS. El GameHost genera un certificado por carrera y el backend se lo entrega a cada participante; el cliente solo acepta ese y nunca pasa a texto plano. Al entrar presenta un pase de 37 bytes: versión, carrera, asiento, vencimiento y firma HMAC-SHA256, con una clave que solo conocen el backend y ese servidor. Vence a los 2 minutos. DTLS suma unos 8 kbit/s por sentido y jugador.
+
+**Modo directo.** El servidor también puede abrirse por dirección y puerto, sin cifrado ni pase, para desarrollo. Escucha por defecto solo en el propio equipo y no debe abrirse a internet.
 
 ### 6.2 Predicción y corrección
 
@@ -272,7 +275,9 @@ Los powerups propios muestran su efecto visual al instante; el daño espera la c
 - Sin paquetes durante 3 segundos, un bot toma el vehículo (RF-34).
 - El lugar se reserva durante 60 segundos. El cliente se reconecta con un pase nuevo pedido al backend.
 - La reconexión envía el estado completo y luego continúa el flujo normal.
-- Mientras no haya backend, en lugar del pase se usa un secreto aleatorio que el servidor entrega al entrar.
+- Ante un corte breve, el cliente vuelve con el secreto aleatorio que el servidor le entregó al entrar. Con el juego reiniciado, pide un pase nuevo, que invalida ese secreto.
+- En el modo directo solo existe el secreto.
+- Pasados los 60 segundos, o si el jugador sale, el servidor lo informa y el bot sigue hasta el final.
 - Futurebomber mostró que el plazo interno de ENet puede extenderse más de lo previsto; la detección debe usar un contador propio.
 
 ---
@@ -305,9 +310,11 @@ Una sola aplicación modular. No se justifican microservicios para el alcance de
 | `POST /account/export`, `DELETE /account` | Derechos sobre los datos (RF-71) |
 | `GET /profile`, `GET /inventory` | Perfil y artículos |
 | `PUT /loadouts/{vehicleId}/{slot}` | Guardar combinación |
-| `POST /groups`, `POST /groups/join`, `POST /groups/{id}/leave` | Grupos |
-| `POST /groups/{id}/queue`, `DELETE /groups/{id}/queue` | Buscar o cancelar |
-| `POST /matches/{id}/ticket` | Pase de conexión o reconexión |
+| `POST /groups`, `POST /groups/join`, `POST /groups/leave` | Grupos. Las rutas actúan sobre el grupo propio: solo puede haber uno |
+| `POST /groups/start`, `POST /groups/cancel` | Buscar o empezar, y cancelar |
+| `GET /matches/current`, `POST /matches/{id}/ticket` | Carrera en curso y pase de conexión o reconexión |
+| `GET /friends` y rutas de solicitudes | Amigos del juego, entre tiendas |
+| `GET /ws` | WebSocket |
 | `GET /season`, `POST /season/rewards/{id}/claim` | Pase y recompensas |
 | `GET /store`, `POST /store/orders`, `GET /store/orders` | Catálogo, compra e historial |
 | `POST /store/orders/{id}/confirm`, `POST /store/orders/{id}/acknowledge` | Comprobar el pago con la tienda y marcar visto un reembolso |
@@ -319,21 +326,28 @@ Las operaciones que otorgan o cobran algo exigen una clave de idempotencia. El W
 
 **Implementado (etapa 5):** inicio de sesión con la tienda de prueba, renovación, perfil, inventario, catálogo y órdenes. El contrato exacto está en [`backend/README.md`](../backend/README.md).
 
+**Implementado (etapa 6):** amigos, bloqueos, denuncias, grupos, chat, emparejamiento, carreras y WebSocket. El contrato exacto, con el GameHost y el pase, está en [`backend/SOCIAL.md`](../backend/SOCIAL.md).
+
 ### 7.3 Grupos
 
-- El estado activo vive en memoria y se guarda en la base al cambiar, para recuperarlo si el backend se reinicia.
+- El estado vive en la base. Cada cambio bloquea la fila del grupo y avisa después de confirmar. Así sobrevive a un reinicio del backend; una búsqueda en curso se cancela.
+- La presencia y los límites de frecuencia viven en memoria.
+- Sin WebSocket durante 10 segundos se cancela la búsqueda; a los 60, el jugador sale del grupo, salvo que siga en una carrera.
 - El código tiene 6 caracteres sin símbolos ambiguos (excluye 0, O, 1 e I), generados con un generador criptográfico, y un límite de 10 intentos por minuto y jugador.
 - Cada cambio incrementa un número de revisión; el cliente descarta actualizaciones viejas.
 
-**Invitaciones.** Dentro de una misma tienda se usa su sistema de amigos, con el código del grupo como dato de conexión. El cliente lo procesa al iniciar, lo que cubre el juego cerrado (RF-42). Entre tiendas se usa la lista de amigos propia o el código. Hasta que existan los grupos (etapa 6), la invitación lleva la dirección del servidor de carrera (`race:host:puerto`); el cliente la valida y nunca entra sin que el jugador acepte.
+**Invitaciones.** Dentro de una misma tienda se usa su sistema de amigos, con un token de un grupo (`group:<token>`) como dato de conexión. Vence a los 5 minutos y sirve una sola vez, con cualquier privacidad del grupo. El cliente lo procesa al iniciar, lo que cubre el juego cerrado (RF-42). Entre tiendas se usa la lista de amigos propia o el código. El cliente valida el dato y nunca entra sin que el jugador acepte.
 
 ### 7.4 Emparejamiento
 
-- Habilidad con un modelo bayesiano para varios participantes (tipo OpenSkill), separada por categoría.
-- Se busca primero la mejor región para todo el grupo; el margen de habilidad crece cada 10 segundos.
+- Habilidad con un modelo bayesiano para varios participantes (Plackett-Luce, como OpenSkill), separada por categoría. Media inicial 25 e incertidumbre 25/3; la de un grupo es el promedio.
+- El margen de habilidad empieza en 4 y crece 4 cada 10 segundos. Un grupo nunca se separa.
+- Se busca primero la mejor región para todo el grupo. Pendiente: hoy hay una sola (RF-31).
+- Sin lugar en el GameHost, los grupos siguen en la cola y se reintenta a los 10 segundos.
+- **Abandonos (RF-36).** Cuentan los de carreras públicas en las últimas 24 horas. El primero no penaliza; con dos hay 5 minutos de espera desde el último, y con tres o más, 15.
 - A los 45 segundos se inicia con bots (RF-32).
 - Los bots no modifican la habilidad de los jugadores.
-- Una sola instancia gestiona las colas en 1.0. Al necesitar más de una, el estado pasa a Redis.
+- Una sola instancia gestiona las colas en 1.0; se arman en cada pasada a partir de los grupos que buscan. Al necesitar más de una, la presencia pasa a Redis.
 
 ### 7.5 Datos
 
@@ -343,8 +357,8 @@ Las operaciones que otorgan o cobran algo exigen una clave de idempotencia. El W
 | `identities` | jugador, proveedor, id externo | Único: proveedor + id externo |
 | `refresh_tokens` | hash, familia, jugador, vencimiento, uso, revocación | Reusar una revoca su familia |
 | `friendships`, `blocks` | jugador, otro jugador, estado | Único por par |
-| `groups`, `group_members` | código, líder, privacidad, revisión | Un grupo activo por jugador |
-| `matches`, `match_players` | región, pista, posición, tiempo, abandono | Único: carrera + jugador |
+| `groups`, `group_members`, invitaciones y mensajes | código, líder, privacidad, revisión | Un grupo activo por jugador |
+| `matches`, `match_players` | pista, posición, tiempo, abandono; región, pendiente | Único: carrera + jugador; una sola carrera activa por jugador |
 | `ratings` | jugador, categoría, media, incertidumbre | Único: jugador + categoría |
 | `inventory` | jugador, artículo, origen, orden, revocado | Único: jugador + artículo + origen + orden |
 | `loadouts` | jugador, vehículo, ranura, contenido | Ranura de 1 a 5 |
@@ -416,7 +430,7 @@ El backend firma una copia del inventario y el cliente la verifica con una clave
 | Guardado | Archivo versionado con escritura temporal y reemplazo atómico |
 | Contrarreloj | El récord incluye las entradas grabadas; el servidor las vuelve a simular antes de publicarlo |
 
-La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, compras y superposición. Tendrá tres implementaciones: Steam, Epic y una simulada para desarrollo y pruebas. Hoy existe solo la simulada (`platform/fake/`), que se activa con `--store=fake` y no se incluye en las versiones exportadas. Los logros todavía no forman parte de la interfaz.
+La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, compras y superposición. Tendrá tres implementaciones: Steam, Epic y una simulada para desarrollo y pruebas. Hoy existe solo la simulada (`platform/fake/`), que se activa con `--store=fake` o `--store=fake2` (dos tiendas distintas, para probar el crossplay) y no se incluye en las versiones exportadas. Los logros todavía no forman parte de la interfaz.
 
 ### Acabado visual (DT-08)
 
@@ -559,8 +573,8 @@ Cada cambio ejecuta formato, pruebas y exportación. Una versión etiquetada gen
 |---|---|
 | Cliente modificado | El servidor calcula movimiento e impactos; el cliente solo envía entradas |
 | Exceso de entradas | Límite por paso y descarte de duplicados |
-| Suplantación en una carrera | Pase firmado, de un solo jugador y con vencimiento |
-| Resultado falso | Firma del GameHost y red interna |
+| Suplantación en una carrera | Pase firmado, de un solo jugador y con vencimiento; DTLS con un certificado por carrera |
+| Resultado falso | Clave interna del GameHost y red interna |
 | Compra falsa o repetida | Validación con la tienda, idempotencia y claves únicas |
 | Ataque de saturación | Protección del proveedor, límites por IP y direcciones entregadas solo a participantes |
 | Filtración de secretos | Variables de entorno o gestor de secretos; nunca en el cliente ni en el repositorio |
@@ -584,6 +598,7 @@ Cada cambio ejecuta formato, pruebas y exportación. Una versión etiquetada gen
 | Integración | API con PostgreSQL real en contenedor y tiendas simuladas |
 | Compras | Interrupción en cada paso, repetición de avisos y reembolso |
 | Tienda de prueba | `tools/store_test.ps1`: el cliente contra el backend real, con inicio de sesión, invitación, compra, cancelación, compra interrumpida y reembolso |
+| Entre tiendas (prueba) | `tools/social_test.ps1`: un jugador de cada tienda de prueba en el mismo grupo y carrera, reconexión con pase nuevo, búsqueda pública con bots, amigos, chat y bloqueos |
 | Extremo a extremo | Un cliente de Steam y otro de Epic en el mismo grupo y carrera |
 | Rendimiento | Recorrido fijo por pista en equipo mínimo y recomendado |
 | Manual | Mando, accesibilidad, traducciones y sensación de manejo |
@@ -652,6 +667,14 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 | 9. Beta | Carga, accesibilidad, traducciones y corrección | Criterios de aceptación funcionales |
 
 **Estado de la etapa 5 (27/12/2026):** backend de identidad, órdenes e inventario, y cliente, terminados con la tienda de prueba. Faltan los adaptadores de Steam y Epic, la vinculación de cuentas y P3.
+
+**Estado de la etapa 6 (27/12/2026):** grupos, amigos, chat, invitaciones, emparejamiento, GameHost y carreras con pase y DTLS, terminados con dos tiendas de prueba. Un jugador de cada una comparte grupo y carrera, y vuelve a entrar con un pase nuevo. Faltan:
+
+- Repetir la prueba con Steam y Epic, tras P3.
+- Regiones por latencia (RF-31) y votación de pista (RF-33): hoy hay una región y una pista.
+- En privadas, dificultad de los bots y powerups (RF-37).
+- Frases y emoticones en públicas (RF-47).
+- Empaquetar el GameHost para producción. Si se cierra de golpe, sus servidores siguen hasta terminar la carrera.
 
 La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un fallo obligaría a revisar DT-01.
 

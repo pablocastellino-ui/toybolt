@@ -5,7 +5,8 @@ signal race_requested
 signal online_requested
 signal options_requested
 signal store_requested
-signal invite_accepted(host: String, port: int)
+signal invite_accepted(entry: Dictionary)
+signal group_requested
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
@@ -25,6 +26,7 @@ var focus_options: bool = false
 var account: Account = null
 ## Al volver de la tienda, el foco queda en su botón.
 var focus_store: bool = false
+var focus_group: bool = false
 
 var _bars: Array[ProgressBar] = []
 var _values: Array[Label] = []
@@ -75,6 +77,12 @@ func _ready() -> void:
 	content.add_child(row)
 	var online: Button = _secondary(row, "En línea", online_requested.emit)
 	var store: Button = null
+	var group: Button = null
+	if account != null and account.social != null:
+		group = _secondary(row, "Grupo", group_requested.emit)
+		var show_group: Callable = func() -> void: group.visible = account.is_online()
+		account.changed.connect(show_group)
+		show_group.call()
 	if account != null:
 		store = _secondary(row, "Tienda", store_requested.emit)
 	var settings: Button = _secondary(row, "Opciones", options_requested.emit)
@@ -85,6 +93,8 @@ func _ready() -> void:
 	if account != null:
 		_add_account([_race, online, store, settings], settings)
 	var first: Button = settings if focus_options else _race
+	if focus_group and group != null and group.visible:
+		first = group
 	UiStyle.focus_later(store if focus_store and store != null else first)
 
 

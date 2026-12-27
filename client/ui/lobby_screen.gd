@@ -8,16 +8,9 @@ const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
-const Account: GDScript = preload("res://platform/account.gd")
-const FriendsScreen: GDScript = preload("res://ui/friends_screen.gd")
 
 var audio: AudioDirector
 var client: NetClient
-## Null sin tienda: no hay botón de invitar.
-var account: Account = null
-## Servidor al que se invita.
-var host: String = ""
-var port: int = 0
 ## Falso mientras se carga la pista.
 var track_loaded: bool = false:
 	set(value):
@@ -29,8 +22,6 @@ var _title: Label
 var _table: GridContainer
 var _ready_button: Button
 var _wanted: bool = false
-var _invite: Button
-var _friends: FriendsScreen = null
 
 
 func _ready() -> void:
@@ -62,15 +53,6 @@ func _ready() -> void:
 	leave.custom_minimum_size = Vector2(320, 70)
 	leave.pressed.connect(leave_requested.emit)
 	buttons.add_child(leave)
-	if account != null:
-		leave.custom_minimum_size.x = 220.0
-		_invite = Button.new()
-		_invite.text = "Invitar"
-		_invite.custom_minimum_size = Vector2(220, 70)
-		_invite.pressed.connect(_open_friends)
-		buttons.add_child(_invite)
-		account.changed.connect(_show_invite)
-		_show_invite()
 	_show_ready()
 	refresh()
 	UiStyle.focus_later(_ready_button)
@@ -113,31 +95,6 @@ func refresh() -> void:
 		_table.add_child(UiStyle.label("-", 30, UiStyle.SECONDARY))
 		_table.add_child(UiStyle.label("Bot", 30, UiStyle.SECONDARY))
 		_table.add_child(UiStyle.label("Lugar libre", 30, UiStyle.SECONDARY))
-
-
-func _show_invite() -> void:
-	_invite.visible = account.state == Account.State.ONLINE
-
-
-# La sala se oculta para que el foco no salga de la lista de amigos.
-func _open_friends() -> void:
-	audio.play("click", AudioDirector.INTERFACE)
-	var hidden: Array[Node] = get_children()
-	for child: Node in hidden:
-		(child as Control).hide()
-	_friends = FriendsScreen.new()
-	_friends.account = account
-	_friends.audio = audio
-	_friends.host = host
-	_friends.port = port
-	_friends.closed.connect(func() -> void:
-		remove_child(_friends)
-		_friends.queue_free()
-		_friends = null
-		for child: Node in hidden:
-			(child as Control).show()
-		UiStyle.focus_later(_invite))
-	add_child(_friends)
 
 
 func _show_ready() -> void:

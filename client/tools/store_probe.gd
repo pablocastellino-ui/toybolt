@@ -9,7 +9,7 @@ const HttpJson: GDScript = preload("res://platform/http_json.gd")
 const PlatformService: GDScript = preload("res://platform/platform_service.gd")
 
 const PRODUCT: String = "test_sticker_star"
-const INVITE_PORT: int = 7777
+const INVITE_TOKEN: String = "probe-token"
 
 var _arguments: PackedStringArray
 var _failed: bool = false
@@ -60,12 +60,11 @@ func _flow() -> void:
 	if not _step("friends", not target.is_empty()):
 		return
 	var sent: PlatformService.Result = await ana.platform.send_invite(target,
-			Account.InviteLink.build("127.0.0.1", INVITE_PORT))
+			Account.InviteLink.build(INVITE_TOKEN))
 	_step("invite_sent", sent.ok(), {"error": sent.error})
 	var invite: String = await _invite_on(beto)
 	if _step("invite_received", not invite.is_empty()):
-		var joined: Dictionary = beto.accept_invite(invite)
-		_step("invite_data", joined.get("port") == INVITE_PORT)
+		_step("invite_data", beto.accept_invite(invite) == INVITE_TOKEN)
 		# El descarte viaja sin esperarse: se consulta hasta que la tienda lo aplique.
 		var gone: bool = false
 		for attempt: int in 20:

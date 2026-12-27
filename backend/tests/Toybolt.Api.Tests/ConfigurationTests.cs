@@ -28,6 +28,9 @@ public sealed class ConfigurationTests
     [InlineData("Jwt:Key", "corta")]
     [InlineData("Stores:Fake:Url", "")]
     [InlineData("Stores:Fake:PublisherKey", "")]
+    [InlineData("Stores:Fake2:PublisherKey", "")]
+    [InlineData("GameHost:Url", "")]
+    [InlineData("GameHost:Key", "")]
     public async Task MissingSettingsStopTheStartup(string key, string value)
     {
         var error = await Assert.ThrowsAsync<InvalidOperationException>(

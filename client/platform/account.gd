@@ -14,10 +14,16 @@ const BackendClient: GDScript = preload("res://platform/backend_client.gd")
 const PlatformService: GDScript = preload("res://platform/platform_service.gd")
 const InviteLink: GDScript = preload("res://platform/invite_link.gd")
 const ExternalText: GDScript = preload("res://platform/external_text.gd")
+const Social: GDScript = preload("res://platform/social.gd")
 
 ## Se carga solo si existe: las versiones publicadas no la incluyen.
 const FAKE_PLATFORM: String = "res://platform/fake/fake_platform.gd"
 const FAKE_USERS: Array[String] = ["ana", "beto", "carla"]
+## Tiendas de prueba y su dirección predeterminada.
+const FAKE_STORES: Dictionary[String, String] = {
+	"fake": "http://127.0.0.1:5081",
+	"fake2": "http://127.0.0.1:5083",
+}
 const POLL_SECONDS: float = 5.0
 ## Estados en los que una orden ya no puede entregarse.
 const CLOSED_ORDERS: Array[String] = ["cancelled", "failed", "refunded"]
@@ -43,6 +49,8 @@ var friends_message: String = ""
 
 var platform: PlatformService = null
 var backend: BackendClient = null
+## Grupos, amigos y partidas; null si no hay tienda.
+var social: Social = null
 
 var _http: HttpJson = null
 var _autostart: bool = false
@@ -59,12 +67,17 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-## Sin --store=fake devuelve null: el juego no hace pedidos ni muestra botones.
+## Sin --store=fake ni --store=fake2 devuelve null: el juego no hace pedidos ni muestra
+## botones.
 static func from_arguments(arguments: PackedStringArray) -> Node:
-	if not arguments.has("--store=fake"):
+	var provider: String = ""
+	for id: String in FAKE_STORES:
+		if arguments.has("--store=" + id):
+			provider = id
+	if provider.is_empty():
 		return null
 	var user: String = "ana"
-	var store_url: String = "http://127.0.0.1:5081"
+	var store_url: String = FAKE_STORES[provider]
 	var api_url: String = "http://127.0.0.1:5080"
 	for argument: String in arguments:
 		if argument.begins_with("--store-user="):
@@ -83,9 +96,10 @@ static func from_arguments(arguments: PackedStringArray) -> Node:
 		return account
 	var http: HttpJson = HttpJson.new()
 	var service: PlatformService = (load(FAKE_PLATFORM) as GDScript).new()
-	service.call("setup", http, store_url, user)
+	service.call("setup", http, store_url, user, provider)
 	account.call("setup", service, http, api_url)
 	account.set("_autostart", true)
+	(account.get("social") as Social).auto_connect = true
 	return account
 
 
@@ -98,6 +112,9 @@ func setup(service: PlatformService, http: HttpJson, api_url: String) -> void:
 	http.closing.connect(set_block_signals.bind(true))
 	add_child(http)
 	add_child(service)
+	social = Social.new()
+	social.setup(self, api_url, http)
+	add_child(social)
 
 
 func _ready() -> void:
@@ -114,6 +131,10 @@ func display_name() -> String:
 	if backend != null and backend.profile.get("displayName") is String:
 		return ExternalText.clean(backend.profile["displayName"], 24)
 	return ExternalText.clean(platform.display_name(), 24) if platform != null else ""
+
+
+func is_online() -> bool:
+	return state == State.ONLINE
 
 
 func overlay_active() -> bool:
@@ -210,15 +231,14 @@ func load_friends() -> void:
 	friends_changed.emit()
 
 
-func send_invite(friend_id: String, host: String, port: int) -> void:
+## Envía una invitación de la tienda con ese dato de conexión.
+func send_invite(friend_id: String, connect_data: String) -> bool:
 	if _sending_invite or not _platform_started:
-		return
+		return false
 	_sending_invite = true
-	var result: PlatformService.Result = await platform.send_invite(friend_id,
-			InviteLink.build(host, port))
+	var result: PlatformService.Result = await platform.send_invite(friend_id, connect_data)
 	_sending_invite = false
-	friends_message = "Invitación enviada." if result.ok() else "No se pudo enviar la invitación."
-	friends_changed.emit()
+	return result.ok()
 
 
 ## Nunca hay dos consultas a la vez.
@@ -243,14 +263,14 @@ func poll_invites() -> void:
 		invites_changed.emit()
 
 
-## Devuelve {"host", "port"} de la invitación aceptada, o vacío si ya no está.
-func accept_invite(invite_id: String) -> Dictionary:
+## El token de grupo de la invitación aceptada, o vacío si ya no está.
+func accept_invite(invite_id: String) -> String:
 	for invite: PlatformService.Invite in invites:
 		if invite.id == invite_id:
-			var target: Dictionary = InviteLink.parse(invite.connect_data)
+			var token: String = InviteLink.parse(invite.connect_data)
 			reject_invite(invite_id)
-			return target
-	return {}
+			return token
+	return ""
 
 
 func reject_invite(invite_id: String) -> void:

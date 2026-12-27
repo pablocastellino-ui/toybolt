@@ -16,7 +16,7 @@ partial class ToyboltDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227185541_InitialCreate";
+    public override string LastMigrationId => "20261227192949_SocialAndMatches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,90 @@ partial class ToyboltDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Toybolt.Domain.Block", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<Guid>("BlockedId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("blocked_id");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.HasKey("PlayerId", "BlockedId");
+
+                b.HasIndex("BlockedId");
+
+                b.ToTable("blocks");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.ChatMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("GroupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("group_id");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<DateTime>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PlayerId");
+
+                b.HasIndex("SentAt");
+
+                b.ToTable("chat_messages");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Friendship", b =>
+            {
+                b.Property<Guid>("LowId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("low_id");
+
+                b.Property<Guid>("HighId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("high_id");
+
+                b.Property<bool>("Accepted")
+                    .HasColumnType("boolean")
+                    .HasColumnName("accepted");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("RequesterId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("requester_id");
+
+                b.HasKey("LowId", "HighId");
+
+                b.HasIndex("HighId");
+
+                b.ToTable("friendships");
+            });
 
         modelBuilder.Entity("Toybolt.Domain.Identity", b =>
             {
@@ -178,6 +262,157 @@ partial class ToyboltDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("orders");
             });
 
+        modelBuilder.Entity("Toybolt.Domain.Party", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("category");
+
+                b.Property<string>("Code")
+                    .HasColumnType("text")
+                    .HasColumnName("code");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("Laps")
+                    .HasColumnType("integer")
+                    .HasColumnName("laps");
+
+                b.Property<Guid>("LeaderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("leader_id");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("mode");
+
+                b.Property<int>("Participants")
+                    .HasColumnType("integer")
+                    .HasColumnName("participants");
+
+                b.Property<Guid?>("PendingMatchId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("pending_match_id");
+
+                b.Property<string>("Privacy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("privacy");
+
+                b.Property<int>("Protocol")
+                    .HasColumnType("integer")
+                    .HasColumnName("protocol");
+
+                b.Property<long>("Revision")
+                    .HasColumnType("bigint")
+                    .HasColumnName("revision");
+
+                b.Property<DateTime?>("SearchStartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("search_started_at");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<string>("Track")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("track");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.HasIndex("LeaderId");
+
+                b.HasIndex("PendingMatchId");
+
+                b.HasIndex("State");
+
+                b.ToTable("groups");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.PartyInvite", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("FromId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("from_id");
+
+                b.Property<Guid>("GroupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("group_id");
+
+                b.Property<Guid?>("ToId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("to_id");
+
+                b.Property<string>("TokenHash")
+                    .HasColumnType("text")
+                    .HasColumnName("token_hash");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("FromId");
+
+                b.HasIndex("ToId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("GroupId", "ToId")
+                    .IsUnique();
+
+                b.ToTable("group_invites");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.PartyMember", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<Guid>("GroupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("group_id");
+
+                b.Property<DateTime>("JoinedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("joined_at");
+
+                b.Property<bool>("Ready")
+                    .HasColumnType("boolean")
+                    .HasColumnName("ready");
+
+                b.HasKey("PlayerId");
+
+                b.HasIndex("GroupId");
+
+                b.ToTable("group_members");
+            });
+
         modelBuilder.Entity("Toybolt.Domain.Player", b =>
             {
                 b.Property<Guid>("Id")
@@ -194,9 +429,162 @@ partial class ToyboltDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("display_name");
 
+                b.Property<string>("FriendCode")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("friend_code");
+
                 b.HasKey("Id");
 
+                b.HasIndex("FriendCode")
+                    .IsUnique();
+
                 b.ToTable("players");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Race", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("category");
+
+                b.Property<string>("Certificate")
+                    .HasColumnType("text")
+                    .HasColumnName("certificate");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ended_at");
+
+                b.Property<string>("Host")
+                    .HasColumnType("text")
+                    .HasColumnName("host");
+
+                b.Property<int>("Laps")
+                    .HasColumnType("integer")
+                    .HasColumnName("laps");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("mode");
+
+                b.Property<int>("Participants")
+                    .HasColumnType("integer")
+                    .HasColumnName("participants");
+
+                b.Property<int>("Port")
+                    .HasColumnType("integer")
+                    .HasColumnName("port");
+
+                b.Property<int>("Protocol")
+                    .HasColumnType("integer")
+                    .HasColumnName("protocol");
+
+                b.Property<DateTime?>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<byte[]>("TicketKey")
+                    .HasColumnType("bytea")
+                    .HasColumnName("ticket_key");
+
+                b.Property<string>("Track")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("track");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.ToTable("matches");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.RacePlayer", b =>
+            {
+                b.Property<Guid>("MatchId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("match_id");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<bool>("Active")
+                    .HasColumnType("boolean")
+                    .HasColumnName("active");
+
+                b.Property<int?>("FinishTick")
+                    .HasColumnType("integer")
+                    .HasColumnName("finish_tick");
+
+                b.Property<DateTime?>("GoneAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("gone_at");
+
+                b.Property<int?>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.Property<int>("Seat")
+                    .HasColumnType("integer")
+                    .HasColumnName("seat");
+
+                b.Property<string>("Status")
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.HasKey("MatchId", "PlayerId");
+
+                b.HasIndex("MatchId", "Seat")
+                    .IsUnique();
+
+                b.HasIndex("PlayerId", "GoneAt");
+
+                b.HasIndex(new[] { "PlayerId" }, "ix_match_players_active")
+                    .IsUnique()
+                    .HasFilter("active");
+
+                b.ToTable("match_players");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Rating", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<string>("Category")
+                    .HasColumnType("text")
+                    .HasColumnName("category");
+
+                b.Property<double>("Mu")
+                    .HasColumnType("double precision")
+                    .HasColumnName("mu");
+
+                b.Property<double>("Sigma")
+                    .HasColumnType("double precision")
+                    .HasColumnName("sigma");
+
+                b.HasKey("PlayerId", "Category");
+
+                b.ToTable("ratings");
             });
 
         modelBuilder.Entity("Toybolt.Domain.RefreshToken", b =>
@@ -239,6 +627,87 @@ partial class ToyboltDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("refresh_tokens");
             });
 
+        modelBuilder.Entity("Toybolt.Domain.Report", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Comment")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("comment");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("MatchId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("match_id");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<Guid>("ReporterId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reporter_id");
+
+                b.Property<Guid>("TargetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ReporterId");
+
+                b.HasIndex("TargetId");
+
+                b.ToTable("reports");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Block", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("BlockedId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.ChatMessage", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Friendship", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("HighId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("LowId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Toybolt.Domain.Identity", b =>
             {
                 b.HasOne("Toybolt.Domain.Player", null)
@@ -272,11 +741,93 @@ partial class ToyboltDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Toybolt.Domain.Party", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("LeaderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.PartyInvite", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("FromId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Party", null)
+                    .WithMany()
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("ToId");
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.PartyMember", b =>
+            {
+                b.HasOne("Toybolt.Domain.Party", null)
+                    .WithMany()
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.RacePlayer", b =>
+            {
+                b.HasOne("Toybolt.Domain.Race", null)
+                    .WithMany()
+                    .HasForeignKey("MatchId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Rating", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Toybolt.Domain.RefreshToken", b =>
             {
                 b.HasOne("Toybolt.Domain.Player", null)
                     .WithMany()
                     .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Toybolt.Domain.Report", b =>
+            {
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("ReporterId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Toybolt.Domain.Player", null)
+                    .WithMany()
+                    .HasForeignKey("TargetId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

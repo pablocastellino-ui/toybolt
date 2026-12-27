@@ -13,6 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Testcontainers.PostgreSql;
 using Toybolt.Api.Data;
+using Toybolt.Api.Matches;
 using Toybolt.Api.Store;
 using Toybolt.FakeStore;
 
@@ -97,26 +98,26 @@ public sealed class TestApp : IAsyncDisposable
     public const string Bubbles = "test_trail_bubbles";
 
     private readonly WebApplicationFactory<StoreState> _store;
+    private readonly WebApplicationFactory<StoreState> _store2;
     private readonly WebApplicationFactory<ToyboltDbContext> _api;
     private readonly string _connectionString;
 
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
     public Faults Faults { get; } = new();
     public string PublisherKey { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+    public string InternalKey { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+    public MemoryGameHost GameHost { get; } = new();
+    public HttpClient Store2 { get; }
     public HttpClient Store { get; }
     public HttpClient Api { get; }
 
     private TestApp(string connectionString, Dictionary<string, string> settings, string environment)
     {
         _connectionString = connectionString;
-        _store = new WebApplicationFactory<StoreState>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Development");
-            builder.UseSetting("Stores:Fake:PublisherKey", PublisherKey);
-            builder.ConfigureLogging(logging => logging.ClearProviders());
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
-        });
+        _store = NewStore();
         Store = _store.CreateClient();
+        _store2 = NewStore();
+        Store2 = _store2.CreateClient();
 
         var config = new Dictionary<string, string>
         {
@@ -126,6 +127,13 @@ public sealed class TestApp : IAsyncDisposable
             ["Stores:Fake:Enabled"] = "true",
             ["Stores:Fake:Url"] = "http://127.0.0.1:5081",
             ["Stores:Fake:PublisherKey"] = PublisherKey,
+            ["Stores:Fake2:Enabled"] = "true",
+            ["Stores:Fake2:Url"] = "http://127.0.0.1:5083",
+            ["Stores:Fake2:PublisherKey"] = PublisherKey,
+            ["GameHost:Url"] = "http://127.0.0.1:5082",
+            ["GameHost:Key"] = InternalKey,
+            // Las pruebas llaman a TickAsync cuando quieren.
+            ["Scheduler:Enabled"] = "false",
             // Sin trabajo en segundo plano salvo en la prueba que lo pide.
             ["Reconciliation:IntervalSeconds"] = "86400",
             ["RateLimit:AuthPerMinute"] = "1000",
@@ -142,20 +150,44 @@ public sealed class TestApp : IAsyncDisposable
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock);
-                if (config["Stores:Fake:Enabled"] == "true")
-                {
-                    // El cliente con nombre del adaptador; no se vuelve a registrar el adaptador.
-                    services.AddHttpClient(nameof(IStorePlatform))
-                        .ConfigurePrimaryHttpMessageHandler(() => new FaultHandler(Faults, _store.Server.CreateHandler()));
-                }
+                // El cliente con nombre de cada adaptador; no se vuelve a registrar el adaptador.
+                services.AddHttpClient("fake")
+                    .ConfigurePrimaryHttpMessageHandler(() => new FaultHandler(Faults, _store.Server.CreateHandler()));
+                services.AddHttpClient("fake2")
+                    .ConfigurePrimaryHttpMessageHandler(() => new FaultHandler(Faults, _store2.Server.CreateHandler()));
+                if (config["GameHost:Url"].Length > 0)
+                    services.AddSingleton<IGameHost>(GameHost);
             });
         });
         Api = _api.CreateClient();
     }
 
+    private WebApplicationFactory<StoreState> NewStore() =>
+        new WebApplicationFactory<StoreState>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("Stores:Fake:PublisherKey", PublisherKey);
+            builder.ConfigureLogging(logging => logging.ClearProviders());
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        });
+
     public static async Task<TestApp> StartAsync(
         Dictionary<string, string>? settings = null, string environment = "Development") =>
         new(await Postgres.NewDatabaseAsync(), settings ?? [], environment);
+
+    public T Service<T>()
+        where T : notnull => _api.Services.GetRequiredService<T>();
+
+    public TestServer Server => _api.Server;
+
+    /// <summary>Una pasada de las tareas periódicas y, salvo que estén retenidos, sus lanzamientos.</summary>
+    public async Task TickAsync()
+    {
+        await Service<Scheduler>().TickAsync(CancellationToken.None);
+        await LaunchesAsync();
+    }
+
+    public Task LaunchesAsync() => GameHost.Held ? Task.CompletedTask : Service<Launcher>().IdleAsync();
 
     public async Task<T> QueryAsync<T>(Func<ToyboltDbContext, Task<T>> query)
     {
@@ -189,6 +221,7 @@ public sealed class TestApp : IAsyncDisposable
     {
         await _api.DisposeAsync();
         await _store.DisposeAsync();
+        await _store2.DisposeAsync();
         await using var connection = new NpgsqlConnection(_connectionString);
         NpgsqlConnection.ClearPool(connection);
     }

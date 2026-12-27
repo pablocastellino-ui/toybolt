@@ -2,6 +2,8 @@ extends Node
 ## Servidor de carrera en red. Argumentos tras "--":
 ## --port=N --bind=DIRECCIÓN|* --track=ID --category=ground|air --participants=2..8
 ## --laps=N --min-players=N --once --seed=N
+## Modo partida: --match --players=N, con TOYBOLT_MATCH_ID, TOYBOLT_TICKET_KEY,
+## TOYBOLT_TLS_KEY y TOYBOLT_TLS_CERT en el entorno (ver backend/SOCIAL.md).
 ## Escribe un registro JSON por línea.
 
 const EXIT_OK: int = 0
@@ -27,6 +29,11 @@ var _laps: int = 3
 var _min_players: int = 1
 var _once: bool = false
 var _seed: int = 0
+var _match: bool = false
+var _players: int = 0
+var _match_id: PackedByteArray = PackedByteArray()
+var _ticket_key: PackedByteArray = PackedByteArray()
+var _tls: TLSOptions = null
 
 var _step_usec: PackedInt32Array = PackedInt32Array()
 var _poll_usec: int = 0
@@ -39,6 +46,8 @@ func _ready() -> void:
 	set_process(false)
 	set_physics_process(false)
 	var errors: PackedStringArray = _parse_arguments(OS.get_cmdline_user_args())
+	if _match:
+		errors.append_array(_read_secrets())
 	if not errors.is_empty():
 		for error: String in errors:
 			printerr(error)
@@ -50,7 +59,7 @@ func _ready() -> void:
 	# Las consultas físicas necesitan que el árbol ya haya avanzado un paso.
 	await get_tree().physics_frame
 	_transport = NetEnetTransport.new()
-	if not _transport.listen(_bind, _port, MAX_PEERS):
+	if not _transport.listen(_bind, _port, MAX_PEERS, _tls):
 		printerr("No se puede escuchar en %s:%d" % [_bind, _port])
 		get_tree().quit(EXIT_FAILED)
 		return
@@ -62,6 +71,8 @@ func _ready() -> void:
 	_server.min_players = _min_players
 	_server.once = _once
 	_server.race_seed = _seed
+	if _match:
+		_server.open_match(_match_id, _ticket_key, _players)
 	_server.logged.connect(_write)
 	# Sin límite, el bucle headless ocuparía un núcleo entero.
 	Engine.max_fps = 120
@@ -151,10 +162,14 @@ func _write(event: String, data: Dictionary) -> void:
 func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var numbers: Dictionary[String, int] = {"--port": _port, "--participants": _participants,
-			"--laps": _laps, "--min-players": _min_players, "--seed": _seed}
+			"--laps": _laps, "--min-players": _min_players, "--seed": _seed,
+			"--players": _players}
 	for argument: String in arguments:
 		if argument == "--once":
 			_once = true
+			continue
+		if argument == "--match":
+			_match = true
 			continue
 		var parts: PackedStringArray = argument.split("=", true, 1)
 		var key: String = parts[0]
@@ -175,6 +190,11 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 	_laps = numbers["--laps"]
 	_min_players = numbers["--min-players"]
 	_seed = numbers["--seed"]
+	_players = numbers["--players"]
+	if _match and (_players < 1 or _players > _participants):
+		errors.append("--match exige --players entre 1 y --participants")
+	elif not _match and _players != 0:
+		errors.append("--players solo se usa con --match")
 	if _port < 1 or _port > 65535:
 		errors.append("--port debe estar entre 1 y 65535")
 	if _participants < 2 or _participants > RaceConfig.MAX_PARTICIPANTS:
@@ -183,4 +203,25 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 		errors.append("--laps debe estar entre 1 y %d" % NetMessages.MAX_LAPS)
 	if _min_players < 1 or _min_players > _participants:
 		errors.append("--min-players debe estar entre 1 y --participants")
+	return errors
+
+
+# Lee los datos de la partida y los borra del entorno. Los mensajes nombran la
+# variable, nunca su valor.
+func _read_secrets() -> PackedStringArray:
+	var values: Dictionary[String, String] = {}
+	for name: String in ["TOYBOLT_MATCH_ID", "TOYBOLT_TICKET_KEY", "TOYBOLT_TLS_KEY",
+			"TOYBOLT_TLS_CERT"]:
+		values[name] = OS.get_environment(name)
+		OS.unset_environment(name)
+	var errors := PackedStringArray()
+	_match_id = NetTicket.uuid_bytes(values["TOYBOLT_MATCH_ID"])
+	if _match_id.is_empty():
+		errors.append("TOYBOLT_MATCH_ID falta o no es un UUID")
+	_ticket_key = NetTicket.key_bytes(values["TOYBOLT_TICKET_KEY"])
+	if _ticket_key.is_empty():
+		errors.append("TOYBOLT_TICKET_KEY falta o no son 64 caracteres hexadecimales")
+	_tls = NetEnetTransport.server_tls(values["TOYBOLT_TLS_CERT"], values["TOYBOLT_TLS_KEY"])
+	if _tls == null:
+		errors.append("TOYBOLT_TLS_KEY o TOYBOLT_TLS_CERT faltan o no son PEM válidos")
 	return errors

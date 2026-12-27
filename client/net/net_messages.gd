@@ -13,17 +13,22 @@ static func type_of(data: PackedByteArray) -> int:
 	return -1 if data.is_empty() else data[0]
 
 
-## secret vacío al entrar por primera vez.
-static func hello(secret: PackedByteArray, category: int, archetype: int, color: int,
+## credential: el secreto de reconexión, un pase o vacío; se distingue por el tamaño.
+static func hello(credential: PackedByteArray, category: int, archetype: int, color: int,
 		version: int = NetProtocol.VERSION) -> PackedByteArray:
 	var writer := NetWriter.new(NetProtocol.Message.HELLO)
 	writer.u32(NetProtocol.MAGIC)
 	writer.u16(version)
-	var known: bool = secret.size() == NetProtocol.SECRET_SIZE
-	writer.u8(1 if known else 0)
-	var blank := PackedByteArray()
-	blank.resize(NetProtocol.SECRET_SIZE)
-	writer.bytes(secret if known else blank)
+	var kind: NetProtocol.Credential = NetProtocol.Credential.NONE
+	if credential.size() == NetProtocol.SECRET_SIZE:
+		kind = NetProtocol.Credential.SECRET
+	elif credential.size() == NetTicket.SIZE:
+		kind = NetProtocol.Credential.TICKET
+	writer.u8(kind)
+	var field: PackedByteArray = credential.duplicate() \
+			if kind != NetProtocol.Credential.NONE else PackedByteArray()
+	field.resize(NetProtocol.CREDENTIAL_SIZE)
+	writer.bytes(field)
 	writer.u8(category)
 	writer.u8(archetype)
 	writer.u8(color)
@@ -39,16 +44,29 @@ static func decode_hello(data: PackedByteArray) -> Dictionary:
 		return {}
 	if version != NetProtocol.VERSION:
 		return {"version": version}
-	var known: bool = reader.ranged(reader.u8(), 0, 1) == 1
-	var secret: PackedByteArray = reader.bytes(NetProtocol.SECRET_SIZE)
+	var kind: int = reader.ranged(reader.u8(), 0, NetProtocol.Credential.TICKET)
+	var field: PackedByteArray = reader.bytes(NetProtocol.CREDENTIAL_SIZE)
 	var result: Dictionary = {
 		"version": version,
-		"secret": secret if known else PackedByteArray(),
+		"secret": PackedByteArray(),
+		"ticket": PackedByteArray(),
 		"category": reader.ranged(reader.u8(), 0, 1),
 		"archetype": reader.ranged(reader.u8(), 0, RaceSetup.ARCHETYPES.size() - 1),
 		"color": reader.ranged(reader.u8(), 0, NetProtocol.COLOR_COUNT - 1),
 	}
-	return result if reader.finished() else {}
+	if not reader.finished():
+		return {}
+	var used: int = 0
+	if kind == NetProtocol.Credential.SECRET:
+		used = NetProtocol.SECRET_SIZE
+		result["secret"] = field.slice(0, used)
+	elif kind == NetProtocol.Credential.TICKET:
+		used = NetTicket.SIZE
+		result["ticket"] = field
+	for index: int in range(used, field.size()):
+		if field[index] != 0:
+			return {}
+	return result
 
 
 static func simple(message: NetProtocol.Message) -> PackedByteArray:
@@ -111,7 +129,7 @@ static func decode_reason(data: PackedByteArray) -> Dictionary:
 	if message != NetProtocol.Message.REJECT and message != NetProtocol.Message.GOODBYE:
 		return {}
 	var result: Dictionary = {
-		"reason": reader.ranged(reader.u8(), 1, NetProtocol.Reason.REPLACED),
+		"reason": reader.ranged(reader.u8(), 1, NetProtocol.Reason.INVALID_TICKET),
 		"version": reader.u16(),
 	}
 	return result if reader.finished() else {}

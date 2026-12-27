@@ -34,6 +34,17 @@ func login() -> HttpJson.Response:
 	return _keep_session(response)
 
 
+## Acceso vigente, para la cabecera del WebSocket.
+func access_token() -> String:
+	return _access
+
+
+## Cualquier ruta /v1 con la sesión y su renovación compartida.
+func request(method: HTTPClient.Method, path: String, body: Variant = null,
+		headers: PackedStringArray = PackedStringArray()) -> HttpJson.Response:
+	return await _call(method, path, body, headers)
+
+
 func get_profile() -> HttpJson.Response:
 	return await _call(HTTPClient.METHOD_GET, "/profile")
 
