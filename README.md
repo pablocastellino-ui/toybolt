@@ -61,7 +61,7 @@ Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, co
 Los modelos y texturas se generan con Blender 5.3 (`blender` en el PATH o su ruta completa):
 
 ```powershell
-blender --background --factory-startup --python art/vehicles/build_coupe.py
+blender --background --factory-startup --python art/vehicles/build_hatch.py
 blender --background --factory-startup --python art/kitchen/build_props.py
 blender --background --factory-startup --python art/kitchen/build_textures.py
 ```
@@ -70,6 +70,12 @@ Tras cambiar la geometría, los materiales o la luz de la Cocina hay que hornear
 
 ```powershell
 tools/bake_track.ps1
+```
+
+El flujo completo del auto, con medidas y materiales, está en `docs/flujo-autos.md`. Para inspeccionarlo en una vitrina:
+
+```powershell
+godot --path client res://presentation/vehicle_showcase.tscn
 ```
 
 ## Medir el dibujo

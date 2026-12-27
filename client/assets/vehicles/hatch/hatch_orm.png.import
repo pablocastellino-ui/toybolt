@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ssuh15cb0sd3"
-path.bptc="res://.godot/imported/coupe_orm.png-fb93e4d3ba7a1334aba87430b1f44bfc.bptc.ctex"
+uid="uid://dlbmwuo4u3np5"
+path.bptc="res://.godot/imported/hatch_orm.png-7982d78268eca621babe36818940d7cd.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/vehicles/coupe/coupe_orm.png"
-dest_files=["res://.godot/imported/coupe_orm.png-fb93e4d3ba7a1334aba87430b1f44bfc.bptc.ctex"]
+source_file="res://assets/vehicles/hatch/hatch_orm.png"
+dest_files=["res://.godot/imported/hatch_orm.png-7982d78268eca621babe36818940d7cd.bptc.ctex"]
 
 [params]
 

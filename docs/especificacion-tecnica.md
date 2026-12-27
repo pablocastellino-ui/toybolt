@@ -389,10 +389,10 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 |---|---|
 | Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
-| Vehículos | Un solo material (`toy_vehicle.gdshader`): una máscara separa pintura, franjas y barniz, y cada participante cambia solo el color |
+| Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Flujo completo en [flujo-autos.md](flujo-autos.md) |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
 | Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
-| Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81) |
+| Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81). La vitrina `vehicle_showcase.tscn` ya la usa |
 | Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState` y activa piezas y partículas; la simulación no cambia |
 
 ### Calidad gráfica (RF-83)

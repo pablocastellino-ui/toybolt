@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cpy7sm2vwi53p"
-path="res://.godot/imported/coupe.glb-1ac66cff2d36b85f66964d585dc31832.scn"
+uid="uid://bbq2mjttxf311"
+path="res://.godot/imported/hatch.glb-555bbbb683c9d89b25d0ae76f7b18337.scn"
 
 [deps]
 
-source_file="res://assets/vehicles/coupe/coupe.glb"
-dest_files=["res://.godot/imported/coupe.glb-1ac66cff2d36b85f66964d585dc31832.scn"]
+source_file="res://assets/vehicles/hatch/hatch.glb"
+dest_files=["res://.godot/imported/hatch.glb-555bbbb683c9d89b25d0ae76f7b18337.scn"]
 
 [params]
 

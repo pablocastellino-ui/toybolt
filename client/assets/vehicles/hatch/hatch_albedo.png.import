@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://iqx7cyp0vq8l"
-path.bptc="res://.godot/imported/coupe_mask.png-32f16f9231c2942cdecaef57cc6de1d0.bptc.ctex"
+uid="uid://28880eofkfu"
+path.bptc="res://.godot/imported/hatch_albedo.png-dab63cd475fa5c64db3bdb7d78945b24.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/vehicles/coupe/coupe_mask.png"
-dest_files=["res://.godot/imported/coupe_mask.png-32f16f9231c2942cdecaef57cc6de1d0.bptc.ctex"]
+source_file="res://assets/vehicles/hatch/hatch_albedo.png"
+dest_files=["res://.godot/imported/hatch_albedo.png-dab63cd475fa5c64db3bdb7d78945b24.bptc.ctex"]
 
 [params]
 

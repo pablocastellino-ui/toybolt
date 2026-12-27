@@ -1,0 +1,138 @@
+# Toybolt: flujo para autos de metal a escala
+
+Cómo se hizo el auto "hatch" y cómo repetirlo con otro modelo. Los nombres de nodos y parámetros están en inglés, como en Blender 5.3 y Godot 4.7.
+
+| Pieza | Archivo |
+|---|---|
+| Malla, UV, texturas y exportación (`bpy`) | `art/vehicles/build_hatch.py` |
+| Modelo y texturas | `client/assets/vehicles/hatch/` |
+| Pintura y cristal | `client/presentation/toy_vehicle.gdshader`, `toy_glass.gdshader` |
+| Montaje en el juego | `client/presentation/hatch_model.gd`, `vehicle_view.gd` |
+| Vitrina con lente macro | `client/presentation/vehicle_showcase.tscn` y `.gd`, `studio_sky.gdshader` |
+
+```powershell
+blender --background --factory-startup --python art/vehicles/build_hatch.py
+blender --background --factory-startup --python art/vehicles/build_hatch.py -- --preview C:/temp/hatch.png --blend C:/temp/hatch.blend
+godot --path client res://presentation/vehicle_showcase.tscn
+```
+
+`--preview` dibuja cuatro vistas en Cycles con el material de la sección 2; `--blend` guarda esa escena para abrirla en Blender.
+
+---
+
+## 1. Blender: modelado
+
+### Medidas
+
+Se modela en unidades del juego, con **Unit Scale** 1, y no se escala en Godot: a 6 cm reales, los sesgos de sombra, el plano `near` y la física pierden precisión. La silueta es de un compacto de tres puertas inventado: trompa caída con cuatro faros redondos, techo largo con alerón y portón casi vertical.
+
+| Medida | Miniatura 1:64 | En Blender y Godot |
+|---|---:|---:|
+| Largo de la carrocería | 58,3 mm (0,0583 m) | 3,30 |
+| Largo con paragolpes | 62 mm | 3,51 |
+| Ancho sin espejos | 29 mm | 1,66 |
+| Alto desde el suelo | 25 mm | 1,42 |
+| Entre ejes | 35 mm | 2,00 |
+| Diámetro de rueda | 12,7 mm | 0,72 |
+
+- 1 unidad equivale a 17,7 mm de miniatura. En la escala de las pistas (1 m = 40 unidades) el auto mide 8 cm: algo más que un 1:64, para conservar el tamaño de choque existente.
+- El ancho supera en cerca de un 15 % la proporción de un auto real, y la rueda en un 40 %. Es la deformación habitual de una miniatura.
+- Origen en el centro del vehículo y suelo en Z = -1,15. La rueda tiene su origen en el eje, para poder girarla.
+
+### Detalles exagerados
+
+| Detalle | Valor (unidades) | Cómo se hace |
+|---|---|---|
+| Uniones de puertas, capó y portón | 0,026 de ancho, 0,014 de hondo (0,46 mm; a escala real serían 3 cm) | Mapa de normales, con fondo redondeado por la pintura gruesa |
+| Espesor de la chapa | 0,055 | Habitáculo hueco (`Boolean`, solver `Exact`) y ventanillas recortadas |
+| Bordes de la carrocería | Radio de 0,05 a 0,10 | Geometría. Las normales vienen de la malla sin cortar (`Data Transfer`) |
+| Base | Placa de metal sin pintar, 2 remaches, 2 tornillos, texto en relieve y punto de colada | Geometría y normales |
+| Ejes | Alambre de 0,064 de diámetro, visible desde abajo; cabeza aplastada en la llanta | Geometría |
+| Líneas de molde | 0,004 a 0,006 de alto en paragolpes y banda de rodadura | Mapa de normales |
+| Burletes y franja superior | Borde irregular de 0,001 | Pintados, como una tampografía |
+
+### Ruedas y cristales
+
+- **Ruedas:** neumático de goma mate (`Roughness` 0,82) con surcos simples y llanta de plástico duro brillante, con cinco agujeros reales. Un neumático de plástico brillante se lee como juguete económico, no como miniatura de colección.
+- **Cristales:** una pieza de plástico detrás de la chapa, apenas curva. En Cycles lleva `Transmission Weight` 1 e `IOR` 1,49 (acrílico). En Godot es un tinte transparente con el reflejo de ese índice, sin refracción: desviar el fondo exige leer la pantalla y apenas se nota en una pieza tan fina.
+
+Presupuesto: 13.762 triángulos con cuatro ruedas (máximo 15.000) y 2 materiales.
+
+---
+
+## 2. Blender: materiales y texturas
+
+### Pintura con `Principled BSDF`
+
+La función `principled()` del script arma estos nodos:
+
+| Entrada | Valor | Motivo |
+|---|---|---|
+| `Base Color` | Color de la paleta, mezclado con la franja por máscara | Un solo juego de texturas para los 8 colores |
+| `Metallic` | 0,25 a 0,60, distinto en cada escama | Más alto parece cromo de color |
+| `Roughness` | 0,35 ± 0,07 desde el mapa | La capa de color es satinada; el brillo lo da la laca |
+| `Coat Weight` | 1; baja en uniones y rayones | Laca transparente gruesa |
+| `Coat Roughness` | 0,06 | Un auto real pulido tiene cerca de 0,02 |
+| `Coat IOR` | 1,5 | |
+
+**Escamas (metal flake):** `Voronoi Texture` con `Scale` 160 en coordenadas `Object`. Su `Color` varía `Metallic`. Las escamas reales no se achican con el auto: a 1:64 el grano se ve grande, pero el contraste debe ser bajo. Con contraste alto parece camuflaje.
+
+### Micro-imperfecciones
+
+| Efecto | Dónde | Valor |
+|---|---|---|
+| Huellas en cristales | `Roughness`: crestas curvas dentro de un óvalo | Hasta +0,16; solo se ven en el reflejo |
+| Polvo en hendiduras | Color bajo la pintura, donde la máscara baja | Hasta 35 % de `#8C8272` |
+| Laca irregular | `Roughness`, ruido en dos escalas | ±0,05 y ±0,02 |
+| Laca ondulada | Normales, ruido amplio | 0,0012 de alto |
+| Pelos de lustrado | Quitan barniz y suben `Roughness` | 26 trazos de hasta 0,30 de largo |
+
+### Exportación a `.glb`
+
+El script ya hace estos pasos; la lista sirve para un modelo hecho a mano.
+
+- [ ] Escala y rotación aplicadas (`Ctrl+A` > **Rotation & Scale**); escala 1 en todos los objetos.
+- [ ] Modificadores aplicados, o **Apply Modifiers** activo. `Triangulate` al final, con **Keep Normals**.
+- [ ] Malla cerrada: un triángulo nulo o un borde abierto hace fallar `Boolean`.
+- [ ] Normales hacia afuera (**Face Orientation** en azul). **Normals** y **Tangents** activos al exportar.
+- [ ] Frente hacia +Y en Blender: con **+Y Up** queda en -Z, el frente de Godot.
+- [ ] Objetos `Body`, `Wheel` y `Glass`; un solo mapa UV, sin superposiciones.
+- [ ] Pivotes: carrocería en el centro del vehículo y rueda en su eje, con la cara exterior hacia +X.
+- [ ] Materiales en **Placeholder**: los de Godot los asigna `hatch_model.gd`.
+- [ ] Texturas: albedo en sRGB; ORM (oclusión, rugosidad, metálico), normales (OpenGL, +Y) y máscara en **Non-Color**.
+
+---
+
+## 3. Godot: luz, cámara y reflejos
+
+Valores de la vitrina. **En carrera no hay desenfoque**, porque reduce la legibilidad (RF-81).
+
+| Nodo | Parámetros |
+|---|---|
+| `WorldEnvironment` | `tonemap_mode` AgX; `glow_intensity` 0,3, `glow_hdr_threshold` 1,4, mezcla Screen; `ssao_radius` 0,35; `ssr_enabled`; SDFGI apagado |
+| Cielo | `studio_sky.gdshader`: habitación, ventana y dos softboxes con energía mayor que 1. Cumple el papel de un HDRI, sin archivos de terceros |
+| `Camera3D` | `fov` 24, `near` 0,05, `far` 200, a 9,5 unidades |
+| `CameraAttributesPractical` | `dof_blur_amount` 0,13; transición de 2 (cerca) y 3 (lejos); bokeh hexagonal, calidad alta |
+| `DirectionalLight3D` | `light_angular_distance` 1,5; `shadow_bias` 0,02; `shadow_normal_bias` 2; `light_specular` 0 |
+| `OmniLight3D` | Relleno con `light_size` 0,8 y `light_specular` 0 |
+| `ReflectionProbe` | `box_projection`, `intensity` 0,8, `UPDATE_ONCE`, sin el auto (`cull_mask`) |
+
+- **Foco:** las distancias se recalculan en cada fotograma según la órbita. El auto queda casi todo nítido y la mesa se desenfoca adelante y atrás. Desenfocar también el auto se ve bien en una foto fija, pero molesta al inspeccionarlo.
+- **FOV corto y cámara cerca:** aplana la perspectiva como un lente macro. Un FOV de 60 o más hace que parezca un auto real.
+- **Brillo del sol en 0:** sobre laca lisa y cristal, el reflejo directo quema el portón. La ventana del cielo ya refleja esa fuente con su forma.
+- **`shadow_normal_bias` bajo:** con penumbra ancha deja una trama visible en la madera y la pintura.
+- **SDFGI:** no aporta en una escena de un objeto sobre una mesa, y ensucia los reflejos.
+
+---
+
+## 4. Vitrina
+
+| Control | Efecto |
+|---|---|
+| Arrastrar con botón izquierdo | Órbita suave; inclinación de 4° a 75° |
+| Rueda | Acercamiento, de 5,5 a 16 unidades |
+| L | Cambia la luz: Mañana, Estudio, Velador |
+| Izquierda / Derecha | Cambia entre los 8 colores |
+| Escape | Sale |
+
+Tiene un balanceo leve y gira sola tras 3 segundos sin uso. Admite `--paint=N`, `--light=N`, `--yaw=GRADOS`, `--pitch=GRADOS`, `--distance=N` y `--shot=RUTA.png`, que guarda una captura y termina. Todavía no se abre desde los menús.

@@ -39,7 +39,7 @@ Un objeto del escenario puede superar el 50 % si es pequeño y no está junto a 
 | Turquesa | `#30C0C7` | Plástico brillante |
 | Blanco | `#F5F3ED` | Metal pintado |
 
-Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El alerón lleva el color de la carrocería, para reconocer al rival desde atrás. Las franjas son crema, o tinta en los autos blanco y amarillo. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1` y plástico gris `#6E747C`.
+Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El portón, el techo, el alerón y los paragolpes llevan el color de la carrocería, para reconocer al rival desde atrás. La franja doble del capó, el techo y el portón es crema, o tinta en los autos blanco y amarillo. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1`, plástico negro `#232427` y plástico gris `#6E747C`.
 
 ---
 
@@ -99,11 +99,13 @@ Valores iniciales de `StandardMaterial3D`.
 |---|---:|---:|---:|
 | Plástico brillante | 0 | 0,30 | 0,3 |
 | Metal pintado | 0 | 0,35 | 0,8 |
+| Metal pintado con escamas (autos) | 0,3 | 0,35 | 1,0 |
+| Esmalte liso (autos en colores de plástico) | 0 | 0,35 | 0,7 |
 | Cromo | 1 | 0,12 | 0 |
 | Goma | 0 | 0,85 | 0 |
 | Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
 
-El metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste es de **uso leve**: rayones y pintura saltada en aristas y zonas de contacto, sin cubrir más del 10 % del vehículo.
+Los autos rojo, azul, violeta y blanco llevan escamas de metal muy sutiles, como una miniatura de colección; los valores están en [flujo-autos.md](flujo-autos.md). El resto del metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste es de **uso leve**, sin cubrir más del 10 % del vehículo. El auto actual es de colección: tiene pelos de lustrado, polvo en las uniones y huellas en los vidrios, casi sin pintura saltada.
 
 ---
 
@@ -149,7 +151,7 @@ Es un cálculo sobre colores planos. La luz y los reflejos de cada pista los mod
 
 ## 9. Vehículos, efectos y ambiente
 
-**Conductor.** Los vehículos no llevan conductor. Los vidrios son oscuros, como en un auto de metal a escala.
+**Conductor.** Los vehículos no llevan conductor. Los vidrios son de plástico ahumado y dejan ver el interior, como en un auto de metal a escala.
 
 **Daño por etapas (RF-82).** Los umbrales son valores iniciales.
 

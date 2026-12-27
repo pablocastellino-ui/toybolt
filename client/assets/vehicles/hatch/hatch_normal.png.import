@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh2pgnme5kh4o"
-path.bptc="res://.godot/imported/coupe_albedo.png-18dc8991b5245c56d9147398719188a7.bptc.ctex"
+uid="uid://oeyj4pffhviy"
+path.bptc="res://.godot/imported/hatch_normal.png-d700cc2e66e9c17a60ca34616b879574.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/vehicles/coupe/coupe_albedo.png"
-dest_files=["res://.godot/imported/coupe_albedo.png-18dc8991b5245c56d9147398719188a7.bptc.ctex"]
+source_file="res://assets/vehicles/hatch/hatch_normal.png"
+dest_files=["res://.godot/imported/hatch_normal.png-d700cc2e66e9c17a60ca34616b879574.bptc.ctex"]
 
 [params]
 
@@ -22,7 +22,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

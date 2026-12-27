@@ -2,9 +2,7 @@ extends Node3D
 ## Auto con acabado de juguete y avión con primitivas. El origen es el centro del vehículo; el frente es -Z.
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
-const CoupeModel: GDScript = preload("res://presentation/coupe_model.gd")
-
-const WHEEL_RADIUS: float = 0.45
+const HatchModel: GDScript = preload("res://presentation/hatch_model.gd")
 
 var category: VehicleState.Category = VehicleState.Category.GROUND
 ## Color principal de la carrocería.
@@ -25,7 +23,7 @@ func _ready() -> void:
 
 func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -> void:
 	for wheel: Node3D in _wheels:
-		wheel.rotate_x(-forward_speed / WHEEL_RADIUS * delta)
+		wheel.rotate_x(-forward_speed / HatchModel.WHEEL_RADIUS * delta)
 	for pivot: Node3D in _front_pivots:
 		var direction: float = -1.0 if forward_speed < 0.0 else 1.0
 		pivot.rotation.y = clampf(yaw_rate * 0.2 * direction, -0.45, 0.45)
@@ -36,13 +34,14 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 
 
 func _build_car() -> void:
-	var model: CoupeModel = CoupeModel.new(paint)
+	var model: HatchModel = HatchModel.new(paint)
 	add_child(model.body())
-	for side: float in [-0.85, 0.85]:
-		for end: float in [-0.95, 0.95]:
+	add_child(model.glass())
+	for side: float in [-HatchModel.WHEEL_OFFSET.x, HatchModel.WHEEL_OFFSET.x]:
+		for end: float in [-HatchModel.WHEEL_OFFSET.y, HatchModel.WHEEL_OFFSET.y]:
 			var pivot := Node3D.new()
 			# Las ruedas apoyan en el suelo, 1,15 por debajo del centro.
-			pivot.position = Vector3(side, WHEEL_RADIUS - 1.15, end)
+			pivot.position = Vector3(side, HatchModel.WHEEL_RADIUS - 1.15, end)
 			add_child(pivot)
 			var wheel := Node3D.new()
 			pivot.add_child(wheel)
