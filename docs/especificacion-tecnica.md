@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.14 (borrador para revisión) |
+| Versión | 0.15 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -553,6 +553,22 @@ Cada cambio ejecuta formato, pruebas y exportación. Una versión etiquetada gen
 | Manual | Mando, accesibilidad, traducciones y sensación de manejo |
 
 El balance entre bots detecta desvíos, pero el margen de 3 % debe confirmarse con jugadores, como exige la especificación funcional.
+
+**Resultado de las simulaciones en Cocina (27/12/2026)**
+
+`tools/simulate.ps1 -Races 100`, semillas 1 a 100 por categoría, 8 bots en Normal y 3 vueltas. Cumple el criterio de aceptación 2 de la especificación funcional para esta pista.
+
+| | Autos | Aviones |
+|---|---|---|
+| Carreras completas | 100 de 100 | 100 de 100 |
+| Vehículos sin terminar | 0 | 0 |
+| Reapariciones por atasco o caída | 0 | 0 |
+| Reapariciones por desarme | 103 | 134 |
+| Tiempo medio del ganador | 230,4 s | 226,5 s |
+| Victorias saliendo 1.º o 2.º | 64 % | 63 % |
+| Victorias por arquetipo (ligero, equilibrado, pesado, ágil) | 40, 20, 32 y 8 % | 43, 21, 16 y 20 % |
+
+Autos y aviones difieren un 1,7 % en el tiempo medio del ganador, en carreras de una sola categoría. El puesto de salida y el arquetipo ligero pesan mucho; se revisarán con los datos de las pruebas con jugadores.
 
 ---
 
