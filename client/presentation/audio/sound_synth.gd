@@ -18,6 +18,8 @@ static func create_all() -> Dictionary[String, AudioStreamWAV]:
 		"turbo": _sweep(120.0, 420.0, 0.6, 0.6),
 		"bubble": _sweep(500.0, 1100.0, 0.2, 0.0),
 		"glue": _sweep(260.0, 80.0, 0.3, 0.3),
+		"smoke": _sweep(120.0, 60.0, 0.7, 1.6),
+		"burst": _repeat(_sweep(700.0, 160.0, 0.07, 1.0), 10, 5.0 / 60.0),
 		"hit": _sweep(180.0, 50.0, 0.3, 0.8),
 		"bump": _sweep(130.0, 70.0, 0.1, 0.6),
 	}
@@ -67,6 +69,17 @@ static func _sweep(from: float, to: float, seconds: float, noise: float) -> Audi
 		samples.append(lerpf(sin(phase), random.randf_range(-1.0, 1.0), noise * 0.5)
 				* envelope * 0.7)
 	return _wav(samples)
+
+
+# El mismo golpe varias veces, con la cadencia de la ráfaga.
+static func _repeat(sound: AudioStreamWAV, times: int, seconds: float) -> AudioStreamWAV:
+	var piece: PackedByteArray = sound.data
+	piece.resize(int(seconds * RATE) * 2)
+	var data := PackedByteArray()
+	for index: int in times:
+		data.append_array(piece)
+	sound.data = data
+	return sound
 
 
 static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:

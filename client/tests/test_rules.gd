@@ -33,7 +33,8 @@ func _walk(simulation: RaceSimulation, from: float, to: float,
 		var offset: float = lerpf(from, to, float(index) / steps)
 		vehicle.position = track.point_at(offset) + track.side_at(offset) * lateral \
 				+ Vector3.UP * 1.15
-		vehicle.linear_velocity = track.direction_at(offset) * 20.0 * signf(to - from)
+		vehicle.linear_velocity = track.direction_at(offset) \
+				* (to - from) / steps / SimClock.TICK_DELTA
 		RaceProgress.update(simulation.state, simulation.config, track, vehicle, events)
 	return events
 
@@ -75,14 +76,15 @@ func test_skipped_checkpoint_does_not_count() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture)
 	var vehicle: VehicleState = _at_line(simulation)
 	_walk(simulation, -4.0, 570.0)
-	# Pasa el control muy lejos de la calzada.
-	var events: Array[RaceEvent] = _walk(simulation, 570.0, 640.0, 30.0)
+	# Pasa el control a más de 100 u de la calzada.
+	var events: Array[RaceEvent] = _walk(simulation, 570.0, 640.0, 110.0)
 	events.append_array(_walk(simulation, 640.0, 1260.0))
 	assert_equal(Helper.count(events, RaceEvent.Type.CHECKPOINT_MISSED), 1, "un solo aviso")
 	assert_equal(vehicle.checkpoints_passed, 1, "no suma")
 	assert_true(vehicle.checkpoint_missed, "marcado")
-	_walk(simulation, 1260.0, 580.0)
-	events = _walk(simulation, 580.0, 620.0)
+	assert_true(vehicle.must_return, "hay que volver por donde salió")
+	_walk(simulation, 1260.0, 560.0)
+	events = _walk(simulation, 560.0, 620.0)
 	assert_equal(vehicle.checkpoints_passed, 2, "cuenta al volver")
 	assert_true(not vehicle.checkpoint_missed, "aviso limpio")
 

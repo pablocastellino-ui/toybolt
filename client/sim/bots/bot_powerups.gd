@@ -2,11 +2,16 @@ class_name BotPowerups
 extends RefCounted
 ## Uso de powerups por ocasión, con el tiempo de reacción de la dificultad.
 
-const MISSILE_MIN: float = 6.0
-const MISSILE_MAX: float = 70.0
-const THREAT_DISTANCE: float = 40.0
-const BEHIND_MAX: float = 20.0
-## Giro de la pista en los próximos 40 u que todavía se considera recta.
+const MISSILE_MIN: float = 12.0
+const MISSILE_MAX: float = 140.0
+## Parte del alcance de la ráfaga a la que un bot la dispara.
+const BURST_REACH: float = 0.7
+const THREAT_DISTANCE: float = 80.0
+## Un misil a esta distancia amenaza aunque apunte a otro.
+const STRAY_DISTANCE: float = 24.0
+const BEHIND_MIN: float = 4.0
+const BEHIND_MAX: float = 40.0
+## Giro de la pista en los próximos 80 u que todavía se considera recta.
 const STRAIGHT_BEND: float = 0.35
 
 
@@ -47,17 +52,19 @@ static func _is_useful(def: PowerupDef, vehicle: VehicleState, state: RaceState,
 		PowerupDef.Kind.TURBO_CELL:
 			var now: Vector3 = track.direction_at(vehicle.track_offset)
 			return vehicle.slow_ticks == 0 \
-					and now.angle_to(track.direction_at(vehicle.track_offset + 20.0)) \
-							< STRAIGHT_BEND \
 					and now.angle_to(track.direction_at(vehicle.track_offset + 40.0)) \
 							< STRAIGHT_BEND \
+					and now.angle_to(track.direction_at(vehicle.track_offset + 80.0)) \
+							< STRAIGHT_BEND \
 					and (-Basis(vehicle.rotation).z).dot(now) > 0.9
-		PowerupDef.Kind.GLUE:
+		PowerupDef.Kind.BURST:
+			return not Burst.targets_for(state, vehicle, def.homing_distance * BURST_REACH).is_empty()
+		PowerupDef.Kind.GLUE, PowerupDef.Kind.SMOKE_TRAIL:
 			for other: VehicleState in state.vehicles:
 				if other.id == vehicle.id or not other.is_active():
 					continue
 				var behind: float = track.offset_delta(other.track_offset, vehicle.track_offset)
-				if behind > 2.0 and behind < BEHIND_MAX:
+				if behind > BEHIND_MIN and behind < BEHIND_MAX:
 					return true
 	return false
 
@@ -68,6 +75,6 @@ static func _is_threatened(vehicle: VehicleState, state: RaceState) -> bool:
 		if missile.owner_id == vehicle.id:
 			continue
 		var distance: float = missile.position.distance_to(vehicle.position)
-		if distance < THREAT_DISTANCE and (missile.target_id == vehicle.id or distance < 12.0):
+		if distance < THREAT_DISTANCE and (missile.target_id == vehicle.id or distance < STRAY_DISTANCE):
 			return true
 	return false

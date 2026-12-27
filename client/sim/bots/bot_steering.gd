@@ -1,45 +1,149 @@
 class_name BotSteering
 extends RefCounted
-## Elección de carril: cápsulas, rivales, pegamento y obstáculos fijos.
+## Elección de carril y nivel: cápsulas, rivales, pegamento y obstáculos
+## fijos y sueltos.
 
-const WALL_MARGIN: float = 2.0
+## Las pistas no tienen barandas: margen hasta el borde de la calzada.
+const WALL_MARGIN: float = 3.5
+## Margen extra en los tramos por encima de esta altura.
+const ELEVATED_HEIGHT: float = 2.0
+const ELEVATED_MARGIN: float = 1.0
+## Para esquivar un obstáculo en el piso se admite acercarse más al borde.
+const DODGE_MARGIN: float = 2.0
 const CAR_CLEARANCE: float = 2.4
-const GLUE_CLEARANCE: float = 3.5
+const PLANE_CLEARANCE: float = 5.0
+const GLUE_MARGIN: float = 1.0
+const CAR_SIGHT: float = 10.0
+const CAR_SIGHT_PER_SPEED: float = 0.4
+## Diferencia de altura a partir de la cual no estorba.
+const CAR_LEVEL_GAP: float = 3.0
+const PLANE_LEVEL_GAP: float = 2.5
+## Pasos que se mantiene un nivel antes de cambiar por un rival o una cápsula.
+const LEVEL_HOLD_TICKS: int = 90
 ## El barrido va algo elevado para que los cambios de pendiente no lo corten.
 const PROBE_LIFT: float = 0.7
 const PROBE_BACK: float = 2.0
+## Los sueltos desde esta masa se esquivan; los livianos se llevan por delante.
+const HEAVY_MASS: float = 0.4
+## Margen a cada lado de un obstáculo suelto, además de su contorno.
+const CAR_MARGIN: float = 1.4
+const PLANE_MARGIN: float = 3.0
+## Un avión pasa por encima si le sobra esta altura.
+const OVERFLY_GAP: float = 1.5
 ## Carriles que se prueban, relativos al deseado, cuando hay un obstáculo.
-const DODGES: Array[float] = [0.0, 3.0, -3.0, 5.5, -5.5]
+const DODGES: Array[float] = [0.0, 3.0, -3.0, 5.5, -5.5, 8.0, -8.0]
 
 
 static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		config: RaceConfig, track: TrackDefinition, world: SimWorld) -> void:
 	var difficulty: BotDifficulty = config.bot_difficulty
-	var limit: float = track.half_width - WALL_MARGIN
 	var air: bool = vehicle.category == VehicleState.Category.AIR
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
-	memory.height = tuning.flight_height
+	var speed: float = vehicle.linear_velocity.length()
+	var margin: float = WALL_MARGIN
+	var dodge_margin: float = DODGE_MARGIN
+	if track.point_at(vehicle.track_offset + speed * 0.5).y > ELEVATED_HEIGHT:
+		margin += ELEVATED_MARGIN
+		dodge_margin = margin
+	var limit: float = maxf(0.0, track.half_width - margin)
+	var dodge_limit: float = maxf(0.0, track.half_width - dodge_margin)
+	if memory.level < 0:
+		memory.level = vehicle.flight_level
+	memory.level_ticks += difficulty.decision_interval_ticks
+	var level: int = memory.level
 	var wanted: float = memory.lane + memory.line_error
 	var spot: CapsuleSpot = _capsule_ahead(vehicle, state, track, difficulty.sight_distance)
 	if spot != null:
 		var offset: float = track.closest_offset_near(spot.position,
-				vehicle.track_offset + _ahead(track, vehicle, spot.position), 4.0)
+				vehicle.track_offset + _ahead(track, vehicle, spot.position), 20.0)
 		var relative: Vector3 = spot.position - track.point_at(offset)
 		wanted = relative.dot(track.side_at(offset))
-		memory.height = relative.y
+		if air:
+			level = _nearest_level(tuning, relative.y)
 	wanted = clampf(wanted, -limit, limit)
 
 	var own: float = (vehicle.position - track.point_at(vehicle.track_offset)) \
 			.dot(track.side_at(vehicle.track_offset))
+	var sight: float = CAR_SIGHT + speed * CAR_SIGHT_PER_SPEED
+	var gap: float = PLANE_LEVEL_GAP if air else CAR_LEVEL_GAP
 	for other: VehicleState in state.vehicles:
 		if other.id == vehicle.id or not other.is_active():
 			continue
-		wanted = _avoid(vehicle, track, other.position, wanted, own, CAR_CLEARANCE, 10.0, limit)
+		# Un rival justo delante en el mismo nivel se pasa por otro.
+		if air and other.flight_level == level and spot == null \
+				and _blocks(vehicle, track, other.position, own, sight):
+			level = _other_level(tuning, level)
+			continue
+		wanted = _avoid(vehicle, track, other.position, wanted, own,
+				PLANE_CLEARANCE if air else CAR_CLEARANCE, sight, gap, limit)
 	for patch: GluePatch in state.glues:
-		wanted = _avoid(vehicle, track, patch.position, wanted, own, GLUE_CLEARANCE,
-				difficulty.sight_distance, limit)
-	memory.lateral = _clear_lane(vehicle, track, world, tuning, wanted, limit,
-			memory.height if air else 0.0)
+		wanted = _avoid(vehicle, track, patch.position, wanted, own,
+				config.powerups[patch.powerup].radius + GLUE_MARGIN,
+				difficulty.sight_distance, gap, limit)
+	# Histéresis: no se cambia de nivel dos veces seguidas.
+	if level != memory.level and memory.level_ticks < LEVEL_HOLD_TICKS:
+		level = memory.level
+	for movable: MovableState in state.movables:
+		var loose: MovableSpot = track.movables[movable.id]
+		if loose.def.mass < HEAVY_MASS or vehicle.position.distance_squared_to(movable.position) \
+				> difficulty.sight_distance * difficulty.sight_distance:
+			continue
+		var half_height: float = loose.def.size.y * 0.5
+		var footprint: float = loose.radius if loose.def.shape == MovableDef.Shape.SPHERE \
+				else maxf(loose.def.size.x, loose.def.size.z) * 0.5
+		if not air:
+			wanted = _avoid(vehicle, track, movable.position, wanted, own,
+					footprint + CAR_MARGIN, difficulty.sight_distance,
+					CAR_LEVEL_GAP + half_height, limit)
+			continue
+		# Si llega a la altura del nivel se pasa por el de arriba, sin histéresis.
+		var top: float = movable.position.y + half_height \
+				- track.point_at(vehicle.track_offset).y
+		if top + OVERFLY_GAP > tuning.level_height(level) \
+				and _ahead(track, vehicle, movable.position) > 0.5 \
+				and level + 1 < tuning.flight_levels.size() \
+				and absf(own + (movable.position - vehicle.position).dot(
+						track.side_at(vehicle.track_offset)) - wanted) < footprint + PLANE_MARGIN:
+			level += 1
+
+	var height: float = tuning.level_height(level) if air else 0.0
+	var lane: float = _clear_lane(vehicle, track, world, tuning, wanted, dodge_limit, height)
+	if is_nan(lane) and air:
+		# Obstáculo en todos los carriles de este nivel: se prueban los otros.
+		for other_level: int in tuning.flight_levels.size():
+			if other_level == level:
+				continue
+			lane = _clear_lane(vehicle, track, world, tuning, wanted, dodge_limit,
+					tuning.level_height(other_level))
+			if not is_nan(lane):
+				level = other_level
+				break
+	if air and level != memory.level:
+		memory.level = level
+		memory.level_ticks = 0
+	memory.lateral = wanted if is_nan(lane) else lane
+
+
+static func _nearest_level(tuning: VehicleTuning, height: float) -> int:
+	var best: int = 0
+	for level: int in tuning.flight_levels.size():
+		if absf(tuning.level_height(level) - height) < absf(tuning.level_height(best) - height):
+			best = level
+	return best
+
+
+# El nivel de arriba; desde el más alto, el de abajo.
+static func _other_level(tuning: VehicleTuning, level: int) -> int:
+	return level + 1 if level + 1 < tuning.flight_levels.size() else level - 1
+
+
+static func _blocks(vehicle: VehicleState, track: TrackDefinition, obstacle: Vector3,
+		own: float, sight: float) -> bool:
+	var to_obstacle: Vector3 = obstacle - vehicle.position
+	if to_obstacle.length_squared() > sight * sight or absf(to_obstacle.y) > PLANE_LEVEL_GAP:
+		return false
+	var side: float = own + to_obstacle.dot(track.side_at(vehicle.track_offset))
+	return _ahead(track, vehicle, obstacle) > 0.5 and absf(side - own) < PLANE_CLEARANCE
 
 
 # Distancia por la pista hasta un punto cercano; aproximada con la recta.
@@ -55,7 +159,7 @@ static func _capsule_ahead(vehicle: VehicleState, state: RaceState, track: Track
 	var best_cost: float = INF
 	for index: int in track.capsules.size():
 		var spot: CapsuleSpot = track.capsules[index]
-		if state.capsule_ticks[index] > 0 \
+		if spot.off_road or state.capsule_ticks[index] > 0 \
 				or not (damaged if spot.type == CapsuleSpot.Type.REPAIR else room):
 			continue
 		var to_spot: Vector3 = spot.position - vehicle.position
@@ -63,8 +167,8 @@ static func _capsule_ahead(vehicle: VehicleState, state: RaceState, track: Track
 			continue
 		var forward: float = _ahead(track, vehicle, spot.position)
 		# Fuera de alcance: detrás, de lado o en otro nivel.
-		var reach_height: float = 12.0 if vehicle.category == VehicleState.Category.AIR else 3.0
-		if forward < 4.0 or absf(to_spot.y) > reach_height or to_spot.length() > forward * 1.4:
+		var reach_height: float = 12.0 if vehicle.category == VehicleState.Category.AIR else CAR_LEVEL_GAP
+		if forward < 8.0 or absf(to_spot.y) > reach_height or to_spot.length() > forward * 1.4:
 			continue
 		var cost: float = to_spot.length()
 		if cost < best_cost:
@@ -74,9 +178,10 @@ static func _capsule_ahead(vehicle: VehicleState, state: RaceState, track: Track
 
 
 static func _avoid(vehicle: VehicleState, track: TrackDefinition, obstacle: Vector3,
-		wanted: float, own: float, clearance: float, sight: float, limit: float) -> float:
+		wanted: float, own: float, clearance: float, sight: float, gap: float,
+		limit: float) -> float:
 	var to_obstacle: Vector3 = obstacle - vehicle.position
-	if to_obstacle.length_squared() > sight * sight or absf(to_obstacle.y) > 3.0:
+	if to_obstacle.length_squared() > sight * sight or absf(to_obstacle.y) > gap:
 		return wanted
 	var forward: float = _ahead(track, vehicle, obstacle)
 	if forward <= 0.5:
@@ -90,9 +195,10 @@ static func _avoid(vehicle: VehicleState, track: TrackDefinition, obstacle: Vect
 	return clampf(moved, -limit, limit)
 
 
+# NAN si ningún carril está libre a esa altura.
 static func _clear_lane(vehicle: VehicleState, track: TrackDefinition, world: SimWorld,
 		tuning: VehicleTuning, wanted: float, limit: float, height: float) -> float:
-	var reach: float = 10.0 + vehicle.linear_velocity.length() * 0.4
+	var reach: float = 12.0 + vehicle.linear_velocity.length() * 0.6
 	var offset: float = vehicle.track_offset
 	var relative: Vector3 = vehicle.position - track.point_at(offset)
 	var own: float = relative.dot(track.side_at(offset))
@@ -108,7 +214,7 @@ static func _clear_lane(vehicle: VehicleState, track: TrackDefinition, world: Si
 		if _is_clear(world, start, middle, tuning.collision_radius) \
 				and _is_clear(world, middle, end, tuning.collision_radius):
 			return lane
-	return wanted
+	return NAN
 
 
 static func _lane_point(track: TrackDefinition, offset: float, lane: float,

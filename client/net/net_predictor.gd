@@ -6,18 +6,20 @@ extends RefCounted
 
 ## Diferencias con el servidor a partir de las cuales se repite el vehículo propio.
 const POSITION_THRESHOLD: float = 0.05
-const VELOCITY_THRESHOLD: float = 0.5
+const VELOCITY_THRESHOLD: float = 1.0
 const ANGLE_THRESHOLD: float = 0.02
 ## Con diferencias mayores, a un rival se lo vuelve a simular.
-const RIVAL_POSITION_LIMIT: float = 1.0
-const RIVAL_VELOCITY_LIMIT: float = 4.0
+const RIVAL_POSITION_LIMIT: float = 2.0
+const RIVAL_VELOCITY_LIMIT: float = 8.0
 ## Rival a esta distancia: el paso cuenta como choque cercano en las medidas.
-const CONTACT_DISTANCE: float = 5.0
+const CONTACT_DISTANCE: float = 8.0
 const MAX_STEPS_PER_UPDATE: int = 30
 ## Contadores que, si difieren, obligan a repetir.
 const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"bubble_ticks",
 	&"slow_ticks", &"respawn_ticks", &"immunity_ticks", &"integrity", &"inventory",
-	&"finish_tick", &"checkpoints_passed", &"use_held"]
+	&"finish_tick", &"checkpoints_passed", &"use_held", &"bump_ticks", &"air_ticks",
+	&"bounce_ticks", &"flight_level", &"pitch_held", &"must_return", &"stagger_ticks", &"smoke_ticks",
+	&"burst_ticks", &"tilt_ticks"]
 
 var config: RaceConfig
 var world: SimWorld
@@ -34,6 +36,7 @@ var _moved: NetHistory
 var _smoothing: NetSmoothing
 var _filter: NetEventFilter = NetEventFilter.new()
 var _props: NetPredictedProps
+var _movables: NetMovables
 ## Último estado del servidor ya procesado; -1 hasta el primero.
 var _server_tick: int = -1
 var _inputs: Array[VehicleInput] = []
@@ -58,6 +61,7 @@ func _init(client: NetClient, sim_world: SimWorld, definition: TrackDefinition) 
 	_moved = NetHistory.new(state.vehicles.size())
 	_smoothing = NetSmoothing.new(state.vehicles.size())
 	_props = NetPredictedProps.new(config, own_id)
+	_movables = NetMovables.new(track.movables, state.movables)
 	_own_inputs.resize(NetHistory.SIZE)
 	_own_input_ticks.resize(NetHistory.SIZE)
 	_own_input_ticks.fill(-1)
@@ -70,6 +74,7 @@ func update(delta: float) -> void:
 	var started: int = Time.get_ticks_usec()
 	advance_to(_client.local_tick)
 	_smoothing.decay(delta)
+	_movables.smoothing.decay(delta)
 	if _server_tick >= 0 and _client.online and state.phase == RaceState.Phase.RUNNING:
 		stats.update_usec.append(Time.get_ticks_usec() - started)
 
@@ -123,6 +128,19 @@ func view_rotation(id: int) -> Quaternion:
 	return _smoothing.rotations[id]
 
 
+## Estado del paso anterior de un obstáculo, para interpolar.
+func previous_movable(index: int) -> MovableState:
+	return _movables.at(state.movables, index, state.tick - 1)
+
+
+func movable_offset(index: int) -> Vector3:
+	return _movables.smoothing.offsets[index]
+
+
+func movable_rotation(index: int) -> Quaternion:
+	return _movables.smoothing.rotations[index]
+
+
 func _reconcile() -> void:
 	var server: RaceState = _client.state
 	var tick: int = _client.own_state_tick
@@ -141,6 +159,7 @@ func _reconcile() -> void:
 		for vehicle: VehicleState in server.vehicles:
 			if vehicle.id != own_id:
 				_correct_rival(vehicle, tick)
+		_movables.correct(state.movables, server.movables, tick, state.tick, stats)
 		_correct_own(tick)
 		state.glues = _props.glues_at(server.glues, _client.server_tick, state.tick,
 				state.glues)
@@ -161,6 +180,7 @@ func _snap(tick: int) -> void:
 		_history.put(tick, fresh)
 	state.tick = tick
 	state.phase = _phase_at(tick)
+	_movables.reset(state.movables, _client.state.movables, tick)
 	_props.forget_after(tick)
 	state.glues = _props.glues_at(_client.state.glues, _client.server_tick, tick)
 
@@ -190,6 +210,7 @@ func _correct_own(tick: int) -> void:
 		_moved.put(step, vehicle)
 		if step > config.countdown_ticks:
 			NetPredictionStep.collide(others, own_id, config, world, step, false)
+			_replay_movables(vehicle, step)
 			_own_effects(others, glues, step, false)
 		_history.put(step, vehicle)
 	state.vehicles[own_id] = vehicle
@@ -289,12 +310,16 @@ func _step() -> void:
 		_events.append(start)
 	var own: VehicleState = state.vehicles[own_id]
 	var was_waiting: bool = own.respawn_ticks > 0
+	var was_hopping: bool = own.bounce_ticks > 0
 	if tick > config.countdown_ticks:
 		for vehicle: VehicleState in state.vehicles:
 			if vehicle.id != own_id:
 				NetPredictionStep.move_rival(vehicle, _inputs[vehicle.id], tick - _server_tick,
 						config, world, track)
 		_move_own(own, tick)
+		if not was_hopping and own.bounce_ticks > 0:
+			_show(RaceEvent.new(tick, RaceEvent.Type.LANDED, own_id, own.position,
+					roundi(own.landing_speed)))
 		if was_waiting != (own.respawn_ticks > 0):
 			_show(RaceEvent.new(tick, RaceEvent.Type.RESPAWNED if was_waiting
 					else RaceEvent.Type.RESPAWN_STARTED, own_id, own.position,
@@ -307,6 +332,7 @@ func _step() -> void:
 					and not _filter.collided(event.vehicle_id, event.other_id, tick):
 				_contact_until = tick + NetEventFilter.WINDOW
 				_show(event)
+		_step_movables(tick)
 		_own_effects(state.vehicles, state.glues, tick, true)
 		for vehicle: VehicleState in state.vehicles:
 			if vehicle.id != own_id:
@@ -316,6 +342,37 @@ func _step() -> void:
 		_history.put(tick, vehicle)
 	for missile: MissileState in state.missiles:
 		_props.advance(missile, 1)
+
+
+# Como en el servidor: cada vehículo en orden y después los obstáculos.
+func _step_movables(tick: int) -> void:
+	if state.movables.is_empty():
+		return
+	var positions := PackedVector3Array()
+	for vehicle: VehicleState in state.vehicles:
+		var live: bool = vehicle.id == own_id \
+				or tick - _server_tick <= NetPredictionStep.RIVAL_HORIZON
+		if vehicle.is_active() and live:
+			var impact: MovableImpact = VehicleMovables.collide(
+					vehicle, state.movables, track.movables, config, world)
+			if vehicle.id == own_id:
+				var event: RaceEvent = VehicleMovables.event(state, vehicle, impact)
+				if event != null:
+					_contact_until = tick + NetEventFilter.WINDOW
+					_show(event)
+		positions.append(vehicle.position)
+	Movables.step(state.movables, track.movables, world, SimClock.TICK_DELTA, positions)
+	_movables.record(state.movables, tick)
+
+
+# La repetición choca contra los obstáculos tal como estaban, sin volver a moverlos.
+func _replay_movables(vehicle: VehicleState, tick: int) -> void:
+	if not vehicle.is_active():
+		return
+	var near: Array[MovableState] = _movables.copies_near(state.movables, vehicle.position,
+			tick - 1)
+	if not near.is_empty():
+		VehicleMovables.collide(vehicle, near, track.movables, config, world)
 
 
 func _move_own(vehicle: VehicleState, tick: int) -> void:
@@ -337,6 +394,7 @@ func _own_effects(vehicles: Array[VehicleState], glues: Array[GluePatch], tick: 
 	temp.vehicles = vehicles
 	var events: Array[RaceEvent] = []
 	PowerupSystem.use(temp, config, track, world, vehicle, input, events)
+	PowerupSystem.emit(temp, config, world, vehicle)
 	if not temp.missiles.is_empty() or not temp.glues.is_empty():
 		_props.add(tick, temp.missiles, temp.glues)
 		if live:

@@ -146,7 +146,7 @@ func test_car_does_not_cross_walls_with_turbo() -> void:
 			Vector3(1, 0, -4)]:
 		_start(GROUND)
 		_fixture.add_box(Vector3(0, 3, -20.25), Vector3(600, 6, 0.5))
-		_place(Vector3(0, 1.15, 0), direction, 50.0)
+		_place(Vector3(0, 1.15, 0), direction, 90.0)
 		_car.turbo_ticks = 120
 		var deepest: float = 0.0
 		for index: int in 180:
@@ -199,9 +199,10 @@ func test_plane_keeps_speed_and_corridor_with_extreme_inputs() -> void:
 
 func test_plane_levels_when_released() -> void:
 	_start(AIR)
-	_run(_input(0.0, 1.0, 0.0, false, 1.0), 40)
+	_run(_input(), 30)
+	_run(_input(0.0, 1.0, 0.0, false, 1.0), 10)
 	var angles: Vector3 = Basis(_car.rotation).get_euler()
-	assert_true(angles.x > 0.3, "no sube: %f" % angles.x)
+	assert_true(angles.x > 0.1, "no sube: %f" % angles.x)
 	assert_true(angles.z < -0.3, "no alabea: %f" % angles.z)
 	_run(_input(), 90)
 	angles = Basis(_car.rotation).get_euler()
@@ -226,7 +227,8 @@ func test_respawn_after_120_ticks() -> void:
 		var track: TrackDefinition = _fixture.track
 		var offset: float = 0.0
 		var expected_point: Vector3 = track.point_at(offset) \
-				+ track.side_at(offset) * (-1.5 * Respawn.LANE_SPACING)
+				+ track.side_at(offset) * (-1.5 * (Respawn.LANE_SPACING if category == GROUND
+						else Respawn.AIR_LANE_SPACING))
 		var away: Vector3 = _car.position - expected_point
 		away.y = 0.0
 		assert_true(away.length() < 0.1, "lejos del punto de reaparición: %f" % away.length())
@@ -290,7 +292,7 @@ func test_all_archetypes_complete_a_lap() -> void:
 	var fixture: Fixture = Fixture.create_test_track()
 	_fixture = fixture
 	var track: TrackDefinition = fixture.track
-	assert_true(track.length() > 700.0 and track.length() < 1000.0,
+	assert_true(track.length() > 1700.0 and track.length() < 2100.0,
 			"longitud %f" % track.length())
 	for category: VehicleState.Category in [GROUND, AIR]:
 		var config: RaceConfig = RaceSetup.create(4, category)

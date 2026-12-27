@@ -8,5 +8,5 @@ reaction_ticks = 18
 line_error = 1.0
 error_interval_ticks = 90
 decision_interval_ticks = 6
-sight_distance = 30.0
+sight_distance = 70.0
 hoard_ticks = 900

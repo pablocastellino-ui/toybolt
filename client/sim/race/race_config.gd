@@ -22,6 +22,14 @@ func tuning_for(category: VehicleState.Category) -> VehicleTuning:
 	return air_tuning if category == VehicleState.Category.AIR else ground_tuning
 
 
+## Índice del primer powerup de ese tipo; -1 si no participa.
+func powerup_of(kind: PowerupDef.Kind) -> int:
+	for index: int in powerups.size():
+		if powerups[index].kind == kind:
+			return index
+	return -1
+
+
 ## Devuelve los errores de configuración; vacío si es válida.
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()

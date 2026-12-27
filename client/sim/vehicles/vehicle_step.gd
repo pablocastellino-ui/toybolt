@@ -9,6 +9,9 @@ static func step(vehicle: VehicleState, input: VehicleInput, config: RaceConfig,
 	vehicle.immunity_ticks = maxi(0, vehicle.immunity_ticks - 1)
 	vehicle.bubble_ticks = maxi(0, vehicle.bubble_ticks - 1)
 	vehicle.slow_ticks = maxi(0, vehicle.slow_ticks - 1)
+	vehicle.bump_ticks = maxi(0, vehicle.bump_ticks - 1)
+	Stagger.advance(vehicle)
+	Tilt.advance(vehicle)
 	var stats: VehicleStats = config.participants[vehicle.id].stats
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
 	if vehicle.category == VehicleState.Category.AIR:

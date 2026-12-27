@@ -425,7 +425,29 @@ def painted():
     return albedo, 1.0, rough, 0.0, height, span
 
 
-MATERIALS = (floor, wood, paper, steel, plaster, ceramic, stone, cloth, painted)
+def plastic():
+    """Rampas: rayones a lo largo (U es el avance), roces y polvo asentado."""
+    n, span = 1024, 16.0
+    cloudy = fbm(n, 5, 5, 161, 5) - .5
+    grain = fbm(n, 256, 256, 162, 2) - .5
+    long_ = strokes(n, 163, 520, (40, 330), (.3, .7), (.15, 1.0), angle=0.0, spread=.09)
+    deep = strokes(n, 164, 34, (30, 180), (.7, 1.6), (.4, 1.0), angle=0.0, spread=.25, bend=.08)
+    cross = strokes(n, 165, 90, (10, 90), (.35, .7), (.2, .8), bend=.15)
+    dust = smooth(.44, .8, fbm(n, 10, 7, 166, 5)) * (.6 + .4 * fbm(n, 200, 200, 167, 2))
+    motes = strokes(n, 168, 420, (0, 3), (.5, 1.3), (.3, 1.0))
+    # El plástico rayado se ve más claro.
+    scratch = np.maximum(np.maximum(long_ * .6, cross * .5), deep)
+    gray = cloudy * .03 + scratch * .13 + dust * .05 + motes * .06 - deep * .04
+    albedo = tinted(mean_to(gray, .86), (1.0, 1.0, 1.0))
+    albedo += (color("#CDBFA8") * .92 - albedo) * (dust * .14)[..., None]
+    rough = .31 + scratch * .22 + dust * .24 + motes * .1 + cloudy * .06 + grain * .03
+    rough = np.clip(rough, .26, .75)
+    height = grain * .003 - long_ * .0025 - cross * .002 - deep * .010 + motes * .004 \
+        + (fbm(n, 6, 6, 169, 2) - .5) * .03
+    return albedo, 1.0, rough, 0.0, height, span
+
+
+MATERIALS = (floor, wood, paper, steel, plaster, ceramic, stone, cloth, painted, plastic)
 
 
 def seam(channels):

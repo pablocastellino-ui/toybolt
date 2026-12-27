@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MovableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/movables/movable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"milk"
+shape = 0
+size = Vector3(2.8, 7.6, 2.8)
+mass = 1.1
+friction = 0.55
+restitution = 0.15
+rolling_friction = 0.0
+linear_damping = 0.05
+angular_damping = 0.1

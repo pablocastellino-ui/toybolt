@@ -2,6 +2,14 @@ class_name GroundProfile
 extends RefCounted
 ## Perfil terrestre: suspensión de cuatro rayos, agarre lateral y derrape con turbo.
 
+## Pasos mínimos en el aire para que una caída rebote.
+const BOUNCE_MIN_AIR: int = 6
+const BOUNCE_TIMEOUT: int = 30
+## Un roce con una rampa endereza el rumbo tantas veces más rápido que una pared.
+const GRAZE_ALIGN: float = 3.0
+## Desnivel desde el que la rampa se distingue del suelo.
+const RAMP_STEP: float = 0.12
+
 
 static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
 		stats: VehicleStats, world: SimWorld, track: TrackDefinition, dt: float) -> void:
@@ -14,15 +22,23 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 
 	# Suspensión: distancia media y normal de las ruedas que apoyan.
 	var rest: float = tuning.ride_height + tuning.gravity / tuning.suspension_stiffness
-	var reach: float = rest + tuning.suspension_reach
+	var sticking: bool = state.grounded and state.air_ticks == 0
+	var reach: float = rest + (tuning.ground_stick_reach if sticking
+			else tuning.suspension_reach)
 	var contacts: int = 0
 	var distance: float = 0.0
 	var normal := Vector3.ZERO
 	var surface: SurfaceProperties = null
+	var ramp_side: float = _ramp_side(state, tuning, reach, world)
+	if ramp_side != 0.0 and state.linear_velocity.dot(forward) > Tilt.MIN_SPEED:
+		Tilt.begin(state, ramp_side)
 	for side: float in [-1.0, 1.0]:
 		for end: float in [-1.0, 1.0]:
 			var from: Vector3 = state.position + basis.x * (side * tuning.wheel_half_width) \
 					+ forward * (end * tuning.wheel_half_length)
+			# En dos ruedas solo apoyan las del lado opuesto a la rampa.
+			if ramp_side == side and state.tilt_ticks != 0:
+				continue
 			var hit: SimHit = world.raycast(from, from - up * reach)
 			if hit.hit and hit.normal.y > VehicleMotion.FLOOR_NORMAL_Y:
 				contacts += 1
@@ -34,6 +50,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var grip_factor: float = surface.grip if surface != null else 1.0
 	var speed_factor: float = surface.max_speed if surface != null else 1.0
 	var brake_factor: float = surface.braking if surface != null else 1.0
+	state.bounce_ticks = maxi(0, state.bounce_ticks - 1)
 
 	var max_speed: float = tuning.max_speed_for(stats) * speed_factor
 	if state.slow_ticks > 0:
@@ -50,12 +67,13 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var steer_scale: float = clampf(absf(forward_speed) / tuning.full_steer_speed, 0.0, 1.0)
 	steer_scale *= lerpf(1.0, tuning.high_speed_turn_factor,
 			clampf(absf(forward_speed) / max_speed, 0.0, 1.0))
+	var hopping: bool = state.bounce_ticks > 0
 	var yaw_target: float = -input.steer * tuning.turn_rate_for(stats) * steer_scale \
-			* signf(forward_speed)
+			* signf(forward_speed) * Stagger.steer_factor(state) * Tilt.steer_factor(state)
 	if drifting:
 		yaw_target *= tuning.drift_turn_factor
 	if not state.grounded:
-		yaw_target *= tuning.air_turn_factor
+		yaw_target *= tuning.bounce_turn_factor if hopping else tuning.air_turn_factor
 	var yaw_rate: float = lerpf(state.angular_velocity.dot(up), yaw_target,
 			minf(1.0, tuning.steer_response * dt))
 	if absf(yaw_rate) < 0.001:
@@ -65,7 +83,9 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var target_up: Vector3 = normal.normalized() if state.grounded else Vector3.UP
 	var align: float = tuning.align_rate if state.grounded else tuning.air_align_rate
 	var new_up: Vector3 = up.lerp(target_up, minf(1.0, align * dt)).normalized()
-	forward = forward.rotated(up, yaw_rate * dt)
+	forward = forward.rotated(up,
+			(yaw_rate + Stagger.yaw_rate(state, Stagger.GROUND_SWING_DEGREES)
+			+ Tilt.yaw_rate(state)) * dt)
 	forward = (forward - new_up * forward.dot(new_up)).normalized()
 	var right: Vector3 = forward.cross(new_up).normalized()
 	state.rotation = VehicleMotion.rotation_from(forward, new_up)
@@ -76,17 +96,46 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		var ahead: float = velocity.dot(forward)
 		var lateral: float = velocity.dot(right)
 		var vertical: float = velocity.dot(new_up)
-		var spring: float = maxf(0.0, tuning.suspension_stiffness * (rest - distance / contacts)
-				- tuning.suspension_damping * vertical)
-		vertical += (spring - tuning.gravity * new_up.y) * dt
+		var height: float = distance / contacts
+		var rebound: float = -1.0
+		# Tras un salto, la suspensión no actúa hasta llegar a su largo de reposo.
+		if state.air_ticks > 0:
+			var fall: float = -velocity.dot(normal.normalized())
+			if fall >= 0.0 and (height <= rest + fall * dt
+					or (state.bounce_ticks == 0 and fall < 1.0)):
+				if state.bounce_ticks == 0 and state.air_ticks >= BOUNCE_MIN_AIR \
+						and fall > tuning.bounce_min_speed:
+					state.landing_speed = fall
+					state.bounce_ticks = BOUNCE_TIMEOUT
+					rebound = minf(tuning.bounce_max_speed, fall * tuning.bounce_factor)
+					state.air_ticks = 1
+				else:
+					state.bounce_ticks = 0
+					state.air_ticks = 0
+			else:
+				state.air_ticks += 1
+		if rebound >= 0.0:
+			vertical = rebound
+		else:
+			var spring: float = 0.0
+			if state.air_ticks == 0 and height <= rest + tuning.suspension_reach:
+				spring = maxf(0.0, tuning.suspension_stiffness * (rest - height)
+						- tuning.suspension_damping * vertical)
+			elif state.air_ticks == 0 and height > rest:
+				spring = -tuning.ground_stick_acceleration
+			vertical += (spring - tuning.gravity * new_up.y) * dt
 		ahead = _drive(ahead, input, tuning, stats, max_speed, brake_factor, turbo, dt)
 		var grip: float = tuning.drift_grip if drifting else tuning.grip
+		grip = Stagger.grip(state, grip)
 		var slid: float = lateral * exp(-grip * grip_factor * dt)
 		# El agarre redirige la marcha hacia el frente en lugar de frenar.
 		if ahead > 0.0:
 			var kept: float = sqrt(maxf(0.0, ahead * ahead + lateral * lateral - slid * slid))
 			ahead = lerpf(ahead, kept, tuning.grip_speed_retention)
 		lateral = slid
+		# El borde de la rampa lo aparta antes de levantarlo.
+		if ramp_side != 0.0 and state.tilt_ticks != 0:
+			lateral = -ramp_side * maxf(-ramp_side * lateral, Tilt.PUSH_SPEED)
 		var planar := Vector2(ahead, lateral)
 		var planar_speed: float = planar.length()
 		if planar_speed > max_speed:
@@ -96,14 +145,48 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			planar = Vector2.ZERO
 		velocity = forward * planar.x + right * planar.y + new_up * vertical
 	else:
+		state.air_ticks += 1
+		# En el saltito la marcha sigue al volante, como apoyado.
+		if state.bounce_ticks > 0:
+			velocity = velocity.rotated(Vector3.UP, yaw_rate * dt)
 		velocity.y -= tuning.gravity * dt
 	state.linear_velocity = velocity
 
 	var wall: SimHit = VehicleMotion.move(state, velocity * dt, tuning.collision_radius, world)
 	if wall != null:
-		_align_to_wall(state, wall.normal, tuning.wall_align_rate * dt)
+		var grazed: bool = Tilt.graze(state, wall, velocity)
+		_align_to_wall(state, wall.normal,
+				tuning.wall_align_rate * (GRAZE_ALIGN if grazed else 1.0) * dt)
 	if state.turbo_ticks > 0:
 		state.turbo_ticks -= 1
+
+
+# Lado cuyas ruedas pisan una rampa que el auto no alcanzó a tomar (1, derecha); 0 si no hay.
+# Con el centro sobre la rampa la toma, aunque le quede un lado afuera.
+static func _ramp_side(state: VehicleState, tuning: VehicleTuning, reach: float,
+		world: SimWorld) -> float:
+	var basis := Basis(state.rotation)
+	var down: Vector3 = -basis.y * reach
+	var on_ramp: Array[bool] = [false, false]
+	var height: float = -INF
+	for index: int in 2:
+		for end: float in [-1.0, 1.0]:
+			var from: Vector3 = state.position - basis.z * (end * tuning.wheel_half_length) \
+					+ basis.x * ((index * 2.0 - 1.0) * tuning.wheel_half_width)
+			var hit: SimHit = world.raycast(from, from + down)
+			if hit.hit and hit.surface != null and hit.surface.ramp:
+				on_ramp[index] = true
+				height = maxf(height, hit.position.y)
+	if on_ramp[0] and on_ramp[1]:
+		Tilt.finish(state)
+	if on_ramp[0] == on_ramp[1]:
+		return 0.0
+	var middle: SimHit = world.raycast(state.position, state.position + down)
+	# Al pie la rampa y el suelo están a ras: ahí todavía no se sabe cuál pisa.
+	if not middle.hit or (middle.surface != null and middle.surface.ramp) \
+			or height - middle.position.y < RAMP_STEP:
+		return 0.0
+	return 1.0 if on_ramp[1] else -1.0
 
 
 static func _drive(speed: float, input: VehicleInput, tuning: VehicleTuning, stats: VehicleStats,

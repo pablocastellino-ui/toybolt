@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Pasos casi parado antes de dar marcha atrás.
 const BLOCKED_TICKS: int = 40
-const BLOCKED_SPEED: float = 3.0
+const BLOCKED_SPEED: float = 6.0
 const REVERSE_TICKS: int = 45
 ## Pasos sin cruzar un punto de control antes de pedir la reaparición.
 const IDLE_LIMIT: int = 1500
@@ -15,7 +15,7 @@ static func create_memory(race_seed: int, id: int,
 		random: RandomNumberGenerator) -> BotMemory:
 	var memory := BotMemory.new()
 	random.seed = hash([race_seed, id])
-	memory.lane = random.randf_range(-3.0, 3.0)
+	memory.lane = random.randf_range(-4.0, 4.0)
 	memory.lateral = memory.lane
 	memory.rng_state = random.state
 	return memory
@@ -34,8 +34,7 @@ static func drive(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		BotSteering.choose_line(vehicle, memory, state, config, track, world)
 		BotPowerups.decide(vehicle, memory, state, config, track)
 	var input: VehicleInput = PathFollower.drive(vehicle, tuning,
-			config.participants[vehicle.id].stats, track, memory.lateral, memory.height
-			if vehicle.category == VehicleState.Category.AIR else -1.0)
+			config.participants[vehicle.id].stats, track, memory.lateral, memory.level)
 	input.use_powerup = memory.press
 	memory.press = false
 	_recover(vehicle, memory, input)

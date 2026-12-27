@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.7 (borrador para revisión) |
+| Versión | 0.11 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
@@ -75,11 +75,11 @@ Jugadores de PC de carreras arcade y juegos de fiesta, incluidos grupos de amigo
 | Categoría | Ejemplos | Manejo | Ventaja | Limitación |
 |---|---|---|---|---|
 | Terrestre | Deportivo, camioneta, tanque, buggy | Aceleración, freno y derrape | Atajos estrechos a ras del suelo; el derrape carga un turbo | Depende del terreno: agua, migas y alfombra lo frenan |
-| Aérea | Biplano, caza, helicóptero, hidroavión | Vuelo asistido con altura e inclinación | Evita los obstáculos del suelo | Giros más amplios; vulnerable a corrientes de aire |
+| Aérea | Biplano, caza, helicóptero, hidroavión | Vuelo asistido en tres niveles de altura | Evita los obstáculos del suelo y adelanta por otro nivel | Giros más amplios; vulnerable a corrientes de aire |
 | Espacial | Interceptor, transbordador, platillo, carguero | Flotación con inercia y desplazamiento lateral | Esquiva lateral rápida; ignora el tipo de terreno | La inercia penaliza el frenado tardío |
 | Acuática (Post) | Lancha, submarino, aerodeslizador | Flotación con oleaje | Se define con el contenido correspondiente | Requiere pistas con agua |
 
-El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor con techo y límites suaves. No se busca simulación.
+El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor amplio con techo y límites suaves. Hay tres niveles de altura: subir o bajar cambia un nivel por pulsación y el avión se mantiene en él. No se busca simulación.
 
 ### 3.2 Arquetipos
 
@@ -92,7 +92,9 @@ Cada categoría tiene cuatro vehículos en 1.0 (**12 en total**), uno por arquet
 | Ágil | 4 | 6 | 8 | 2 | 20 |
 | Pesado | 7 | 3 | 3 | 7 | 20 |
 
-El peso determina quién desplaza a quién en un choque.
+El peso determina quién desplaza a quién en un choque y quién recibe más daño.
+
+El turbo aumenta un 50 % la velocidad máxima del vehículo.
 
 ### 3.3 Requisitos
 
@@ -103,7 +105,11 @@ El peso determina quién desplaza a quién en un choque.
 | RF-03 | Los tres vehículos equilibrados, uno por categoría, están disponibles desde el inicio. | 1.0 |
 | RF-04 | Los demás vehículos se desbloquean jugando, nunca pagando. | 1.0 |
 | RF-05 | Los cosméticos no modifican estadísticas, volumen de colisión ni visibilidad competitiva. | 1.0 |
-| RF-06 | Un vehículo atascado o fuera de pista reaparece en el último punto de control en 2 segundos; también puede pedirse manualmente. | MVP |
+| RF-06 | Un vehículo atascado o que cae de un tramo elevado reaparece en el último punto de control en 2 segundos; también puede pedirse manualmente. Salirse del recorrido sin caer no hace reaparecer. | MVP |
+| RF-88 | Los aviones vuelan en tres niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | MVP |
+| RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
+| RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. | MVP |
+| RF-96 | El auto que no alcanza a tomar una rampa y la roza de costado no choca: sigue unos 2 s sobre las dos ruedas del lado opuesto, tambaleando y con menos volante, y vuelve a apoyar solo. Si llega muy de frente al costado, choca. | MVP |
 
 ---
 
@@ -132,12 +138,16 @@ Candidatos para temporadas: garaje, escuela, supermercado, biblioteca, playa y a
 | ID | Requisito | Prioridad |
 |---|---|---|
 | RF-07 | Una carrera tiene 3 vueltas por defecto y dura entre 3 y 5 minutos. | MVP |
-| RF-08 | Cada pista tiene al menos un atajo con riesgo y dos rutas alternativas. | 1.0 |
+| RF-08 | Cada pista tiene al menos un atajo con riesgo y dos rutas alternativas, siempre marcados por la guía. Salirse de la pista no es un atajo (RF-91). | 1.0 |
 | RF-09 | Los peligros ambientales se anuncian con sonido y señal visual al menos 1 segundo antes. | 1.0 |
 | RF-10 | Los puntos de control son obligatorios; saltarse uno anula el atajo y avisa al jugador. | MVP |
 | RF-11 | Si el jugador va en sentido contrario más de 2 segundos, se muestra un aviso. | MVP |
 | RF-12 | Cada pista ofrece una línea terrestre y un corredor de vuelo con los mismos puntos de control. | 1.0 |
 | RF-13 | El MVP incluye una pista completa: Cocina. | MVP |
+| RF-85 | El recorrido no tiene barandas ni protecciones laterales de ningún tipo. Lo único que lo muestra es una guía virtual transparente, proyectada sobre el suelo real. Autos y aviones pueden salirse para esquivar o rodear objetos; los puntos de control siguen siendo obligatorios. | MVP |
+| RF-91 | Quien se sale debe volver por el tramo que le toca. Si vuelve más adelante de lo que recorrió, se le avisa y nada cuenta (controles, vueltas ni puesto) hasta que regrese al punto por donde salió o reaparezca. Acortar es ahorrarse más de 100 u (2,5 m) de recorrido, o pasar un punto de control a más de 100 u de costado; por debajo de eso no se castiga y los controles cuentan. | MVP |
+| RF-95 | Fuera de la pista, el jugador ve un camino virtual de regreso, rosa y con flechas, distinto de la guía celeste, que termina en una baliza. Si acortó, lleva al punto por donde salió; si no, al tramo que le toca. Rodea lo que corta el paso. En aviones aparece solo si deben volver. | MVP |
+| RF-86 | Cada pista tiene obstáculos sueltos de su temática que, al chocarlos, se mueven, giran y caen según su masa, forma y fricción. | MVP |
 
 ### 4.3 Carreras de una categoría y mixtas
 
@@ -155,43 +165,51 @@ Mezclar categorías es el mayor riesgo de balance del juego. Se resuelve así:
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-14 | Los powerups se obtienen al atravesar cápsulas de juguete ubicadas en la pista y en el aire. | MVP |
+| RF-14 | Los powerups se obtienen al atravesar cápsulas de juguete repartidas al azar a lo largo del recorrido, dentro y fuera de la pista, en el suelo y en el aire. No forman filas ni columnas. | MVP |
 | RF-15 | Una cápsula recogida reaparece a los 4 segundos. | MVP |
 | RF-16 | El jugador lleva hasta 2 powerups y usa primero el más antiguo. Con el inventario lleno, la cápsula se consume sin otorgar nada. | MVP |
 | RF-17 | Los ataques pueden dirigirse hacia adelante o hacia atrás cuando el powerup lo permite. | 1.0 |
 | RF-18 | Todo ataque teledirigido avisa al objetivo con sonido e indicador de dirección. | MVP |
-| RF-19 | Tras recibir un impacto hay 2 segundos de inmunidad a nuevos impactos. | MVP |
+| RF-19 | Tras recibir un impacto de powerup hay 2 segundos de inmunidad a nuevos impactos. | MVP |
 | RF-20 | La partida privada permite desactivar powerups, individualmente o en su totalidad. | 1.0 |
 
-### 5.2 Integridad
+### 5.2 Daño
 
-Cada vehículo tiene 100 puntos de integridad. Los ataques los reducen y ciertas cápsulas de reparación recuperan 25. Al llegar a 0, el vehículo se desarma en piezas y reaparece en 2 segundos con 100 puntos. En carrera nadie queda eliminado.
+Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques fuertes contra otros vehículos. Las cápsulas de reparación quitan 25 puntos y son escasas: dos por vuelta. Al llegar al 100 %, el vehículo se desarma en piezas y reaparece en 2 segundos sin daño. En carrera nadie queda eliminado.
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-87 | Los choques entre vehículos causan daño según la velocidad del golpe y el peso de cada uno. Los roces no dañan y los golpes repetidos se acumulan. | MVP |
+| RF-92 | El impacto de un misil desestabiliza al vehículo de forma moderada durante 0,7 s: el auto pierde agarre y da un coletazo; el avión se ladea y se desvía. El piloto conserva parte del control y el rumbo se recupera solo. La burbuja lo evita. | MVP |
+| RF-93 | El avión que usa la estela de humo la suelta detrás durante 1,5 s. Cada avión que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
+| RF-94 | La ráfaga alcanza mucho menos que el misil, hace poco daño, no frena y desestabiliza un 35 % de lo que un misil. | MVP |
 
 ### 5.3 Catálogo de 1.0
 
 | Powerup | Tipo | Efecto | MVP |
 |---|---|---|:---:|
-| Misil de corcho | Ataque | Persigue al rival inmediato de adelante; 40 de daño | Sí |
+| Misil de corcho | Ataque | Persigue al rival inmediato de adelante; 40 de daño, frena y desestabiliza (RF-92) | Sí |
 | Banda elástica | Ataque | Disparo recto que rebota hasta 3 veces; 30 de daño | No |
-| Ráfaga de bolitas | Ataque | 10 proyectiles frontales de 4 de daño cada uno | No |
+| Ráfaga de bolitas | Ataque | Solo aviones. 10 disparos rectos repartidos entre los dos aviones más cercanos, a menos de 70 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
 | Burbuja de jabón | Defensa | Absorbe un impacto; dura 5 s | Sí |
 | Imán invertido | Defensa | Desvía proyectiles cercanos durante 3 s | No |
 | Pila turbo | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
 | Resorte | Movilidad | Salto o ascenso inmediato para esquivar o tomar un atajo | No |
-| Pegamento | Trampa | Mancha o nube que reduce la velocidad un 40 % durante 2 s; permanece 15 s | Sí |
+| Pegamento | Trampa | Solo autos. Mancha que reduce la velocidad un 40 % durante 2 s; permanece 15 s | Sí |
+| Estela de humo | Trampa | Solo aviones, en lugar del pegamento. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
 | Canicas | Trampa | Esparce 6 canicas que desestabilizan; en el aire quedan suspendidas | No |
 | Reloj de cocina | Especial | Ralentiza un 20 % a todos los que van adelante durante 3 s | No |
 | Gigante | Especial | Duplica el tamaño y empuja rivales durante 6 s; no atraviesa pasos estrechos | No |
 
-La ráfaga cuenta como un solo impacto a efectos de la inmunidad de RF-19. Los efectos se adaptan a cada categoría, pero conservan función y potencia.
+La ráfaga no da inmunidad: cada disparo daña por separado, salvo durante la inmunidad que deja un misil (RF-19). Los efectos se adaptan a cada categoría, pero conservan función y potencia.
 
 ### 5.4 Probabilidad según posición (8 participantes)
 
 | Posición | Ataque | Defensa | Movilidad | Trampa | Especial | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| 1.º y 2.º | 10 % | 40 % | 15 % | 35 % | 0 % | 100 % |
-| 3.º a 5.º | 35 % | 20 % | 25 % | 15 % | 5 % | 100 % |
-| 6.º a 8.º | 30 % | 10 % | 40 % | 5 % | 15 % | 100 % |
+| 1.º y 2.º | 25 % | 35 % | 10 % | 30 % | 0 % | 100 % |
+| 3.º a 5.º | 55 % | 15 % | 15 % | 10 % | 5 % | 100 % |
+| 6.º a 8.º | 50 % | 5 % | 30 % | 5 % | 10 % | 100 % |
 
 Con menos participantes, las franjas se escalan en proporción. En línea, el servidor decide el resultado de cada cápsula.
 
@@ -399,7 +417,9 @@ Desde Resultados se puede repetir, cambiar de vehículo o volver al menú con el
 
 ### 12.2 Información en carrera
 
-Posición, vuelta, tiempo, powerups disponibles, integridad, minimapa, velocidad y avisos de ataque. En vehículos voladores se agrega un indicador de altura.
+Posición, vuelta, tiempo, powerups disponibles, daño, minimapa, velocidad y avisos de ataque. En vehículos voladores se agrega el nivel de altura.
+
+El indicador de daño se llama **Daño**: va de 0 % a 100 %, con una barra en degradé de verde a rojo y el porcentaje escrito (RF-74).
 
 ### 12.3 Controles predeterminados
 
@@ -407,7 +427,7 @@ Posición, vuelta, tiempo, powerups disponibles, integridad, minimapa, velocidad
 |---|---|---|
 | Acelerar / frenar | W / S | RT / LT |
 | Girar | A / D | Stick izquierdo |
-| Subir / bajar (vuelo) | Flecha arriba / abajo | Stick derecho |
+| Subir / bajar un nivel (vuelo) | Flecha arriba / abajo | Stick derecho |
 | Derrape / esquiva lateral | Espacio | A |
 | Usar powerup | E | X |
 | Apuntar hacia atrás | Q (mantener) | LB (mantener) |

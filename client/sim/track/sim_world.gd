@@ -4,6 +4,8 @@ extends RefCounted
 ## El espacio debe pertenecer a un árbol de escena ya iniciado.
 
 const SURFACE_META: StringName = &"surface"
+## Un roce puede quedar sin contacto en el punto de choque: se repite con este radio de más.
+const CONTACT_MARGIN: float = 0.02
 
 var _space: RID
 # Objetos de consulta reutilizados; no forman parte del estado de la carrera.
@@ -45,6 +47,10 @@ func sweep_sphere(from: Vector3, motion: Vector3, radius: float) -> SimHit:
 	result.fraction = fractions[0]
 	var contact: Vector3 = from + motion * fractions[1]
 	_prepare_sphere(contact, radius)
+	if _fill_contact(result, contact):
+		return result
+	# Sin esto, la normal de respaldo frenaría en seco a quien solo roza.
+	_prepare_sphere(contact, radius + CONTACT_MARGIN)
 	if not _fill_contact(result, contact):
 		result.normal = -motion.normalized()
 	return result

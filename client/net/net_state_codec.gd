@@ -5,10 +5,20 @@ extends RefCounted
 
 const NO_VEHICLE: int = 255
 const MAX_MISSILES: int = 32
-const OFFSET_SCALE: float = 16.0
+const OFFSET_SCALE: float = 8.0
 const YAW_SCALE: float = 16.0
 const ROTATION_STEPS: int = 1023
 const ROTATION_LIMIT: float = 0.70710678
+const SPIN_SCALE: float = 5.0
+## Tamaño máximo del paquete de estado; los obstáculos ocupan lo que sobre.
+const MAX_STATE_BYTES: int = 1100
+const MAX_AWAKE: int = 16
+## Entradas por paquete que rotan: dormidos fuera de su lugar y en su lugar.
+const RESTING_PER_PACKET: int = 2
+
+# Indicadores de un obstáculo suelto.
+const MOVABLE_HOME: int = 1
+const MOVABLE_SLEEPING: int = 2
 
 # Indicadores del vehículo compacto.
 const GROUNDED: int = 1
@@ -33,6 +43,10 @@ const OWN_STUCK: int = 256
 const OWN_IMMUNITY: int = 512
 const OWN_BUBBLE: int = 1024
 const OWN_SLOW: int = 2048
+const OWN_BUMP: int = 4096
+const OWN_AIR: int = 8192
+const OWN_FLIGHT: int = 16384
+const OWN_EXIT: int = 32768
 
 
 ## Partes comunes a todos los destinatarios; se codifican una vez por envío.
@@ -57,7 +71,97 @@ static func encode_shared(state: RaceState, inputs: Array[VehicleInput]) -> Dict
 	missiles.u8(mini(state.missiles.size(), MAX_MISSILES))
 	for index: int in mini(state.missiles.size(), MAX_MISSILES):
 		_write_missile(missiles, state.missiles[index])
-	return {"vehicles": vehicles, "capsules": capsules.data(), "missiles": missiles.data()}
+	var shared: Dictionary = {"vehicles": vehicles, "capsules": capsules.data(),
+			"missiles": missiles.data()}
+	_encode_movables(state, shared)
+	return shared
+
+
+# Cada obstáculo se codifica una vez; qué entra en el paquete se elige por destinatario.
+static func _encode_movables(state: RaceState, shared: Dictionary) -> void:
+	var entries: Array[PackedByteArray] = []
+	var awake := PackedInt32Array()
+	var displaced := PackedInt32Array()
+	var home := PackedInt32Array()
+	for movable: MovableState in state.movables:
+		var writer := NetWriter.new()
+		_write_movable(writer, movable)
+		entries.append(writer.data())
+		if not movable.sleeping:
+			awake.append(movable.id)
+		elif movable.moved:
+			displaced.append(movable.id)
+		else:
+			home.append(movable.id)
+	shared["movables"] = entries
+	shared["awake"] = awake
+	shared["displaced"] = displaced
+	shared["home"] = home
+
+
+static func _write_movable(writer: NetWriter, movable: MovableState) -> void:
+	writer.u8(movable.id)
+	var resting_home: bool = movable.sleeping and not movable.moved
+	writer.u8((MOVABLE_HOME if resting_home else 0)
+			| (MOVABLE_SLEEPING if movable.sleeping else 0))
+	if resting_home:
+		return
+	writer.position16(movable.position)
+	writer.u32(pack_rotation(movable.rotation))
+	if movable.sleeping:
+		return
+	writer.scaled16(movable.linear_velocity.x, NetWriter.VELOCITY_SCALE)
+	writer.scaled16(movable.linear_velocity.y, NetWriter.VELOCITY_SCALE)
+	writer.scaled16(movable.linear_velocity.z, NetWriter.VELOCITY_SCALE)
+	for axis: int in 3:
+		writer.i8(clampi(roundi(movable.angular_velocity[axis] * SPIN_SCALE), -127, 127))
+
+
+static func _read_movable(reader: NetReader) -> MovableState:
+	var movable := MovableState.new()
+	movable.id = reader.u8()
+	var flags: int = reader.ranged(reader.u8(), 0, 3)
+	movable.sleeping = flags & MOVABLE_SLEEPING != 0
+	movable.moved = flags & MOVABLE_HOME == 0
+	if not movable.moved:
+		return movable
+	movable.position = reader.position16()
+	movable.rotation = unpack_rotation(reader.u32())
+	if movable.sleeping:
+		return movable
+	movable.linear_velocity = Vector3(reader.i16(), reader.i16(), reader.i16()) \
+			/ NetWriter.VELOCITY_SCALE
+	movable.angular_velocity = Vector3(reader.i8(), reader.i8(), reader.i8()) / SPIN_SCALE
+	return movable
+
+
+# Primero los que rotan (son pocos y garantizan la convergencia), después los
+# despiertos más cercanos al destinatario mientras quepan.
+static func _pick_movables(shared: Dictionary, state: RaceState, own_id: int,
+		room: int) -> Array[PackedByteArray]:
+	var entries: Array[PackedByteArray] = shared["movables"]
+	var picked: Array[PackedByteArray] = []
+	var turn: int = floori(float(state.tick) / NetProtocol.STATE_INTERVAL)
+	for list: PackedInt32Array in [shared["displaced"], shared["home"]]:
+		for index: int in mini(RESTING_PER_PACKET, list.size()):
+			var entry: PackedByteArray = entries[list[(turn * RESTING_PER_PACKET + index)
+					% list.size()]]
+			if entry.size() <= room:
+				room -= entry.size()
+				picked.append(entry)
+	var awake: Array = Array(shared["awake"])
+	if own_id < state.vehicles.size():
+		var from: Vector3 = state.vehicles[own_id].position
+		awake.sort_custom(func(a: int, b: int) -> bool:
+			return from.distance_squared_to(state.movables[a].position) \
+					< from.distance_squared_to(state.movables[b].position))
+	for index: int in mini(MAX_AWAKE, awake.size()):
+		var entry: PackedByteArray = entries[awake[index]]
+		if entry.size() > room:
+			break
+		room -= entry.size()
+		picked.append(entry)
+	return picked
 
 
 ## own_id es el vehículo del destinatario; margin, el adelanto de su última entrada.
@@ -79,8 +183,16 @@ static func assemble(shared: Dictionary, state: RaceState, race: int, own_id: in
 		if index != own_id:
 			writer.bytes(vehicles[index])
 	writer.bytes(shared["missiles"])
+	var own := NetWriter.new()
 	if own_id < state.vehicles.size():
-		write_own(writer, state.vehicles[own_id])
+		write_own(own, state.vehicles[own_id])
+	var own_data: PackedByteArray = own.data()
+	var picked: Array[PackedByteArray] = _pick_movables(shared, state, own_id,
+			MAX_STATE_BYTES - writer.data().size() - own_data.size() - 1)
+	writer.u8(picked.size())
+	for entry: PackedByteArray in picked:
+		writer.bytes(entry)
+	writer.bytes(own_data)
 	return writer.data()
 
 
@@ -91,7 +203,8 @@ static func encode(state: RaceState, inputs: Array[VehicleInput], race: int, own
 
 ## categories indica la categoría de cada vehículo de la carrera. Devuelve
 ## {race, tick, phase, finish_deadline, margin, own_id, capsule_ticks, vehicles,
-## inputs, missiles}; vacío si no es válido. En capsule_ticks, 0 es disponible.
+## inputs, missiles, movables}; vacío si no es válido. En capsule_ticks, 0 es disponible.
+## movables trae solo una parte; position y rotation no viajan si está en su lugar.
 static func decode(data: PackedByteArray, categories: PackedInt32Array) -> Dictionary:
 	var reader := NetReader.new(data)
 	reader.ranged(reader.u8(), NetProtocol.Message.STATE, NetProtocol.Message.STATE)
@@ -129,13 +242,19 @@ static func decode(data: PackedByteArray, categories: PackedInt32Array) -> Dicti
 	var missile_count: int = reader.ranged(reader.u8(), 0, MAX_MISSILES)
 	for index: int in missile_count:
 		missiles.append(_read_missile(reader, count))
+	var movables: Array[MovableState] = []
+	for index: int in reader.u8():
+		movables.append(_read_movable(reader))
+		if reader.failed:
+			return {}
 	if own_id != NO_VEHICLE and not reader.failed:
 		read_own(reader, vehicles[own_id])
 	if not reader.finished():
 		return {}
 	return {"race": race, "tick": tick, "phase": phase_byte & 3, "finish_deadline": deadline,
 			"margin": margin, "own_id": own_id, "capsule_ticks": capsule_ticks,
-			"vehicles": vehicles, "inputs": inputs, "missiles": missiles}
+			"vehicles": vehicles, "inputs": inputs, "missiles": missiles,
+			"movables": movables}
 
 
 static func pack_rotation(rotation: Quaternion) -> int:
@@ -197,9 +316,15 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 			| (roundi(clampf(input.brake, 0.0, 1.0) * 15.0) << 4))
 	if air:
 		writer.i8(roundi(clampf(input.pitch, -1.0, 1.0) * 127.0))
+		writer.u8(_pack_flight(vehicle))
+	else:
+		writer.u8(clampi(vehicle.air_ticks, 0, 255))
+		writer.u8(clampi(vehicle.bounce_ticks, 0, 255))
+		writer.u8(clampi(roundi(vehicle.landing_speed), 0, 255))
+		writer.i8(vehicle.tilt_ticks)
 	writer.u8(NetInputCodec.buttons(input) | (clampi(vehicle.race_position - 1, 0, 7) << 4))
 	writer.u8(clampi(vehicle.integrity, 0, 255))
-	writer.u8(clampi(vehicle.checkpoints_passed, 0, 255))
+	writer.u16(clampi(vehicle.checkpoints_passed, 0, 65535))
 	writer.u8(_pack_inventory(vehicle.inventory))
 	writer.u16(clampi(roundi(vehicle.track_offset * OFFSET_SCALE), 0, 65535))
 	if flags & RESPAWNING != 0:
@@ -237,11 +362,17 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 	input.brake = (pedals >> 4) / 15.0
 	if air:
 		input.pitch = reader.ranged(reader.i8(), -127, 127) / 127.0
+		_unpack_flight(reader, vehicle, reader.u8())
+	else:
+		vehicle.air_ticks = reader.u8()
+		vehicle.bounce_ticks = reader.u8()
+		vehicle.landing_speed = reader.u8()
+		vehicle.tilt_ticks = reader.ranged(reader.i8(), -Tilt.TICKS, Tilt.TICKS)
 	var last: int = reader.ranged(reader.u8(), 0, 127)
 	NetInputCodec.set_buttons(input, last & 15)
 	vehicle.race_position = (last >> 4) + 1
 	vehicle.integrity = reader.ranged(reader.u8(), 0, VehicleState.MAX_INTEGRITY)
-	vehicle.checkpoints_passed = reader.u8()
+	vehicle.checkpoints_passed = reader.u16()
 	vehicle.inventory = _unpack_inventory(reader, reader.u8())
 	vehicle.track_offset = reader.u16() / OFFSET_SCALE
 	if flags & RESPAWNING != 0:
@@ -272,10 +403,18 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 			| (OWN_STUCK if vehicle.stuck_ticks != 0 else 0) \
 			| (OWN_IMMUNITY if vehicle.immunity_ticks != 0 else 0) \
 			| (OWN_BUBBLE if vehicle.bubble_ticks != 0 else 0) \
-			| (OWN_SLOW if vehicle.slow_ticks != 0 else 0)
+			| (OWN_SLOW if vehicle.slow_ticks != 0 else 0) \
+			| (OWN_BUMP if vehicle.bump_ticks != 0 else 0) \
+			| (OWN_AIR if vehicle.air_ticks != 0 or vehicle.bounce_ticks != 0 \
+					or vehicle.landing_speed != 0.0 else 0) \
+			| (OWN_FLIGHT if vehicle.flight_level != 0 or vehicle.pitch_held != 0 else 0) \
+			| (OWN_EXIT if vehicle.exit_offset >= 0.0 else 0)
 	writer.u16(mask)
 	writer.u8((1 if vehicle.grounded else 0) | (2 if vehicle.checkpoint_missed else 0)
-			| (4 if vehicle.use_held else 0))
+			| (4 if vehicle.use_held else 0) | (8 if vehicle.must_return else 0)
+			| (16 if vehicle.stagger_ticks != 0 else 0)
+			| (32 if vehicle.smoke_ticks != 0 else 0) | (64 if vehicle.burst_ticks != 0 else 0)
+			| (128 if vehicle.tilt_ticks != 0 else 0))
 	writer.vector3(vehicle.position)
 	var rotation: Quaternion = vehicle.rotation
 	writer.f32(rotation.x)
@@ -316,14 +455,35 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 	if mask & OWN_SLOW != 0:
 		writer.u16(vehicle.slow_ticks)
 		writer.f64(vehicle.slow_factor)
+	if mask & OWN_BUMP != 0:
+		writer.u16(vehicle.bump_ticks)
+	if vehicle.stagger_ticks != 0:
+		writer.i8(vehicle.stagger_ticks)
+		writer.u8(vehicle.stagger_percent)
+	if vehicle.smoke_ticks != 0:
+		writer.u8(vehicle.smoke_ticks)
+	if vehicle.burst_ticks != 0:
+		writer.u8(vehicle.burst_ticks)
+	if vehicle.tilt_ticks != 0:
+		writer.i8(vehicle.tilt_ticks)
+	if mask & OWN_AIR != 0:
+		writer.u16(mini(vehicle.air_ticks, 65535))
+		writer.u16(vehicle.bounce_ticks)
+		writer.f64(vehicle.landing_speed)
+	if mask & OWN_FLIGHT != 0:
+		writer.u8(_pack_flight(vehicle))
+	if mask & OWN_EXIT != 0:
+		writer.f64(vehicle.exit_offset)
+		writer.f64(vehicle.exit_saved)
 
 
 static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
-	var mask: int = reader.ranged(reader.u16(), 0, 4095)
-	var flags: int = reader.ranged(reader.u8(), 0, 7)
+	var mask: int = reader.u16()
+	var flags: int = reader.u8()
 	vehicle.grounded = flags & 1 != 0
 	vehicle.checkpoint_missed = flags & 2 != 0
 	vehicle.use_held = flags & 4 != 0
+	vehicle.must_return = flags & 8 != 0
 	vehicle.position = reader.vector3()
 	vehicle.rotation = Quaternion(reader.f32(), reader.f32(), reader.f32(), reader.f32())
 	if not vehicle.rotation.is_normalized():
@@ -364,6 +524,37 @@ static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 	if mask & OWN_SLOW != 0:
 		vehicle.slow_ticks = reader.u16()
 		vehicle.slow_factor = reader.f64()
+	if mask & OWN_BUMP != 0:
+		vehicle.bump_ticks = reader.u16()
+	if flags & 16 != 0:
+		vehicle.stagger_ticks = reader.ranged(reader.i8(), -Stagger.TICKS, Stagger.TICKS)
+		vehicle.stagger_percent = reader.ranged(reader.u8(), 0, 100)
+	if flags & 32 != 0:
+		vehicle.smoke_ticks = reader.u8()
+	if flags & 64 != 0:
+		vehicle.burst_ticks = reader.u8()
+	if flags & 128 != 0:
+		vehicle.tilt_ticks = reader.ranged(reader.i8(), -Tilt.TICKS, Tilt.TICKS)
+	if mask & OWN_AIR != 0:
+		vehicle.air_ticks = reader.u16()
+		vehicle.bounce_ticks = reader.u16()
+		vehicle.landing_speed = reader.f64()
+	if mask & OWN_FLIGHT != 0:
+		_unpack_flight(reader, vehicle, reader.u8())
+	if mask & OWN_EXIT != 0:
+		vehicle.exit_offset = reader.f64()
+		vehicle.exit_saved = reader.f64()
+
+
+# Nivel en 2 bits y pulsación atendida (-1, 0, 1) en los 2 siguientes.
+static func _pack_flight(vehicle: VehicleState) -> int:
+	return clampi(vehicle.flight_level, 0, 3) | ((clampi(vehicle.pitch_held, -1, 1) + 1) << 2)
+
+
+static func _unpack_flight(reader: NetReader, vehicle: VehicleState, packed: int) -> void:
+	reader.ranged(packed, 0, 11)
+	vehicle.flight_level = packed & 3
+	vehicle.pitch_held = clampi((packed >> 2) - 1, -1, 1)
 
 
 # Dos huecos de 4 bits; 15 es vacío.

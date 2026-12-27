@@ -1,7 +1,7 @@
 extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
 ## Argumentos tras "--": --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
-## --quality=low|medium|high --category=ground|air --no-hud
+## --quality=low|medium|high --category=ground|air --no-hud --tour (recorre el trazado sin seguir a un auto)
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
@@ -23,6 +23,7 @@ var _shots: Array[int] = []
 var _race: RaceView
 var _quality: String = "high"
 var _hud: bool = true
+var _tour: bool = false
 var _elapsed: float = 0.0
 var _frame: PackedFloat32Array = PackedFloat32Array()
 var _gpu: PackedFloat32Array = PackedFloat32Array()
@@ -49,6 +50,8 @@ func _ready() -> void:
 			_quality = argument.trim_prefix("--quality=")
 		elif argument == "--no-hud":
 			_hud = false
+		elif argument == "--tour":
+			_tour = true
 		elif argument != "--bench":
 			push_warning("Argumento desconocido: %s" % argument)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -64,6 +67,8 @@ func _ready() -> void:
 	_race.audio = audio
 	add_child(_race)
 	GraphicsQuality.apply(get_viewport(), LEVELS[_quality])
+	if _tour:
+		get_tree().call_group(&"track_ambience", &"start_tour")
 	if not _hud:
 		for layer: Node in _race.find_children("*", "CanvasLayer", true, false):
 			(layer as CanvasLayer).hide()

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MovableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/movables/movable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cork"
+shape = 1
+size = Vector3(1, 1.9, 1)
+mass = 0.12
+friction = 0.7
+restitution = 0.45
+rolling_friction = 4.0
+linear_damping = 0.1
+angular_damping = 0.2

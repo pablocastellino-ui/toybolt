@@ -234,6 +234,7 @@ if ($predicted.Count -gt 0) {
     Write-Host "  error propio sin contacto (u): $(Get-Weighted 'own_error')"
     Write-Host "  error propio con contacto (u): $(Get-Weighted 'own_error_contact')"
     Write-Host "  error de rivales al llegar (u): $(Get-Weighted 'rival_error')"
+    Write-Host "  ajuste de obstaculos sueltos (u): $(Get-Weighted 'movable_error')"
     Write-Host ("  repeticiones {0:N1} (con contacto {1:N1}); visibles > 0,3 u {2:N2} (con contacto {3:N2})" -f
         (Get-PerMinute "corrections"), (Get-PerMinute "corrections_contact"), (Get-PerMinute "visible"), (Get-PerMinute "visible_contact"))
     $apart = ($predicted | ForEach-Object { $_.own_error.count } | Measure-Object -Sum).Sum

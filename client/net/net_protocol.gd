@@ -2,7 +2,7 @@ class_name NetProtocol
 extends RefCounted
 ## Constantes del protocolo de carrera. Cambiar el formato de un mensaje exige subir VERSION.
 
-const VERSION: int = 2
+const VERSION: int = 9
 const MAGIC: int = 0x59424F54
 const SECRET_SIZE: int = 16
 const COLOR_COUNT: int = 8

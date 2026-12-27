@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.5 (borrador para revisión) |
+| Versión | 0.7 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-84), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
@@ -76,6 +76,12 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 | Plaza | Piedra `#B5A48C` | Adoquín `#A7A9A4` | Bronce verdoso `#8FA59A` | Mediodía, 5.600 K |
 | Patio de la casa | Césped `#8B9A68` | Cemento `#CFC6B4` | Ladrillo `#B07F68` | Atardecer, 3.800 K |
 
+**Recorrido virtual (RF-85).** La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
+
+**Saltos.** Las rampas y sus recepciones son piezas de plástico naranja apagado `#B9683F`, con huellas de goma, rayones a lo largo y polvo en los bordes. Lo que se salta es un objeto de cocina: un repasador, una fuente con agua o una tabla. Los objetos grandes de alrededor (tostadora, pava, frascos, jarra) van a tamaño real y lejos de la calzada: dan la escala sin tapar la carrera. Detalle en [flujo-pistas.md](flujo-pistas.md).
+
+**Luz de la Cocina.** A la mañana por la ventana se suman lámparas cálidas: tiras bajo las alacenas (2.700 K) y la colgante de la mesa (3.000 K).
+
 ---
 
 ## 5. Interfaz
@@ -102,6 +108,7 @@ Valores iniciales de `StandardMaterial3D`.
 | Metal pintado con escamas (autos y aviones) | 0,3 | 0,35 | 1,0 |
 | Esmalte liso (autos y aviones en colores de plástico) | 0 | 0,35 | 0,7 |
 | Cromo | 1 | 0,12 | 0 |
+| Plástico usado de las rampas | 0 | 0,26 a 0,75 | 0,25 |
 | Goma | 0 | 0,85 | 0 |
 | Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
 
@@ -155,12 +162,12 @@ Es un cálculo sobre colores planos. La luz y los reflejos de cada pista los mod
 
 **Daño por etapas (RF-82).** Los umbrales son valores iniciales.
 
-| Integridad | Aspecto |
+| Daño | Aspecto |
 |---|---|
-| 100 a 61 | Intacto |
-| 60 a 31 | Abolladuras, rayones hasta el metal, piezas flojas que vibran y chispas ocasionales |
-| 30 a 1 | Humo continuo, marcas de quemado y piezas torcidas |
-| 0 | Explosión breve; se desarma en piezas |
+| 0 a 39 % | Intacto |
+| 40 a 69 % | Abolladuras, rayones hasta el metal, piezas flojas que vibran y chispas ocasionales |
+| 70 a 99 % | Humo continuo, marcas de quemado y piezas torcidas |
+| 100 % | Explosión breve; se desarma en piezas |
 
 El daño visible no cambia la forma de colisión ni el manejo. El humo no debe tapar la vista de quien va detrás (RF-81).
 
@@ -172,7 +179,10 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 | Choque e impacto | Chispas incandescentes finas, que pasan de blanco amarillento a naranja y rojo oscuro; si fue un misil, además explosión pequeña con fuego, humo y polvo |
 | Burbuja | Película de jabón con canto irisado y centro limpio, para ver el vehículo |
 | Burbuja rota | La película se rompe en retazos, gotitas y niebla breve |
-| Pegamento | Charco con borde claro, o gotas unidas por hilos en el aire; salpica gotas al pisarlo |
+| Pegamento (autos) | Charco con borde claro; salpica gotas al pisarlo |
+| Estela de humo (aviones) | Fila de nubes gris violeta que se agrandan y se disipan |
+| Ráfaga (aviones) | Bolitas amarillas brillantes, estiradas hacia atrás; chispas al impactar |
+| Camino de regreso | Cinta rosa con flechas que corren hacia la pista y columna rosa en el destino; nunca celeste, que es la guía |
 | Misil roto | Migas de corcho |
 | Turbo | Pila sobre el techo o el ala, con chisporroteo corto |
 | Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas, tornillos y arandelas |
@@ -185,6 +195,7 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 
 - **Menús:** cartón impreso, etiquetas, troqueles y blísteres. El garaje presenta cada vehículo como un juguete en su caja.
 - **HUD de carrera:** simple y limpio, sin texturas de cartón, para no competir con la pista.
+- **Medidor de daño:** barra que se llena en degradé de verde `#4CC98F` a amarillo `#FFC91F` y rojo `#E23B2E`, con el porcentaje escrito y una marca crema en el valor actual.
 - Las texturas quedan detrás del texto y conservan los contrastes de la sección 5.
 
 ---

@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Pasos que se espera al pegamento propio, que viaja por el canal confiable.
 const GLUE_WAIT: int = 30
-const SAME_PATCH_DISTANCE: float = 3.0
+const SAME_PATCH_DISTANCE: float = 5.0
 
 var _config: RaceConfig
 var _own_id: int

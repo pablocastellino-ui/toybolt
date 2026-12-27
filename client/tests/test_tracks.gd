@@ -4,17 +4,16 @@ extends "res://tests/base_test.gd"
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
+const Road: GDScript = preload("res://content/tracks/kitchen/kitchen_road.gd")
+const Kitchen: GDScript = preload("res://content/tracks/kitchen/kitchen_track.gd")
 
 const CATEGORIES: Array[VehicleState.Category] = [
 	VehicleState.Category.GROUND, VehicleState.Category.AIR,
 ]
 ## Separación entre las muestras de la línea de carrera.
 const STEP: float = 1.5
-## Punto en que empieza la rampa de cada pista, y su largo.
-const RAMPS: Dictionary[String, Vector3] = {
-	"test_track": Vector3(41, 0, -41), "kitchen": Vector3(-24, 0, 5),
-}
-const RAMP_LENGTH: float = 14.0
+## Rampa de la pista de pruebas; las de la Cocina están en kitchen_road.gd.
+const TEST_RAMP: Dictionary = {"at": Vector3(82, 0, -82), "length": 18.0}
 
 var _node: TrackBuilder
 var _track: TrackDefinition
@@ -111,14 +110,46 @@ func test_capsules_are_reachable_and_free() -> void:
 		_load(id)
 		assert_true(not _track.capsules.is_empty(), "%s: sin cápsulas" % id)
 		for spot: CapsuleSpot in _track.capsules:
+			# Sobre o bajo otro tramo, el punto global más cercano puede ser el de ese otro:
+			# se busca el que queda debajo de la cápsula.
 			var offset: float = _track.closest_offset(spot.position)
+			for height: float in TrackBuilder.CAPSULE_HEIGHTS:
+				var below: float = _track.closest_offset(spot.position + Vector3.DOWN * height)
+				if absf(spot.position.y - _track.point_at(below).y - height) < 0.5:
+					offset = below
 			var relative: Vector3 = spot.position - _track.point_at(offset)
 			var lateral: float = relative.dot(_track.side_at(offset))
-			assert_true(absf(lateral) < _track.half_width - 1.0 and relative.y > 0.5
+			var reach: float = _track.gate_half_width if spot.off_road else _track.half_width - 1.0
+			assert_true(absf(lateral) < reach and relative.y > 0.5
 					and relative.y <= _track.corridor_max_height,
 					"%s: cápsula inalcanzable en %s" % [id, spot.position])
 			assert_true(not _world.overlap_sphere(spot.position, 0.8).hit,
 					"%s: cápsula dentro de geometría en %s" % [id, spot.position])
+
+
+## Al azar, dentro y fuera de la calzada, sin filas ni columnas y sin tramos vacíos.
+func test_kitchen_capsules_are_scattered() -> void:
+	_load("kitchen")
+	for airborne: bool in [false, true]:
+		var spots: Array[CapsuleSpot] = _track.capsules.filter(
+				func(spot: CapsuleSpot) -> bool: return spot.airborne == airborne)
+		var outside: int = 0
+		var offsets: Array[float] = []
+		for spot: CapsuleSpot in spots:
+			outside += int(spot.off_road)
+			offsets.append(_track.closest_offset(spot.position))
+		var share: float = float(outside) / spots.size()
+		assert_true(spots.size() >= 76, "cápsulas: %d" % spots.size())
+		assert_true(share > 0.2 and share < 0.5, "afuera: %.2f" % share)
+		offsets.sort()
+		for index: int in offsets.size() - 1:
+			assert_true(offsets[index + 1] - offsets[index] < 230.0,
+					"tramo sin cápsulas en %.0f" % offsets[index])
+	for first: int in _track.capsules.size():
+		for second: int in range(first + 1, _track.capsules.size()):
+			var apart: Vector3 = _track.capsules[first].position - _track.capsules[second].position
+			assert_true(absf(apart.y) >= 24.0 or Vector2(apart.x, apart.z).length() >= 15.9,
+					"cápsulas juntas en %s" % _track.capsules[first].position)
 
 
 ## La línea que sigue PathFollower (la central) no puede tener obstáculos. La rampa es
@@ -150,8 +181,13 @@ func test_race_lines_are_clear() -> void:
 
 # La rampa es suelo, pero su escalón final queda a la altura de un auto que ya la subió.
 func _is_near_ramp(id: String, offset: float) -> bool:
-	var past: float = _track.offset_delta(_track.closest_offset(RAMPS[id]), offset)
-	return past > -8.0 and past < RAMP_LENGTH + 12.0
+	var ramps: Array[Dictionary] = []
+	ramps.assign(Road.RAMPS if id == "kitchen" else [TEST_RAMP])
+	for ramp: Dictionary in ramps:
+		var past: float = _track.offset_delta(_track.closest_offset(ramp["at"]), offset)
+		if past > -8.0 and past < TrackBuilder.ramp_span(ramp) + 12.0:
+			return true
+	return false
 
 
 func _drive(simulation: RaceSimulation) -> Array[RaceEvent]:
@@ -175,7 +211,7 @@ func _solo(category: VehicleState.Category) -> RaceSimulation:
 ## Vuelta lanzada de un equilibrado solo: 3 vueltas quedan dentro de RF-07.
 func test_kitchen_lap_time() -> void:
 	_load("kitchen")
-	assert_true(_track.length() > 2100.0 and _track.length() < 2400.0,
+	assert_true(_track.length() >= 4400.0 and _track.length() <= 4700.0,
 			"largo %.0f" % _track.length())
 	for category: VehicleState.Category in CATEGORIES:
 		var simulation: RaceSimulation = _solo(category)
@@ -193,25 +229,109 @@ func test_kitchen_lap_time() -> void:
 		assert_true(seconds >= 70.0 and seconds <= 85.0, "vuelta de %.1f s" % seconds)
 
 
-func test_kitchen_slow_car_gets_past_the_ramp() -> void:
+func test_kitchen_slow_car_gets_past_the_ramps() -> void:
 	_load("kitchen")
-	var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
-	var vehicle: VehicleState = simulation.state.vehicles[0]
-	var start: float = _track.closest_offset(RAMPS["kitchen"])
-	# Parado al pie de la rampa: el peor caso.
-	VehicleMotion.place(vehicle, _track.point_at(start - 2.0), _track.direction_at(start),
-			_config.ground_tuning, simulation.config.participants[0].stats, _world)
-	vehicle.track_offset = start - 2.0
-	for tick: int in 240:
-		_drive(simulation)
-	assert_true(vehicle.track_offset > start + RAMP_LENGTH + 5.0, "trabado en la rampa")
+	for ramp: Dictionary in Road.RAMPS:
+		var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
+		var vehicle: VehicleState = simulation.state.vehicles[0]
+		var start: float = _track.closest_offset(ramp["at"])
+		# Parado al pie de la rampa: el peor caso.
+		VehicleMotion.place(vehicle, _track.point_at(start - 2.0), _track.direction_at(start),
+				_config.ground_tuning, simulation.config.participants[0].stats, _world)
+		vehicle.track_offset = start - 2.0
+		for tick: int in 300:
+			_drive(simulation)
+		assert_true(vehicle.track_offset > start + TrackBuilder.ramp_span(ramp) + 5.0,
+				"trabado en la rampa de %.0f" % start)
+
+
+## Quien no alcanza a tomar la rampa sigue a su lado en dos ruedas, sin chocar ni subir.
+func test_kitchen_missing_a_ramp_goes_on_two_wheels() -> void:
+	_load("kitchen")
+	for ramp: Dictionary in Road.RAMPS:
+		var start: float = _track.closest_offset(ramp["at"])
+		var span: float = TrackBuilder.ramp_span(ramp)
+		for side: float in [-1.0, 1.0]:
+			var edge: float = float(ramp["lateral"]) * side + float(ramp["half"])
+			for gap: float in [-0.7, 0.1, 0.4, 0.7]:
+				var name: String = "rampa %.0f, lado %+.0f, a %+.1f" % [start, side, gap]
+				var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
+				var vehicle: VehicleState = simulation.state.vehicles[0]
+				var forward: Vector3 = _track.direction_at(start)
+				VehicleMotion.place(vehicle, _track.point_at(start - 6.0)
+						+ _track.side_at(start) * side * (edge + gap), forward,
+						_config.ground_tuning, simulation.config.participants[0].stats, _world)
+				vehicle.track_offset = start - 6.0
+				vehicle.linear_velocity = forward * 60.0
+				var input := VehicleInput.new()
+				input.throttle = 1.0
+				var inputs: Dictionary[int, VehicleInput] = {0: input}
+				var slowest: float = INF
+				var highest: float = 0.0
+				var tilted: int = 0
+				# Quien la toma necesita unos pasos más para llegar arriba.
+				for tick: int in int(span) + (8 if gap < -0.5 else 0):
+					simulation.step(inputs)
+					slowest = minf(slowest, vehicle.linear_velocity.length())
+					highest = maxf(highest, vehicle.position.y
+							- _track.point_at(vehicle.track_offset).y)
+					# La rampa queda del lado contrario al que está el auto.
+					tilted += int(vehicle.tilt_ticks * side < 0)
+					assert_true(vehicle.tilt_ticks * side <= 0, name + ": lado de la rampa")
+				if gap < -0.5:
+					assert_equal(tilted, 0, name + ": la toma entera")
+					assert_true(highest > float(ramp["height"]), name + ": sube")
+					continue
+				assert_true(tilted > int(span) - 14, "%s: %d pasos en dos ruedas" % [name, tilted])
+				assert_true(slowest > 57.0, "%s: baja a %.0f u/s" % [name, slowest])
+				assert_true(highest < 1.9, "%s: sube a %.1f" % [name, highest])
+
+
+## A velocidad normal y con turbo, el salto cae sobre la calzada.
+func test_kitchen_jumps_land_on_the_road() -> void:
+	_load("kitchen")
+	for ramp: Dictionary in Road.RAMPS:
+		for speed: float in [60.0, 90.0]:
+			var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
+			var vehicle: VehicleState = simulation.state.vehicles[0]
+			var start: float = _track.closest_offset(ramp["at"])
+			var forward: Vector3 = _track.direction_at(start)
+			var from: Vector3 = _track.point_at(start - 6.0) \
+					+ _track.side_at(start) * float(ramp["lateral"])
+			VehicleMotion.place(vehicle, from, forward, _config.ground_tuning,
+					simulation.config.participants[0].stats, _world)
+			vehicle.track_offset = start - 6.0
+			vehicle.linear_velocity = forward * speed
+			var input := VehicleInput.new()
+			input.throttle = 1.0
+			var inputs: Dictionary[int, VehicleInput] = {0: input}
+			var flew: bool = false
+			var landed: float = -1.0
+			for tick: int in 90:
+				if speed > 60.0:
+					vehicle.turbo_ticks = 2
+				simulation.step(inputs)
+				flew = flew or not vehicle.grounded
+				if flew and vehicle.grounded and landed < 0.0:
+					landed = vehicle.track_offset
+					var across: float = (vehicle.position - _track.point_at(landed)) \
+							.dot(_track.side_at(landed))
+					assert_true(absf(across) < _track.half_width,
+							"rampa %.0f a %.0f: cae a %.1f del eje" % [start, speed, across])
+					print("salto %.0f a %.0f: apoya %.0f u después del labio"
+							% [start, speed, landed - start - float(ramp["length"])])
+			if ramp.has("gap"):
+				assert_true(landed > start + float(ramp["length"]) + float(ramp["gap"]),
+						"rampa %.0f a %.0f: no pasa el hueco" % [start, speed])
+			assert_true(landed > 0.0 and vehicle.respawn_ticks == 0,
+					"rampa %.0f a %.0f: no aterriza" % [start, speed])
 
 
 func test_kitchen_fall_from_table_respawns() -> void:
 	_load("kitchen")
 	var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 	var vehicle: VehicleState = simulation.state.vehicles[0]
-	var offset: float = _track.closest_offset(Vector3(-30, 30, 105))
+	var offset: float = _track.closest_offset(Vector3(-30, 30, 223))
 	VehicleMotion.place(vehicle, _track.point_at(offset), _track.side_at(offset),
 			_config.ground_tuning, simulation.config.participants[0].stats, _world)
 	vehicle.track_offset = offset
@@ -224,3 +344,221 @@ func test_kitchen_fall_from_table_respawns() -> void:
 			if event.type == RaceEvent.Type.RESPAWN_STARTED and cause < 0:
 				cause = event.value
 	assert_equal(cause, VehicleState.RespawnCause.FALL, "caída desde la mesa")
+
+
+func test_kitchen_plan_and_slopes_are_drivable() -> void:
+	_load("kitchen")
+	var tightest: float = INF
+	var steepest: float = 0.0
+	var offset: float = 0.0
+	while offset < _track.length():
+		var a: Vector3 = _track.point_at(offset - 4.0)
+		var b: Vector3 = _track.point_at(offset)
+		var c: Vector3 = _track.point_at(offset + 4.0)
+		var first := Vector2(b.x - a.x, b.z - a.z)
+		var second := Vector2(c.x - b.x, c.z - b.z)
+		var turn: float = absf(first.angle_to(second))
+		if turn > 0.001:
+			tightest = minf(tightest, (first.length() + second.length()) * 0.5 / turn)
+		steepest = maxf(steepest, absf(c.y - a.y) / (first.length() + second.length()))
+		offset += 1.0
+	assert_true(tightest >= 40.0, "radio de %.1f" % tightest)
+	assert_true(steepest <= 0.25, "pendiente de %.3f" % steepest)
+
+
+## Sin barandas: desde el eje hasta fuera de la calzada no hay nada que choque.
+func test_kitchen_road_edges_are_open() -> void:
+	_load("kitchen")
+	var tuning: VehicleTuning = _config.ground_tuning
+	var blocked := PackedStringArray()
+	for zone: Dictionary in Kitchen.LOOSE_ZONES:
+		if zone["zone"] != "floor":
+			continue
+		var offset: float = zone["from"]
+		while offset <= float(zone["to"]):
+			var center: Vector3 = _track.point_at(offset) + Vector3.UP * tuning.ride_height
+			for side: float in [-1.0, 1.0]:
+				var motion: Vector3 = _track.side_at(offset) * side * 14.0
+				if _world.sweep_sphere(center, motion, tuning.collision_radius).hit:
+					blocked.append("%.0f" % offset)
+				var there: Vector3 = center + motion
+				var ground: SimHit = _world.raycast(there, there + Vector3.DOWN * 3.0)
+				if not ground.hit or absf(ground.position.y) > 0.05:
+					blocked.append("%.0f sin piso a ras" % offset)
+			offset += 6.0
+	assert_true(blocked.is_empty(), "borde cerrado en %s" % ", ".join(blocked.slice(0, 6)))
+
+
+## Cruza la calzada de lado a lado en ángulo y a fondo, en piso, mesa y mesada.
+func test_kitchen_car_leaves_and_returns_without_a_step() -> void:
+	_load("kitchen")
+	for start: float in [130.0, 2200.0, 3330.0]:
+		var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
+		var vehicle: VehicleState = simulation.state.vehicles[0]
+		var heading: Vector3 = _track.direction_at(start).rotated(Vector3.UP, -0.5)
+		var from: Vector3 = _track.point_at(start) - _track.side_at(start) * 14.0
+		VehicleMotion.place(vehicle, from, heading, _config.ground_tuning,
+				simulation.config.participants[0].stats, _world)
+		vehicle.track_offset = start
+		vehicle.linear_velocity = heading * 60.0
+		var input := VehicleInput.new()
+		input.throttle = 1.0
+		var inputs: Dictionary[int, VehicleInput] = {0: input}
+		var slowest: float = 60.0
+		var bumpiest: float = 0.0
+		var height: float = vehicle.position.y
+		for tick: int in 60:
+			simulation.step(inputs)
+			slowest = minf(slowest,
+					Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length())
+			bumpiest = maxf(bumpiest, absf(vehicle.position.y - height))
+		var across: float = (vehicle.position - _track.point_at(vehicle.track_offset)) \
+				.dot(_track.side_at(vehicle.track_offset))
+		assert_true(across > 10.0, "no cruzó en %.0f: %.1f" % [start, across])
+		assert_true(slowest > 50.0, "se frenó en %.0f: %.1f" % [start, slowest])
+		assert_true(bumpiest < 0.3, "escalón en %.0f: %.2f" % [start, bumpiest])
+
+
+func test_kitchen_has_two_repairs_per_height() -> void:
+	_load("kitchen")
+	var per_height: Dictionary[int, int] = {}
+	for spot: CapsuleSpot in _track.capsules:
+		if spot.type == CapsuleSpot.Type.REPAIR:
+			var relative: float = spot.position.y \
+					- _track.point_at(_track.closest_offset(spot.position)).y
+			var key: int = roundi(relative)
+			per_height[key] = per_height.get(key, 0) + 1
+	assert_equal(per_height.size(), TrackBuilder.CAPSULE_HEIGHTS.size(), "alturas")
+	for key: int in per_height:
+		assert_equal(per_height[key], 2, "reparaciones a %d" % key)
+	assert_true(_track.capsules.size() < 200, "cápsulas: %d" % _track.capsules.size())
+
+
+## Lejos de su tramo, el avance pasa al más cercano sin contar controles.
+func test_kitchen_relocation_does_not_count_checkpoints() -> void:
+	_load("kitchen")
+	var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
+	var vehicle: VehicleState = simulation.state.vehicles[0]
+	vehicle.checkpoints_passed = 1
+	vehicle.track_offset = 100.0
+	var target: float = _track.checkpoints[2] - 30.0
+	vehicle.position = _track.point_at(target) + Vector3.UP * _config.ground_tuning.ride_height
+	vehicle.linear_velocity = Vector3.ZERO
+	var events: Array[RaceEvent] = []
+	# El paso siguiente es de búsqueda para este vehículo.
+	simulation.state.tick = RaceProgress.RELOCATE_TICKS - 1
+	for tick: int in 1:
+		simulation.state.tick += 1
+		RaceProgress.update(simulation.state, simulation.config, _track, vehicle, events)
+	assert_true(absf(_track.offset_delta(target, vehicle.track_offset)) < 2.0,
+			"quedó en %.0f, se esperaba %.0f" % [vehicle.track_offset, target])
+	assert_equal(vehicle.checkpoints_passed, 1, "controles")
+	assert_true(events.is_empty(), "avisos al reubicar")
+	var offset: float = vehicle.track_offset
+	while offset < _track.checkpoints[2] + 5.0:
+		offset += 1.0
+		simulation.state.tick += 1
+		vehicle.position = _track.point_at(offset) + Vector3.UP
+		RaceProgress.update(simulation.state, simulation.config, _track, vehicle, events)
+	assert_equal(vehicle.checkpoints_passed, 1, "no cuenta el que no toca")
+	assert_true(events.size() == 1
+			and events[0].type == RaceEvent.Type.CHECKPOINT_MISSED, "aviso de control saltado")
+
+
+# Lleva el vehículo en línea recta por los puntos, a 60 u/s, solo con las reglas de avance.
+func _travel(simulation: RaceSimulation, points: Array[Vector3]) -> Array[RaceEvent]:
+	var events: Array[RaceEvent] = []
+	var vehicle: VehicleState = simulation.state.vehicles[0]
+	for point: Vector3 in points:
+		var target := Vector3(point.x, vehicle.position.y, point.z)
+		while vehicle.position.distance_to(target) > 0.01:
+			var before: Vector3 = vehicle.position
+			vehicle.position = before.move_toward(target, 1.0)
+			vehicle.linear_velocity = (vehicle.position - before) / SimClock.TICK_DELTA
+			simulation.state.tick += 1
+			RaceProgress.update(simulation.state, simulation.config, _track, vehicle, events)
+	return events
+
+
+# En la recta de salida, antes de la primera curva en U (x = 190, z de 175 a 91).
+func _before_the_turn(category: VehicleState.Category) -> RaceSimulation:
+	var simulation: RaceSimulation = _solo(category)
+	var vehicle: VehicleState = simulation.state.vehicles[0]
+	vehicle.position = Vector3(140, 8.0 if category == VehicleState.Category.AIR else 1.15, 175)
+	vehicle.track_offset = _track.closest_offset(Vector3(140, 0, 175))
+	vehicle.checkpoints_passed = 1
+	for index: int in range(1, _track.checkpoints.size()):
+		vehicle.checkpoints_passed += int(_track.checkpoints[index] <= vehicle.track_offset)
+	return simulation
+
+
+func test_kitchen_shortcut_must_go_back_to_the_exit() -> void:
+	_load("kitchen")
+	for category: VehicleState.Category in CATEGORIES:
+		var simulation: RaceSimulation = _before_the_turn(category)
+		var vehicle: VehicleState = simulation.state.vehicles[0]
+		var events: Array[RaceEvent] = _travel(simulation,
+				[Vector3(140, 0, 91), Vector3(120, 0, 91)])
+		assert_true(vehicle.must_return and vehicle.checkpoint_missed, "acortar no se marca")
+		assert_equal(events.filter(func(event: RaceEvent) -> bool:
+				return event.type == RaceEvent.Type.CHECKPOINT_MISSED).size(), 1, "un aviso")
+		var exit: float = vehicle.exit_offset
+		assert_true(absf(exit - _track.closest_offset(Vector3(140, 0, 175))) < 6.0, "salida")
+		var passed: int = vehicle.checkpoints_passed
+		# Seguir de largo por el tramo ganado no suma controles ni mejora el puesto.
+		var ranked: float = RaceProgress.segment_distance(vehicle, _track)
+		_travel(simulation, [Vector3(100, 0, 60), Vector3(100, 0, 40), Vector3(120, 0, 7)])
+		assert_equal(vehicle.checkpoints_passed, passed, "suma controles sin volver")
+		assert_equal(RaceProgress.segment_distance(vehicle, _track), ranked, "mejora el puesto")
+		# Reaparecer tampoco conserva lo ganado.
+		var other: VehicleState = vehicle.duplicate_state()
+		Respawn.begin(other, VehicleState.RespawnCause.WRECK, _track)
+		assert_equal(other.respawn_offset, exit, "desarmarse conserva el atajo")
+		assert_true(not other.must_return and not other.checkpoint_missed, "sigue marcado")
+		# Vuelve por donde salió y hace el tramo completo.
+		_travel(simulation, [Vector3(120, 0, 91), Vector3(130, 0, 175), Vector3(150, 0, 175)])
+		assert_true(not vehicle.must_return and not vehicle.checkpoint_missed, "no se libera")
+		var route: Array[Vector3] = []
+		var offset: float = vehicle.track_offset
+		var target: float = _track.closest_offset(Vector3(120, 0, 91))
+		while offset < target:
+			offset += 2.0
+			route.append(_track.point_at(offset))
+		_travel(simulation, route)
+		var expected: int = 1
+		for index: int in range(1, _track.checkpoints.size()):
+			expected += int(_track.checkpoints[index] <= vehicle.track_offset)
+		assert_equal(vehicle.checkpoints_passed, expected, "controles tras volver")
+
+
+# Un corte que ahorra menos de 100 u vale, y cuenta el control que quedó en medio.
+func test_kitchen_small_cut_counts_its_checkpoints() -> void:
+	_load("kitchen")
+	for category: VehicleState.Category in CATEGORIES:
+		var simulation: RaceSimulation = _before_the_turn(category)
+		var vehicle: VehicleState = simulation.state.vehicles[0]
+		vehicle.position.x = 172.0
+		vehicle.track_offset = _track.closest_offset(Vector3(172, 0, 175))
+		# El control de los 280 queda antes de este punto.
+		vehicle.checkpoints_passed = 2
+		_travel(simulation, [Vector3(172, 0, 91), Vector3(140, 0, 91)])
+		assert_true(not vehicle.must_return and not vehicle.checkpoint_missed, "castiga el corte")
+		var expected: int = 1
+		for index: int in range(1, _track.checkpoints.size()):
+			expected += int(_track.checkpoints[index] <= vehicle.track_offset)
+		assert_equal(vehicle.checkpoints_passed, expected, "controles del corte")
+
+
+func test_kitchen_leaving_without_gaining_is_allowed() -> void:
+	_load("kitchen")
+	for category: VehicleState.Category in CATEGORIES:
+		var simulation: RaceSimulation = _before_the_turn(category)
+		var vehicle: VehicleState = simulation.state.vehicles[0]
+		vehicle.position.x = 20.0
+		vehicle.track_offset = _track.closest_offset(Vector3(20, 0, 175))
+		_travel(simulation, [Vector3(40, 0, 198), Vector3(130, 0, 198)])
+		assert_true(vehicle.exit_offset >= 0.0, "no detecta la salida")
+		# Por fuera de la curva se recorre más, no menos.
+		_travel(simulation, [Vector3(155, 0, 175), Vector3(174, 0, 175)])
+		assert_true(vehicle.exit_offset < 0.0 and not vehicle.must_return
+				and not vehicle.checkpoint_missed, "castiga una salida sin ventaja")

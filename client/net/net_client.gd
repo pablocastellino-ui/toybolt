@@ -357,6 +357,7 @@ func _on_state(data: PackedByteArray) -> bool:
 	state.capsule_ticks = packet["capsule_ticks"]
 	state.vehicles = packet["vehicles"]
 	state.missiles = packet["missiles"]
+	state.movables = packet["movables"]
 	vehicle_inputs = packet["inputs"]
 	if my_id < state.vehicles.size():
 		own_state = state.vehicles[my_id].duplicate_state()

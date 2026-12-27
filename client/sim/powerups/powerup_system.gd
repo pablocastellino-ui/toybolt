@@ -43,7 +43,7 @@ static func grant(state: RaceState, config: RaceConfig, vehicle: VehicleState,
 		return
 	var available := PackedInt32Array()
 	for def: PowerupDef in config.powerups:
-		if not available.has(def.type):
+		if def.allows(vehicle.category) and not available.has(def.type):
 			available.append(def.type)
 	var scaled: int = PowerupOdds.scaled_position(vehicle.race_position, state.vehicles.size())
 	var type: int = config.powerup_odds.roll(scaled, available, random)
@@ -51,7 +51,8 @@ static func grant(state: RaceState, config: RaceConfig, vehicle: VehicleState,
 		return
 	var choices := PackedInt32Array()
 	for index: int in config.powerups.size():
-		if config.powerups[index].type == type:
+		if config.powerups[index].type == type \
+				and config.powerups[index].allows(vehicle.category):
 			choices.append(index)
 	var chosen: int = choices[random.randi_range(0, choices.size() - 1)]
 	vehicle.inventory.append(chosen)
@@ -81,3 +82,14 @@ static func use(state: RaceState, config: RaceConfig, track: TrackDefinition,
 			vehicle.turbo_ticks = maxi(vehicle.turbo_ticks, def.duration_ticks)
 		PowerupDef.Kind.GLUE:
 			Glue.drop(state, config, world, vehicle, index)
+		PowerupDef.Kind.SMOKE_TRAIL:
+			SmokeTrail.start(vehicle, def)
+		PowerupDef.Kind.BURST:
+			Burst.start(vehicle, def)
+
+
+## Lo que se sigue emitiendo después de usarlo. Va tras use().
+static func emit(state: RaceState, config: RaceConfig, world: SimWorld,
+		vehicle: VehicleState) -> void:
+	SmokeTrail.emit(state, config, world, vehicle)
+	Burst.emit(state, config, vehicle)

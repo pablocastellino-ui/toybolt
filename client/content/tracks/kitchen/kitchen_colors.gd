@@ -17,5 +17,9 @@ const CERAMIC: Color = Color("#F1EEE6")
 const SAGE: Color = Color("#8E9C86")
 const CLAY: Color = Color("#B08270")
 const MUSTARD: Color = Color("#B9A266")
+## Lámparas encendidas: bajo la alacena (2.700 K) y sobre la mesa (3.000 K).
+const GLOW_COUNTER: Color = Color(1.0, 0.66, 0.34)
+const GLOW_TABLE: Color = Color(1.0, 0.71, 0.42)
 const INK: Color = Color("#2A3038")
-const HAZARD: Color = Color("#F7C019")
+## Tela del mantel: más apagada que el crema para que al sol no pierda la trama.
+const LINEN: Color = Color("#A69D8D")

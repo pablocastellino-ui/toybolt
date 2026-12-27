@@ -78,7 +78,7 @@ func update_engines(vehicles: Array[VehicleState], player: int) -> void:
 		var distance: float = vehicle.position.distance_to(vehicles[player].position)
 		var volume: float = -2.0 if index == player else -8.0 - distance * 0.6
 		_engines[index].volume_db = volume if vehicle.respawn_ticks == 0 else -60.0
-		_engines[index].pitch_scale = 0.7 + vehicle.linear_velocity.length() / 28.0 \
+		_engines[index].pitch_scale = 0.7 + vehicle.linear_velocity.length() / 56.0 \
 				+ index * 0.015
 
 

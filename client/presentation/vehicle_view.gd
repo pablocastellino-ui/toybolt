@@ -16,6 +16,13 @@ const DAMAGED_INTEGRITY: int = 60
 const CRITICAL_INTEGRITY: int = 30
 ## Daño visible por segundo: el cambio no salta.
 const DAMAGE_RATE: float = 2.5
+## Muelle de la carrocería sobre las ruedas: vuelve con un rebote suave.
+const SPRING_STIFFNESS: float = 130.0
+const SPRING_DAMPING: float = 9.0
+const SPRING_LIMIT: Vector2 = Vector2(-0.24, 0.12)
+## Cambio de velocidad vertical que se nota, y cuánto pasa a la carrocería.
+const JOLT_MIN: float = 3.0
+const JOLT_SHARE: float = 0.16
 
 var category: VehicleState.Category = VehicleState.Category.GROUND
 ## Color principal de la carrocería.
@@ -28,11 +35,17 @@ var _front_pivots: Array[Node3D] = []
 var _propeller: Node3D
 var _turbo: TurboPack
 var _model: ToyModel
+var _body: Node3D
 var _glass: MeshInstance3D
 var _blades: MeshInstance3D
 var _damage: float = 0.0
 var _integrity: int = 100
 var _shake: float = 0.0
+var _sprung: Array[Node3D] = []
+var _sprung_rest: PackedVector3Array = PackedVector3Array()
+var _sink: float = 0.0
+var _sink_speed: float = 0.0
+var _vertical: float = 0.0
 ## Rueda torcida de cada vehículo.
 var _bent_wheel: int = 0
 
@@ -43,6 +56,10 @@ func _ready() -> void:
 	else:
 		_build_car()
 	_bent_wheel = seed_id % 4
+	if category == VehicleState.Category.GROUND:
+		for part: Node3D in [_body, _turbo]:
+			_sprung.append(part)
+			_sprung_rest.append(part.position)
 
 
 ## La integridad de la simulación; `snap` evita la transición, como al reaparecer.
@@ -60,6 +77,13 @@ static func damage_for(integrity: int) -> float:
 	if integrity > DAMAGED_INTEGRITY:
 		return 0.0
 	return lerpf(0.3, 1.0, 1.0 - clampf(integrity / float(DAMAGED_INTEGRITY), 0.0, 1.0))
+
+
+## Giro sobre las ruedas que siguen en el suelo; angle positivo levanta el lado derecho.
+static func on_two_wheels(angle: float) -> Transform3D:
+	var pivot := Vector3(-signf(angle) * HatchModel.WHEEL_OFFSET.x, -1.15, 0.0)
+	var turn := Basis(Vector3.BACK, angle)
+	return Transform3D(turn, pivot - turn * pivot)
 
 
 ## Desde donde sale el humo, respecto del centro.
@@ -83,13 +107,30 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 	_rattle(delta)
 
 
+## La caída comprime la suspensión: las ruedas quedan en el suelo y la carrocería baja.
+func settle(vertical_speed: float, grounded: bool, delta: float) -> void:
+	var jolt: float = vertical_speed - _vertical
+	_vertical = vertical_speed
+	if _sprung.is_empty():
+		return
+	if grounded and jolt > JOLT_MIN:
+		_sink_speed -= jolt * JOLT_SHARE
+	# Paso acotado: un tirón de fotogramas no hace saltar el muelle.
+	var step: float = minf(delta, 1.0 / 30.0)
+	_sink_speed -= (_sink * SPRING_STIFFNESS + _sink_speed * SPRING_DAMPING) * step
+	_sink = clampf(_sink + _sink_speed * step, SPRING_LIMIT.x, SPRING_LIMIT.y)
+	for index: int in _sprung.size():
+		_sprung[index].position = _sprung_rest[index] + Vector3.UP * _sink
+
+
 ## Piezas flojas y torcidas según el daño.
 func _rattle(delta: float) -> void:
 	var loose: float = smoothstep(0.0, 0.35, _damage)
 	var bent: float = smoothstep(0.55, 0.9, _damage)
 	_shake += delta
 	# El vidrio suelto golpetea en su marco.
-	_glass.position = Vector3(sin(_shake * 71.0), sin(_shake * 93.0), 0.0) * 0.006 * loose
+	_glass.position = Vector3(sin(_shake * 71.0), sin(_shake * 93.0), 0.0) * 0.006 * loose \
+			+ Vector3.UP * _sink
 	for index: int in _wheels.size():
 		var pivot: Node3D = _wheels[index].get_parent_node_3d()
 		var side: float = signf(pivot.position.x)
@@ -108,7 +149,8 @@ func _build_car() -> void:
 	model.setup_damage(seed_id, HatchModel.REAR_DENTS, HatchModel.DENTS, HatchModel.GLASS_HITS,
 			HatchModel.SOOT)
 	_model = model
-	add_child(model.body())
+	_body = model.body()
+	add_child(_body)
 	_glass = model.glass()
 	add_child(_glass)
 	for side: float in [-HatchModel.WHEEL_OFFSET.x, HatchModel.WHEEL_OFFSET.x]:

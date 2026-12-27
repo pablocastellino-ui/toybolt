@@ -2,19 +2,22 @@ class_name PathFollower
 extends RefCounted
 ## Conduce siguiendo la curva central: anticipa y frena antes de las curvas.
 
-const CURVE_WINDOW: float = 14.0
+const CURVE_WINDOW: float = 20.0
+## Puntos, delante del vehículo, donde empieza cada ventana de curva revisada.
+const BRAKE_PROBES: int = 9
+const BRAKE_SPACING: float = 15.0
 
 
-## lateral desplaza la trazada respecto de la curva; height es la altura de vuelo (< 0: la normal).
+## lateral desplaza la trazada respecto de la curva; level es el nivel de vuelo buscado (< 0: el actual).
 static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStats,
-		track: TrackDefinition, lateral: float = 0.0, height: float = -1.0) -> VehicleInput:
+		track: TrackDefinition, lateral: float = 0.0, level: int = -1) -> VehicleInput:
 	var input := VehicleInput.new()
 	var basis := Basis(state.rotation)
 	var forward := Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
 	var speed: float = Vector2(state.linear_velocity.x, state.linear_velocity.z).length()
 	var offset: float = track.closest_offset_near(state.position, state.track_offset)
 
-	var look: float = 6.0 + speed * 0.3
+	var look: float = 8.0 + speed * 0.22
 	var target: Vector3 = track.point_at(offset + look) \
 			+ track.side_at(offset + look) * lateral
 	var to_target := Vector3(target.x - state.position.x, 0.0, target.z - state.position.z)
@@ -23,7 +26,8 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 
 	var wanted: float = tuning.max_speed_for(stats)
 	var turn_rate: float = tuning.turn_rate_for(stats)
-	for start: float in [0.0, 10.0, 20.0, 30.0]:
+	for probe: int in BRAKE_PROBES:
+		var start: float = probe * BRAKE_SPACING
 		var bend: float = _flat_angle(track.direction_at(offset + start),
 				track.direction_at(offset + start + CURVE_WINDOW))
 		if bend < 0.05:
@@ -33,14 +37,12 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 		wanted = minf(wanted, sqrt(corner * corner + tuning.brake_deceleration * start))
 	if speed < wanted:
 		input.throttle = 1.0
-	elif speed > wanted + 2.0:
+	elif speed > wanted + 4.0:
 		input.brake = 1.0
 
-	if state.category == VehicleState.Category.AIR:
-		var climb: float = target.y + (height if height >= 0.0 else tuning.flight_height) \
-				- state.position.y
-		input.pitch = clampf(
-				atan2(climb, look * 0.6) / deg_to_rad(tuning.max_pitch_degrees), -1.0, 1.0)
+	# Una pulsación por nivel: tras pedir uno hay que soltar un paso.
+	if state.category == VehicleState.Category.AIR and level >= 0 and state.pitch_held == 0:
+		input.pitch = signf(level - state.flight_level)
 	return input
 
 

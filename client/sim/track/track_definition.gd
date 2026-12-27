@@ -4,13 +4,15 @@ extends RefCounted
 
 ## Separación buscada entre los puntos precalculados de la curva.
 const SAMPLE_SPACING: float = 1.0
-## Ventana de búsqueda por paso: un vehículo avanza menos de 2 u en un paso.
+## Ventana de búsqueda por paso: con turbo un vehículo avanza hasta 1,6 u en un paso.
 const SEARCH_WINDOW: float = 10.0
 
 ## Curva central cerrada: el último punto repite el primero.
 var curve: Curve3D
 var half_width: float = 8.0
 var corridor_half_width: float = 8.0
+## Margen lateral desde la curva en el que un punto de control cuenta.
+var gate_half_width: float = 11.0
 ## Alturas del corredor de vuelo respecto de la curva.
 var corridor_min_height: float = 6.5
 var corridor_max_height: float = 18.0
@@ -22,6 +24,8 @@ var fall_depth: float = INF
 ## Distancias sobre la curva, en orden creciente; la primera es la meta.
 var checkpoints: PackedFloat32Array = PackedFloat32Array([0.0])
 var capsules: Array[CapsuleSpot] = []
+## Obstáculos sueltos (RF-86).
+var movables: Array[MovableSpot] = []
 
 var _length: float = 0.0
 var _spacing: float = 0.0
@@ -77,6 +81,27 @@ func closest_offset_near(position: Vector3, hint: float,
 			error = distance
 			result = (best + side * along) * _spacing
 	return fposmod(result, _length)
+
+
+## Punto de la curva más cercano en planta entre las alturas dadas, o -1 si no hay. Recorre
+## las muestras de a STRIDE: es para reubicar, no para cada paso.
+func closest_offset_between(position: Vector3, min_height: float, max_height: float) -> float:
+	const STRIDE: int = 4
+	if _samples.is_empty():
+		prepare()
+	var best: int = -1
+	var best_distance: float = INF
+	for index: int in range(0, _samples.size(), STRIDE):
+		var sample: Vector3 = _samples[index]
+		if sample.y < min_height or sample.y > max_height:
+			continue
+		var x: float = sample.x - position.x
+		var z: float = sample.z - position.z
+		var distance: float = x * x + z * z
+		if distance < best_distance:
+			best_distance = distance
+			best = index
+	return -1.0 if best < 0 else best * _spacing
 
 
 func point_at(offset: float) -> Vector3:

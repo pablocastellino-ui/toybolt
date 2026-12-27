@@ -22,6 +22,8 @@ var own_errors: PackedFloat32Array = PackedFloat32Array()
 var own_errors_contact: PackedFloat32Array = PackedFloat32Array()
 var rival_errors: PackedFloat32Array = PackedFloat32Array()
 var rival_resimulations: int = 0
+## Obstáculos sueltos corregidos con el servidor y tamaño del ajuste (u).
+var movable_errors: PackedFloat32Array = PackedFloat32Array()
 ## Coste de cada actualización, en microsegundos.
 var update_usec: PackedInt32Array = PackedInt32Array()
 
@@ -69,6 +71,7 @@ func report() -> Dictionary:
 		"own_error_contact": summary(own_errors_contact),
 		"rival_error": summary(rival_errors),
 		"rival_resimulations": rival_resimulations,
+		"movable_error": summary(movable_errors),
 		"update_ms": summary(usec),
 	}
 

@@ -1,6 +1,6 @@
 class_name GluePatch
 extends RefCounted
-## Mancha de pegamento en el suelo, o nube a la altura de un avión.
+## Mancha de pegamento en el suelo, o nube de una estela de humo.
 
 var owner_id: int = 0
 var powerup: int = 0

@@ -8,7 +8,8 @@ static func archetype(name: String) -> VehicleStats:
 	return load("res://content/vehicles/archetypes/%s.tres" % name) as VehicleStats
 
 
-const POWERUPS: Array[String] = ["cork_missile", "bubble", "turbo_cell", "glue"]
+const POWERUPS: Array[String] = ["cork_missile", "bubble", "turbo_cell", "glue",
+		"smoke_trail", "burst"]
 
 
 ## Todos de la misma categoría; los arquetipos se reparten en orden.

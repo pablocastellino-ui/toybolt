@@ -3,28 +3,59 @@ extends "res://content/tracks/track_builder.gd"
 ## por zonas; esta clase define los datos de carrera y la luz.
 
 const KitchenPath: GDScript = preload("res://content/tracks/kitchen/kitchen_path.gd")
+const Colors: GDScript = preload("res://content/tracks/kitchen/kitchen_colors.gd")
 const Road: GDScript = preload("res://content/tracks/kitchen/kitchen_road.gd")
 const Room: GDScript = preload("res://content/tracks/kitchen/kitchen_room.gd")
 const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Counter: GDScript = preload("res://content/tracks/kitchen/kitchen_counter.gd")
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
+const CapsuleScatter: GDScript = preload("res://content/tracks/capsule_scatter.gd")
+const TrackGuide: GDScript = preload("res://content/tracks/track_guide.gd")
+const LooseObstacles: GDScript = preload("res://content/tracks/kitchen/kitchen_movables.gd")
 
 ## Distancias desde la salida, en unidades.
-const CHECKPOINTS: Array[float] = [0.0, 180.0, 380.0, 560.0, 760.0, 920.0, 1060.0, 1180.0,
-		1380.0, 1540.0, 1720.0, 1900.0, 2060.0]
-const CAPSULE_ROWS: Array[float] = [110.0, 420.0, 720.0, 990.0, 1345.0, 1560.0, 1860.0]
-const REPAIRS: Array[float] = [610.0, 1150.0]
+const CHECKPOINTS: Array[float] = [0.0, 280.0, 420.0, 600.0, 780.0, 960.0, 1140.0, 1330.0,
+		1520.0, 1700.0, 1880.0, 2060.0, 2240.0, 2420.0, 2590.0, 2800.0, 2980.0, 3170.0,
+		3340.0, 3550.0, 3740.0, 3930.0, 4120.0, 4310.0]
+const CAPSULE_SEED: int = 14
+## Tramos de la vuelta entre los que se reparten las cápsulas y proporción fuera de la calzada.
+const CAPSULE_CELLS: int = 40
+const CAPSULE_OUTSIDE: float = 0.4
+const REPAIRS_PER_LAP: int = 2
+## Tramos aptos para obstáculos sueltos (RF-86): rectas o curvas abiertas, sin rampas ni las
+## 80 u que siguen a una rampa o a la salida. Distancias desde la salida.
+const LOOSE_ZONES: Array[Dictionary] = [
+	{"from": 90.0, "to": 165.0, "zone": "floor"},
+	{"from": 776.0, "to": 838.0, "zone": "floor"},
+	{"from": 938.0, "to": 1002.0, "zone": "floor"},
+	{"from": 1100.0, "to": 1178.0, "zone": "floor"},
+	{"from": 1318.0, "to": 1394.0, "zone": "floor"},
+	{"from": 1750.0, "to": 1980.0, "zone": "table"},
+	{"from": 2120.0, "to": 2380.0, "zone": "table"},
+	{"from": 2524.0, "to": 2610.0, "zone": "table"},
+	{"from": 2745.0, "to": 2870.0, "zone": "table"},
+	{"from": 2995.0, "to": 3050.0, "zone": "bridge"},
+	{"from": 3225.0, "to": 3420.0, "zone": "counter"},
+	{"from": 4345.0, "to": 4420.0, "zone": "floor"},
+]
+## Sin barandas, un vehículo puede alejarse bastante y seguir contando controles.
+const GATE_HALF_WIDTH: float = 28.0
+const CORRIDOR_HALF_WIDTH: float = 28.0
 ## Una caída mayor que esta por debajo de la pista hace reaparecer.
 const FALL_DEPTH: float = 9.0
 ## Escena visual con la luz horneada (tools/bake_track.ps1). Se carga con load() y solo en
 ## el cliente: el servidor no lleva arte.
+const AMBIENCE: String = "res://presentation/kitchen_ambience.gd"
 const BAKED_SCENE: String = "res://content/tracks/kitchen/kitchen_baked.tscn"
 
 
 func _populate() -> void:
 	definition.curve = KitchenPath.create()
 	definition.half_width = Road.HALF_WIDTH
-	definition.corridor_half_width = Road.HALF_WIDTH
+	definition.corridor_half_width = CORRIDOR_HALF_WIDTH
+	definition.gate_half_width = GATE_HALF_WIDTH
+	definition.corridor_min_height = 4.0
+	definition.corridor_max_height = 20.0
 	definition.fall_depth = FALL_DEPTH
 	definition.prepare()
 	Road.build(self)
@@ -33,9 +64,12 @@ func _populate() -> void:
 	Counter.build(self)
 	Props.build(self)
 	var length: float = definition.length()
-	place_race_points(_fractions(CHECKPOINTS, length), _fractions(CAPSULE_ROWS, length),
-			_fractions(REPAIRS, length), [-4.0, 0.0, 4.0])
+	place_checkpoints(_fractions(CHECKPOINTS, length))
 	place_spawns()
+	var world: SimWorld = create_world()
+	CapsuleScatter.build(definition, world, CAPSULE_SEED, CAPSULE_CELLS, CAPSULE_OUTSIDE,
+			REPAIRS_PER_LAP)
+	LooseObstacles.build(definition, world, LOOSE_ZONES)
 
 
 static func _fractions(offsets: Array[float], length: float) -> Array[float]:
@@ -45,17 +79,53 @@ static func _fractions(offsets: Array[float], length: float) -> Array[float]:
 	return result
 
 
-## Cambia las mallas armadas por código por la escena horneada, que trae sus luces. Las
-## colisiones quedan.
+## Cambia las mallas armadas por código por la escena horneada, que trae sus luces, y agrega
+## la guía virtual. Las colisiones quedan.
 func add_lighting() -> void:
 	if not ResourceLoader.exists(BAKED_SCENE):
 		add_lights(self)
+		_add_guide()
 		return
 	for child: Node in get_children():
 		if child is GeometryInstance3D:
 			remove_child(child)
 			child.free()
-	add_child((load(BAKED_SCENE) as PackedScene).instantiate())
+	var baked: Node = (load(BAKED_SCENE) as PackedScene).instantiate()
+	add_child(baked)
+	_add_guide()
+	_add_ambience(baked)
+
+
+# Luz de ventana que varía, sensores en los labios y recorrido de cámara. Con load(): el
+# servidor no lleva la presentación.
+func _add_ambience(baked: Node) -> void:
+	var ambience: Node3D = (load(AMBIENCE) as GDScript).new()
+	ambience.name = "Ambience"
+	for light: Node in baked.find_children("*", "DirectionalLight3D", false, false):
+		if (light as Light3D).light_bake_mode == Light3D.BAKE_DYNAMIC:
+			ambience.set("sun", light)
+	var lips: Array[Node3D] = []
+	for ramp: Dictionary in Road.RAMPS:
+		var lip := Marker3D.new()
+		var offset: float = Road.ramp_start(definition, ramp) + float(ramp["length"])
+		lip.transform = Transform3D(heading_at(offset), at(offset, ramp["lateral"], ramp["height"]))
+		add_child(lip)
+		lips.append(lip)
+	ambience.set("lips", lips)
+	var path := Path3D.new()
+	path.curve = definition.curve
+	add_child(path)
+	ambience.set("tour_path", path)
+	add_child(ambience)
+
+
+func _add_guide() -> void:
+	var ramps: Array[Dictionary] = []
+	for ramp: Dictionary in Road.RAMPS:
+		var placed: Dictionary = ramp.duplicate()
+		placed["start"] = Road.ramp_start(definition, ramp)
+		ramps.append(placed)
+	TrackGuide.new().build(self, ramps)
 
 
 ## Mañana cálida (4.500 K) desde la ventana del este, con relleno suave.
@@ -97,3 +167,27 @@ func add_lights(parent: Node3D) -> void:
 	fill.light_energy = 0.22
 	fill.light_bake_mode = Light3D.BAKE_STATIC
 	parent.add_child(fill)
+	_add_lamps(parent)
+
+
+# Lámparas cálidas, solo horneadas: los autos toman su color de las sondas.
+func _add_lamps(parent: Node3D) -> void:
+	for x: float in Counter.CABINETS:
+		var spot := SpotLight3D.new()
+		spot.name = "CabinetLamp"
+		spot.position = Vector3(x, Counter.TOP + Counter.CABINET_LIFT - 0.8, -206.0)
+		spot.rotation_degrees = Vector3(-75.0, 180.0, 0.0)
+		spot.spot_range = 45.0
+		spot.spot_angle = 70.0
+		spot.light_color = Colors.GLOW_COUNTER
+		spot.light_energy = 7.0
+		spot.light_bake_mode = Light3D.BAKE_STATIC
+		parent.add_child(spot, true)
+	var lamp := OmniLight3D.new()
+	lamp.name = "TableLamp"
+	lamp.position = Table.LAMP + Vector3.DOWN * 1.8
+	lamp.omni_range = 90.0
+	lamp.light_color = Colors.GLOW_TABLE
+	lamp.light_energy = 2.0
+	lamp.light_bake_mode = Light3D.BAKE_STATIC
+	parent.add_child(lamp)

@@ -4,11 +4,18 @@ extends Node3D
 
 const HARD: SurfaceProperties = preload("res://content/tracks/surfaces/hard.tres")
 const CARPET: SurfaceProperties = preload("res://content/tracks/surfaces/carpet.tres")
+const RAMP: SurfaceProperties = preload("res://content/tracks/surfaces/ramp.tres")
 
 const SEGMENT: float = 2.0
+## La escena horneada reemplaza esta malla por un modelo de Blender.
+const MODELED: StringName = &"modeled"
 const SPAWN_COUNT: int = 8
-## Alturas de las cápsulas sobre la curva: para autos y para aviones.
-const CAPSULE_HEIGHTS: Array[float] = [1.2, 8.0]
+## Alturas de las cápsulas sobre la curva: la primera para autos y el resto para los
+## niveles de vuelo.
+const CAPSULE_HEIGHTS: Array[float] = [1.2, 6.0, 11.5, 17.0]
+## Separación entre filas y entre columnas de la grilla.
+const SPAWN_ROW: float = 6.0
+const SPAWN_LANE: float = 3.5
 
 var definition: TrackDefinition
 
@@ -60,48 +67,100 @@ func segment_count() -> int:
 	return ceili(definition.length() / SEGMENT)
 
 
-## Puntos de control y filas de cápsulas, como fracciones de la vuelta.
-func place_race_points(checkpoints: Array[float], rows: Array[float], repairs: Array[float],
-		lanes: Array[float]) -> void:
+## Puntos de control, como fracciones de la vuelta.
+func place_checkpoints(checkpoints: Array[float]) -> void:
 	definition.prepare()
-	var length: float = definition.length()
 	definition.checkpoints = PackedFloat32Array()
 	for fraction: float in checkpoints:
-		definition.checkpoints.append(fraction * length)
-	for height: float in CAPSULE_HEIGHTS:
-		for fraction: float in rows:
-			for lateral: float in lanes:
-				definition.capsules.append(CapsuleSpot.new(at(fraction * length, lateral, height)))
-		for fraction: float in repairs:
-			definition.capsules.append(CapsuleSpot.new(
-					at(fraction * length, 0.0, height), CapsuleSpot.Type.REPAIR))
+		definition.checkpoints.append(fraction * definition.length())
 
 
 ## Grilla de dos columnas detrás de la línea de salida.
 func place_spawns() -> void:
 	for index: int in SPAWN_COUNT:
-		var offset: float = definition.length() - 4.0 - floori(index / 2.0) * 5.0
+		var offset: float = definition.length() - 4.0 - floori(index / 2.0) * SPAWN_ROW
 		var forward: Vector3 = definition.direction_at(offset)
-		var origin: Vector3 = at(offset, -2.5 if index % 2 == 0 else 2.5, 0.0)
+		var origin: Vector3 = at(offset, -SPAWN_LANE if index % 2 == 0 else SPAWN_LANE, 0.0)
 		definition.spawns.append(Transform3D(Basis.looking_at(forward, Vector3.UP), origin))
 
 
 ## Cuña que sube y termina en un escalón: quien va lento solo cae a la calzada.
+## lateral corre la rampa hacia un costado (media calzada).
 func add_ramp(start: float, half_width: float, length: float, height: float,
-		color: Color) -> void:
+		color: Color, lateral: float = 0.0) -> void:
 	var faces := PackedVector3Array()
+	var sides := PackedVector3Array()
+	var left: float = lateral - half_width
+	var right: float = lateral + half_width
 	var count: int = 7
 	var step: float = length / count
 	for index: int in count:
 		var from: float = start + index * step
 		var low: float = height * index / count
 		var high: float = height * (index + 1) / count
-		add_quad(faces, at(from, -half_width, low), at(from + step, -half_width, high),
-				at(from + step, half_width, high), at(from, half_width, low))
+		add_quad(faces, at(from, left, low), at(from + step, left, high),
+				at(from + step, right, high), at(from, right, low))
+		for side: float in [left, right]:
+			add_quad(sides, at(from, side, 0.0), at(from + step, side, 0.0),
+					at(from + step, side, high), at(from, side, low))
 	var end: float = start + length
-	add_quad(faces, at(end, -half_width, 0.0), at(end, half_width, 0.0),
-			at(end, half_width, height), at(end, -half_width, height))
-	add_body(faces, color, HARD)
+	add_quad(faces, at(end, left, 0.0), at(end, right, 0.0),
+			at(end, right, height), at(end, left, height))
+	add_body(faces, color, RAMP)
+	# Los costados chocan para que nadie se meta por debajo.
+	add_collision(sides, RAMP)
+
+
+## Largo total de una rampa; un salto incluye el hueco y la recepción.
+static func ramp_span(ramp: Dictionary) -> float:
+	return float(ramp["length"]) * 2.0 + float(ramp["gap"]) if ramp.has("gap") \
+			else float(ramp["length"])
+
+
+## Perfil de un salto (distancia desde el pie, altura): salida, hueco y recepción. Salida y
+## recepción son arcos tangentes al suelo, sin quiebre en el pie. En el hueco se pisa el
+## objeto que se salta, y de ahí una nariz sube a la recepción: quien cae sigue viaje.
+static func jump_profile(ramp: Dictionary) -> Array[PackedVector2Array]:
+	var length: float = ramp["length"]
+	var height: float = ramp["height"]
+	var gap: float = ramp["gap"]
+	var radius: float = (length * length + height * height) / (2.0 * height)
+	var count: int = ceili(length / SEGMENT)
+	var launch := PackedVector2Array()
+	var landing := PackedVector2Array()
+	for index: int in count + 1:
+		var along: float = length * index / count
+		launch.append(Vector2(along, radius - sqrt(radius * radius - along * along)))
+	for index: int in range(count, -1, -1):
+		landing.append(Vector2(length * 2.0 + gap - launch[index].x, launch[index].y))
+	var middle := PackedVector2Array([Vector2(length, ramp["bottom"]),
+			Vector2(length + gap - float(ramp["rise"]), ramp["bottom"]),
+			Vector2(length + gap, height)])
+	return [launch, middle, landing]
+
+
+## Salto a todo el ancho: dos arcos, el objeto del hueco y sus costados. Ver jump_profile().
+func add_jump(start: float, ramp: Dictionary, color: Color) -> void:
+	var half: float = ramp["half"]
+	var parts: Array[PackedVector2Array] = jump_profile(ramp)
+	var sides := PackedVector3Array()
+	for part: PackedVector2Array in parts:
+		var faces := PackedVector3Array()
+		for index: int in part.size() - 1:
+			var near: Vector2 = part[index]
+			var far: Vector2 = part[index + 1]
+			add_quad(faces, at(start + near.x, -half, near.y), at(start + far.x, -half, far.y),
+					at(start + far.x, half, far.y), at(start + near.x, half, near.y))
+			for side: float in [-half, half]:
+				add_quad(sides, at(start + near.x, side, 0.0), at(start + far.x, side, 0.0),
+						at(start + far.x, side, far.y), at(start + near.x, side, near.y))
+		add_collision(faces, RAMP)
+		add_faces(faces, color).set_meta(MODELED, true)
+	# Frente de la salida, sobre el objeto.
+	var lip: float = start + float(ramp["length"])
+	add_quad(sides, at(lip, -half, 0.0), at(lip, half, 0.0), at(lip, half, ramp["height"]),
+			at(lip, -half, ramp["height"]))
+	add_collision(sides, RAMP)
 
 
 static func add_quad(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3,
@@ -186,6 +245,16 @@ func add_mesh(mesh: PrimitiveMesh, placement: Transform3D, color: Color) -> Mesh
 	return instance
 
 
+## Superficie encendida: se ve de su color sin recibir luz. No ilumina ni da sombra.
+func add_glow(mesh: PrimitiveMesh, placement: Transform3D, color: Color) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var instance: MeshInstance3D = add_mesh(mesh, placement, color)
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## Geometría repetida en una sola llamada de dibujo; cada copia con su color.
 func add_multimesh(mesh: PrimitiveMesh, transforms: Array[Transform3D],
 		colors: PackedColorArray) -> void:
@@ -205,6 +274,14 @@ func add_multimesh(mesh: PrimitiveMesh, transforms: Array[Transform3D],
 	instance.multimesh = multi
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
+
+
+## Caja con colisión y sin nada visible.
+func add_solid_box(placement: Transform3D, size: Vector3,
+		surface: SurfaceProperties = HARD) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	_add_static(shape, placement, surface)
 
 
 func material_for(color: Color, roughness: float = 0.8,

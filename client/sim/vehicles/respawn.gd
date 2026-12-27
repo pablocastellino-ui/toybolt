@@ -4,10 +4,12 @@ extends RefCounted
 
 const TICKS: int = 120
 const STUCK_TICKS: int = 180
-const STUCK_DISTANCE: float = 1.5
+const STUCK_DISTANCE: float = 3.0
 ## Distancia detrás de la meta si todavía no se cruzó ningún punto de control.
-const BEFORE_LINE: float = 6.0
+const BEFORE_LINE: float = 12.0
 const LANE_SPACING: float = 2.8
+## Los aviones necesitan más separación por las alas.
+const AIR_LANE_SPACING: float = 4.8
 const ROW_SPACING: float = 3.5
 
 
@@ -38,9 +40,19 @@ static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
 				(state.checkpoints_passed - 1) % track.checkpoints.size()]
 	else:
 		state.respawn_offset = fposmod(track.checkpoints[0] - BEFORE_LINE, track.length())
+	# Reaparecer no conserva lo ganado al acortar camino.
+	if state.must_return and track.offset_delta(state.exit_offset, state.respawn_offset) > 0.0:
+		state.respawn_offset = state.exit_offset
+	if state.must_return or cause != VehicleState.RespawnCause.WRECK:
+		state.checkpoint_missed = false
+	state.clear_exit()
 	state.linear_velocity = Vector3.ZERO
 	state.angular_velocity = Vector3.ZERO
 	state.knock_velocity = Vector3.ZERO
+	Stagger.clear(state)
+	state.tilt_ticks = 0
+	state.smoke_ticks = 0
+	state.burst_ticks = 0
 	state.drift_ticks = 0
 	state.turbo_ticks = 0
 	state.stuck_ticks = 0
@@ -66,10 +78,10 @@ static func _finish(state: VehicleState, tuning: VehicleTuning, stats: VehicleSt
 		world: SimWorld, track: TrackDefinition) -> void:
 	if state.respawn_cause == VehicleState.RespawnCause.WRECK:
 		state.integrity = VehicleState.MAX_INTEGRITY
-	var height: float = tuning.flight_height \
-			if tuning.category == VehicleState.Category.AIR else 0.0
+	var air: bool = tuning.category == VehicleState.Category.AIR
+	var height: float = tuning.level_height(state.flight_level) if air else 0.0
 	# Cuatro carriles y dos filas según el id, para no superponer vehículos.
-	var lane: float = (state.id % 4 - 1.5) * LANE_SPACING
+	var lane: float = (state.id % 4 - 1.5) * (AIR_LANE_SPACING if air else LANE_SPACING)
 	var offset: float = fposmod(state.respawn_offset
 			- (state.id >> 2) * ROW_SPACING, track.length())
 	# Tras un punto de control la segunda fila va por delante, para no quedar detrás de él.

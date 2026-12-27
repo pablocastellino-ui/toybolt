@@ -3,6 +3,10 @@ extends Camera3D
 
 const CAMERA_RADIUS: float = 0.6
 const SMOOTHING: float = 10.0
+## El campo de visión se abre con la velocidad (u/s).
+const FOV: Vector2 = Vector2(70.0, 82.0)
+const FOV_SPEED: Vector2 = Vector2(45.0, 90.0)
+const FOV_SMOOTHING: float = 4.0
 
 var _heading: Vector3 = Vector3.FORWARD
 var _distance: float = 9.0
@@ -10,7 +14,7 @@ var _height: float = 3.6
 
 
 func _init() -> void:
-	fov = 70.0
+	fov = FOV.x
 	far = 1500.0
 	current = true
 
@@ -24,7 +28,10 @@ func snap(target: Transform3D, category: VehicleState.Category, world: SimWorld)
 	_place(target.origin, _heading, world)
 
 
-func follow(target: Transform3D, look_back: bool, world: SimWorld, delta: float) -> void:
+func follow(target: Transform3D, look_back: bool, world: SimWorld, delta: float,
+		speed: float = 0.0) -> void:
+	fov = lerpf(fov, remap(clampf(speed, FOV_SPEED.x, FOV_SPEED.y), FOV_SPEED.x, FOV_SPEED.y,
+			FOV.x, FOV.y), 1.0 - exp(-FOV_SMOOTHING * delta))
 	var weight: float = 1.0 - exp(-SMOOTHING * delta)
 	var forward: Vector3 = _flat_forward(target.basis)
 	_heading = _heading.slerp(forward, weight).normalized() \

@@ -116,11 +116,19 @@ func test_own_block_keeps_every_active_field() -> void:
 	vehicle.checkpoints_passed = 300
 	vehicle.checkpoint_missed = true
 	vehicle.wrong_way_ticks = 11
+	vehicle.exit_offset = 987.654321
+	vehicle.exit_saved = 31.25
+	vehicle.must_return = true
 	vehicle.race_position = 8
 	vehicle.finish_tick = 100000
 	vehicle.stuck_ticks = 12
 	vehicle.stuck_anchor = Vector3(4, 5, 6)
 	vehicle.immunity_ticks = 13
+	vehicle.stagger_ticks = -21
+	vehicle.stagger_percent = 35
+	vehicle.smoke_ticks = 90
+	vehicle.tilt_ticks = -120
+	vehicle.burst_ticks = 50
 	vehicle.bubble_ticks = 14
 	vehicle.slow_ticks = 15
 	vehicle.slow_factor = 0.55
@@ -191,8 +199,8 @@ func test_session_messages_round_trip() -> void:
 	assert_equal([hello["category"], hello["archetype"], hello["color"]], [1, 2, 3], "elección")
 	assert_true(NetMessages.decode_hello(NetMessages.hello(PackedByteArray(), 0, 0, 0))["secret"]
 			.is_empty(), "sin secreto")
-	assert_equal(NetMessages.decode_hello(NetMessages.hello(_secret(), 0, 0, 0, 9)),
-			{"version": 9}, "otra versión")
+	assert_equal(NetMessages.decode_hello(NetMessages.hello(_secret(), 0, 0, 0,
+			NetProtocol.VERSION + 1)), {"version": NetProtocol.VERSION + 1}, "otra versión")
 	assert_equal(NetMessages.decode_ready(NetMessages.ready(true)), {"ready": true}, "listo")
 	var welcome: Dictionary = NetMessages.decode_welcome(
 			NetMessages.welcome(7, _secret(), 1, 8, 2, true, "kitchen"))

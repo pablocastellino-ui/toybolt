@@ -29,6 +29,12 @@ var track_offset: float = 0.0
 ## Puntos de control cruzados desde la salida, contando la meta.
 var checkpoints_passed: int = 0
 var checkpoint_missed: bool = false
+## Punto de la curva por donde salió de la pista; -1 si está en ella.
+var exit_offset: float = -1.0
+## Avance ganado fuera de la pista, descontando lo recorrido.
+var exit_saved: float = 0.0
+## Acortó camino: nada cuenta hasta volver a exit_offset.
+var must_return: bool = false
 ## Pasos seguidos avanzando en contra del sentido.
 var wrong_way_ticks: int = 0
 var race_position: int = 1
@@ -45,10 +51,31 @@ var bubble_ticks: int = 0
 var slow_ticks: int = 0
 ## Factor de velocidad mientras slow_ticks sea mayor que 0.
 var slow_factor: float = 1.0
+## Pasos que faltan de la desestabilización; el signo es el lado del coletazo.
+var stagger_ticks: int = 0
+## Pasos que faltan en dos ruedas; el signo es el lado de la rampa (1, derecha).
+var tilt_ticks: int = 0
+## Fuerza de la desestabilización: 100 es la de un misil.
+var stagger_percent: int = 100
+## Pasos que faltan de la estela de humo y de la ráfaga en curso.
+var smoke_ticks: int = 0
+var burst_ticks: int = 0
 ## Índices de RaceConfig.powerups, el más antiguo primero.
 var inventory: PackedInt32Array = PackedInt32Array()
 ## Entrada de usar powerup del paso anterior.
 var use_held: bool = false
+## Espera hasta que un choque vuelva a dañar.
+var bump_ticks: int = 0
+## Nivel de vuelo elegido (solo aire).
+var flight_level: int = 0
+## Sentido de la pulsación de nivel ya atendida; 0 al soltar.
+var pitch_held: int = 0
+## Pasos en el aire desde que se perdió el apoyo; 0 apoyado.
+var air_ticks: int = 0
+## Mayor que 0 durante el saltito posterior a una caída.
+var bounce_ticks: int = 0
+## Velocidad de la última caída que rebotó, para la suspensión visual.
+var landing_speed: float = 0.0
 
 
 func is_finished() -> bool:
@@ -58,6 +85,13 @@ func is_finished() -> bool:
 ## Puede chocar, recoger cápsulas y ser atacado.
 func is_active() -> bool:
 	return respawn_ticks == 0 and finish_tick < 0
+
+
+## Vuelve a la pista, o se lo coloca en ella.
+func clear_exit() -> void:
+	exit_offset = -1.0
+	exit_saved = 0.0
+	must_return = false
 
 
 func duplicate_state() -> VehicleState:

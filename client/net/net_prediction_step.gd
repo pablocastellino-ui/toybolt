@@ -38,7 +38,7 @@ static func prepare_rival(server: VehicleState, input: VehicleInput,
 	var vehicle: VehicleState = server.duplicate_state()
 	if vehicle.slow_ticks > 0:
 		for def: PowerupDef in config.powerups:
-			if def.kind == PowerupDef.Kind.GLUE:
+			if def.type == PowerupDef.Type.TRAP and def.allows(vehicle.category):
 				vehicle.slow_factor = def.speed_factor
 	if input.drift and vehicle.grounded:
 		vehicle.drift_ticks = 1
@@ -53,7 +53,7 @@ static func rival_input(input: VehicleInput) -> VehicleInput:
 
 
 ## Choques entre los vehículos de la lista (índice igual a id). Los que no están
-## cerca de focus no se tocan.
+## cerca de focus no se tocan. Sin daño: eso lo decide solo el servidor.
 static func collide(vehicles: Array[VehicleState], focus: int, config: RaceConfig,
 		world: SimWorld, tick: int, apply_all: bool) -> Array[RaceEvent]:
 	var events: Array[RaceEvent] = []
@@ -63,7 +63,6 @@ static func collide(vehicles: Array[VehicleState], focus: int, config: RaceConfi
 		temp.vehicles = vehicles
 		VehicleCollisions.resolve(temp, config, world, events)
 		return events
-	var center: Vector3 = vehicles[focus].position
 	var near: bool = false
 	# Los lejanos se sustituyen por uno inactivo: no hace falta copiarlos.
 	var away := VehicleState.new()
@@ -71,7 +70,7 @@ static func collide(vehicles: Array[VehicleState], focus: int, config: RaceConfi
 	for vehicle: VehicleState in vehicles:
 		if vehicle.id == focus:
 			temp.vehicles.append(vehicle)
-		elif vehicle.position.distance_squared_to(center) <= 16.0:
+		elif VehicleCollisions.near(vehicles[focus], vehicle, config):
 			near = true
 			temp.vehicles.append(vehicle.duplicate_state())
 		else:

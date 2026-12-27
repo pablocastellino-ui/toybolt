@@ -1,6 +1,10 @@
 class_name AirProfile
 extends RefCounted
-## Perfil aéreo asistido: avance continuo, giro con alabeo y corredor de vuelo.
+## Perfil aéreo asistido: avance continuo, giro con alabeo, niveles de vuelo y corredor.
+
+## Umbrales de la pulsación de cambio de nivel.
+const PRESS: float = 0.6
+const RELEASE: float = 0.3
 
 
 static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
@@ -13,34 +17,40 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var yaw: float = angles.y
 	var roll: float = angles.z
 
+	var steer: float = input.steer * Stagger.steer_factor(state)
 	_update_cruise(state, input, tuning, stats, dt)
+	_update_level(state, input, tuning)
 
 	var yaw_rate: float = lerpf(state.angular_velocity.y,
-			-input.steer * tuning.turn_rate_for(stats), minf(1.0, tuning.yaw_response * dt))
-	yaw += yaw_rate * dt
-	roll = lerpf(roll, -input.steer * deg_to_rad(tuning.bank_degrees),
+			-steer * tuning.turn_rate_for(stats), minf(1.0, tuning.yaw_response * dt))
+	yaw += (yaw_rate + Stagger.yaw_rate(state, Stagger.AIR_SWING_DEGREES)) * dt
+	roll = lerpf(roll, -steer * deg_to_rad(tuning.bank_degrees) + Stagger.roll(state),
 			minf(1.0, tuning.bank_response * dt))
 	var max_pitch: float = deg_to_rad(tuning.max_pitch_degrees)
-	var pitch_target: float = input.pitch * max_pitch
 
-	# Límites suaves: cuánto se penetró en cada franja del borde (0 a 1).
 	var offset: float = track.closest_offset_near(state.position, state.track_offset)
 	var center: Vector3 = track.point_at(offset)
 	var along: Vector3 = track.direction_at(offset)
 	var side: Vector3 = along.cross(Vector3.UP).normalized()
 	var lateral: float = (state.position - center).dot(side)
-	var height: float = state.position.y - center.y
+	# Límite suave: cuánto se penetró en la franja del borde (0 a 1).
 	var margin: float = tuning.corridor_soft_margin
-	var high: float = clampf(
-			(height - (track.corridor_max_height - margin)) / margin, 0.0, 1.0)
-	var low: float = clampf(
-			(track.corridor_min_height + margin - height) / margin, 0.0, 1.0)
 	var outward: float = clampf(
 			(absf(lateral) - (track.corridor_half_width - margin)) / margin, 0.0, 1.0)
-	if high > 0.0:
-		pitch_target = minf(pitch_target, lerpf(max_pitch, -max_pitch * 0.25, high))
-	if low > 0.0:
-		pitch_target = maxf(pitch_target, lerpf(-max_pitch, max_pitch * 0.25, low))
+
+	# Velocidad vertical: la pendiente de la curva más la corrección hacia el nivel.
+	var target_height: float = clampf(tuning.level_height(state.flight_level),
+			track.corridor_min_height, track.corridor_max_height)
+	var climb: float = clampf(
+			(target_height - (state.position.y - center.y)) * tuning.climb_response,
+			-tuning.climb_rate, tuning.climb_rate)
+	var heading: Vector3 = -Basis.from_euler(Vector3(0.0, yaw, 0.0)).z
+	var flat := Vector2(along.x, along.z)
+	if flat.length() > 0.1:
+		climb += along.y / flat.length() * Vector2(heading.x, heading.z).dot(flat.normalized()) \
+				* state.cruise_speed * cos(pitch)
+	var limit: float = sin(max_pitch)
+	var pitch_target: float = asin(clampf(climb / maxf(state.cruise_speed, 1.0), -limit, limit))
 	pitch = move_toward(pitch, pitch_target, deg_to_rad(tuning.pitch_rate_degrees) * dt)
 	pitch = clampf(pitch, -max_pitch, max_pitch)
 
@@ -53,7 +63,6 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 
 	var velocity: Vector3 = forward * state.cruise_speed
 	velocity -= side * (signf(lateral) * outward * tuning.corridor_push)
-	velocity.y += (low - high) * tuning.corridor_push
 	velocity += state.knock_velocity
 	state.knock_velocity *= exp(-tuning.knock_decay * dt)
 	if state.knock_velocity.length_squared() < 0.01:
@@ -76,6 +85,8 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 				tangent = away.cross(Vector3.UP)
 			yaw = _turn_toward(yaw, forward, tangent.normalized() + away * 0.3,
 					tuning.obstacle_deflect_rate * dt)
+	if tuning.wing_half_span > 0.0:
+		yaw = _wing_contacts(state, start, yaw, forward, tuning, world, track, dt)
 
 	# La rapidez se conserva: el corredor y los choques solo cambian la dirección.
 	var travel: Vector3 = state.position - start
@@ -87,6 +98,44 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	state.grounded = false
 	if state.turbo_ticks > 0:
 		state.turbo_ticks -= 1
+
+
+# Un nivel por pulsación: hay que soltar para volver a cambiar.
+static func _update_level(state: VehicleState, input: VehicleInput,
+		tuning: VehicleTuning) -> void:
+	if absf(input.pitch) < RELEASE:
+		state.pitch_held = 0
+	elif absf(input.pitch) > PRESS and state.pitch_held == 0:
+		state.pitch_held = 1 if input.pitch > 0.0 else -1
+		state.flight_level = clampi(state.flight_level + state.pitch_held, 0,
+				tuning.flight_levels.size() - 1)
+
+
+# Las puntas de ala apartan el avión, pero nunca lo frenan: si chocan las dos
+# (paso angosto) no se hace nada y manda la esfera del fuselaje.
+static func _wing_contacts(state: VehicleState, start: Vector3, yaw: float, forward: Vector3,
+		tuning: VehicleTuning, world: SimWorld, track: TrackDefinition, dt: float) -> float:
+	var basis := Basis(state.rotation)
+	var root: Vector3 = state.position + basis * tuning.wing_offset
+	var travel: Vector3 = state.position - start
+	var span: Vector3 = basis.x * (tuning.wing_half_span - tuning.wing_radius)
+	var touched: int = 0
+	var away := Vector3.ZERO
+	for end: float in [-1.0, 1.0]:
+		var tip: Vector3 = root + span * end
+		var hit: SimHit = world.sweep_sphere(tip - travel, travel, tuning.wing_radius)
+		if not hit.hit:
+			# Lo que quedó entre el fuselaje y la punta.
+			hit = world.raycast(root, tip + basis.x * (end * tuning.wing_radius))
+		if hit.hit and hit.normal.y < VehicleMotion.FLOOR_NORMAL_Y:
+			touched += 1
+			away = -Vector3(basis.x.x, 0.0, basis.x.z).normalized() * end
+	if touched != 1:
+		return yaw
+	VehicleMotion.move(state, away * tuning.wing_push * dt, tuning.collision_radius, world)
+	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
+	return _turn_toward(yaw, forward, forward + away * 0.3,
+			tuning.obstacle_deflect_rate * 0.35 * dt)
 
 
 # La velocidad vuelve de forma gradual tras un golpe o un turbo, sin saltos.

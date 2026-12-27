@@ -58,6 +58,15 @@ static func place(state: VehicleState, point: Vector3, forward: Vector3, tuning:
 	state.slow_factor = 1.0
 	state.stuck_ticks = 0
 	state.wrong_way_ticks = 0
+	state.bump_ticks = 0
+	Stagger.clear(state)
+	state.tilt_ticks = 0
+	state.smoke_ticks = 0
+	state.burst_ticks = 0
+	state.pitch_held = 0
+	state.air_ticks = 0
+	state.bounce_ticks = 0
+	state.landing_speed = 0.0
 	if tuning.category == VehicleState.Category.AIR:
 		state.cruise_speed = tuning.min_speed_for(stats)
 		state.linear_velocity = flat * state.cruise_speed

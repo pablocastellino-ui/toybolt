@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-front = PackedInt32Array(10, 40, 15, 35, 0)
-middle = PackedInt32Array(35, 20, 25, 15, 5)
-back = PackedInt32Array(30, 10, 40, 5, 15)
+front = PackedInt32Array(25, 35, 10, 30, 0)
+middle = PackedInt32Array(55, 15, 15, 10, 5)
+back = PackedInt32Array(50, 5, 30, 5, 10)

@@ -14,6 +14,10 @@ var finish_deadline: int = -1
 var capsule_ticks: PackedInt32Array = PackedInt32Array()
 var missiles: Array[MissileState] = []
 var glues: Array[GluePatch] = []
+## Obstáculos sueltos, en el orden de TrackDefinition.movables.
+var movables: Array[MovableState] = []
+## Paso del último aviso de choque por pareja (vehículo * 256 + obstáculo).
+var movable_hits: Dictionary[int, int] = {}
 var next_missile_id: int = 0
 ## Memoria de los bots, por id de vehículo.
 var bots: Dictionary[int, BotMemory] = {}
@@ -32,6 +36,9 @@ func duplicate_state() -> RaceState:
 		copy.missiles.append(missile.duplicate_state())
 	for patch: GluePatch in glues:
 		copy.glues.append(patch.duplicate_state())
+	for movable: MovableState in movables:
+		copy.movables.append(movable.duplicate_state())
+	copy.movable_hits = movable_hits.duplicate()
 	copy.next_missile_id = next_missile_id
 	for id: int in bots:
 		copy.bots[id] = bots[id].duplicate_state()
@@ -50,6 +57,14 @@ func digest() -> String:
 	values.append(glues.size())
 	for patch: GluePatch in glues:
 		_append(values, patch)
+	values.append(movables.size())
+	for movable: MovableState in movables:
+		_append(values, movable)
+	var hit_keys: Array = movable_hits.keys()
+	hit_keys.sort()
+	for key: int in hit_keys:
+		values.append(key)
+		values.append(movable_hits[key])
 	# El orden de inserción cambia al alternar entre bot y jugador.
 	var bot_ids: Array = bots.keys()
 	bot_ids.sort()

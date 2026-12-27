@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.15 (borrador para revisión) |
+| Versión | 0.20 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -133,11 +133,11 @@ No se exige determinismo exacto entre equipos: el servidor corrige las diferenci
 |---|---|
 | Conversión | 1 m real = 40 unidades de Godot |
 | Vehículo de 7 cm | 2,8 unidades |
-| Velocidad de referencia | 30 unidades/s |
-| Vuelta de 80 s | 2.400 unidades, equivalentes a 60 m reales |
-| Carrera de 3 vueltas | 240 s (4 minutos), dentro de RF-07 |
+| Velocidad de referencia | 60 unidades/s; 90 con turbo |
+| Vuelta de unos 75 a 80 s | 4.500 unidades, equivalentes a 112 m reales |
+| Carrera de 3 vueltas | Unos 4 minutos, dentro de RF-07 |
 
-Trabajar a escala ampliada evita la imprecisión de los motores físicos con objetos de pocos centímetros. **Consecuencia para el diseño:** 60 m no caben en el perímetro de una cocina real. Las pistas necesitan ambientes agrandados (por ejemplo, 8 × 6 m) y recorridos en varios niveles: piso, mesa, mesada y estantes.
+Trabajar a escala ampliada evita la imprecisión de los motores físicos con objetos de pocos centímetros. **Consecuencia para el diseño:** 112 m no caben en el perímetro de una cocina real. Las pistas necesitan ambientes agrandados (Cocina: unos 17 × 12 m) y recorridos en varios niveles: piso, mesa, mesada y estantes. Las posiciones viajan por la red con un límite de ±512 unidades por eje, que acota el tamaño del ambiente.
 
 ### 5.3 Vehículos
 
@@ -152,14 +152,19 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 | Perfil | Modelo |
 |---|---|
 | Terrestre | Cuatro rayos de suspensión, agarre lateral, derrape con carga de turbo y factor según superficie |
-| Aéreo | Avance continuo; cabeceo y giro asistidos, velocidad mínima y límites suaves del corredor |
+| Aéreo | Avance continuo; giro asistido, tres niveles de altura sobre la curva, velocidad mínima y límites suaves del corredor |
 | Espacial | Aceleración con inercia, amortiguación y esquiva lateral con espera |
 
 - `VehicleState` contiene solo datos: posición, rotación, velocidades, integridad, turbo, efectos e inventario.
 - Las estadísticas de 1 a 10 se convierten a valores físicos interpolando los valores para 1, 5 y 10 definidos en un recurso `VehicleTuning` por categoría.
-- La velocidad máxima varía poco entre extremos (29,2 a 31 u/s, con 30 en la estadística 5). Con un rango de 25 a 36, el arquetipo Pesado ganaba casi todas las carreras entre bots en Cocina.
+- La velocidad máxima varía poco entre extremos (58,4 a 63 u/s, con 60 en la estadística 5) y la maniobra también (1,9 a 2,7 rad/s en autos; 1,6 a 2,2 en aviones). Con extremos de maniobra más separados, el arquetipo Pesado frenaba en cada curva y no ganaba nunca entre bots en Cocina.
 - La forma de colisión depende del **arquetipo y la categoría**, nunca del cosmético (RF-05).
 - Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo. No chocan quienes reaparecen ni quienes ya llegaron.
+- Un choque daña a partir de cierta velocidad de cierre, más al más liviano y con una espera entre golpes de la misma víctima (RF-87).
+- El avión suma al cuerpo un volumen a lo largo de las alas, que gira con el alabeo (RF-89).
+- El nivel de vuelo es parte del estado. Cambia por pulsación de subir o bajar, no por mantener la tecla (RF-88).
+- Al apoyar tras un salto, parte de la velocidad de caída se devuelve como rebote, una sola vez y con tope. La compresión de la suspensión es visual (RF-90).
+- Marcha en dos ruedas (`Tilt`, RF-96): las rampas llevan la superficie `ramp.tres`. Si las ruedas de un solo lado pisan la rampa y el centro no, o si el cuerpo roza su costado a menos de unos 37°, empiezan 120 pasos en dos ruedas. Las ruedas del lado de la rampa dejan de apoyar, el auto se aparta del borde y conserva la velocidad. La inclinación (30° ± 6°) la dibuja la vista a partir de `tilt_ticks`; no entra en la orientación simulada ni mueve la cámara. El contador viaja en red (protocolo 9).
 - Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
 
 ### 5.4 Pistas
@@ -184,11 +189,36 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - Por caída, atasco o pedido manual se vuelve al último punto de control. Al desarmarse, se reaparece en el punto más cercano de la pista.
 - Las pistas heredan de `track_builder.gd` y se inscriben en `track_registry.gd`.
 
+- Sin barandas (RF-85), un auto puede alejarse de la curva. Si queda lejos de su tramo, el avance se vuelve a ubicar en el tramo más cercano de su altura. Eso nunca cuenta puntos de control.
+- Acortar camino (RF-91): fuera de la pista (4 u más allá del borde) `RaceProgress` suma lo que avanza el vehículo sobre la curva y resta lo que recorre. Si gana más de 100 u (`MAX_SAVED`), o pasa un control a más de 100 u de costado (`MAX_STRAY`), queda en `must_return`: no cuenta controles y su puesto se calcula desde `exit_offset`. Se libera al volver a ese punto. Reaparecer, también tras desarmarse, nunca lo deja más adelante. El servidor decide y el cliente lo predice.
+- `SimWorld.sweep_sphere` repite la consulta con 0,02 u más de radio cuando un roce no devuelve punto de contacto. Sin eso, el auto podía frenar en seco en una rampa curva.
+
+### 5.4.1 Obstáculos sueltos (RF-86)
+
+- Son cuerpos rígidos propios dentro de la simulación, no cuerpos de Jolt: así forman parte de `RaceState`, de su resumen SHA-256 y de la predicción.
+- Cada pista declara una lista de obstáculos con tipo (`MovableDef`: forma, medidas, masa, fricción y rebote) y posición. La forma es caja, cilindro o esfera.
+- El contacto se resuelve por impulsos en el punto de choque, con giro y fricción. Contra el escenario se prueban los puntos extremos de la forma.
+- Un obstáculo quieto se duerme y solo cuesta la prueba de cercanía. Si cae del escenario, vuelve a su lugar cuando no hay nadie cerca.
+- El servidor decide. El cliente simula los mismos obstáculos con las mismas funciones y corrige con lo que recibe.
+- Cada paso, tras los choques entre vehículos, cada vehículo activo choca en orden de id (auto: su cuerpo; avión: cuerpo y ala) y después avanzan los obstáculos. El vehículo recibe el impulso contrario según las masas; no causa daño ni lo levanta.
+- El estado lleva hasta 16 obstáculos despiertos, los más cercanos al destinatario, y en rotación 2 dormidos fuera de su lugar y 2 en su lugar, para que converja quien perdió paquetes o se reconecta.
+- Al repetir el vehículo propio, el cliente choca contra copias de los obstáculos cercanos tal como estaban en cada paso, sin volver a moverlos.
+- Los bots esquivan los de masa 0,4 o más (los aviones suben un nivel) y se llevan por delante los livianos.
+- Las cápsulas (RF-14) también se reparten con semilla fija (`capsule_scatter.gd`). La vuelta se divide en 40 tramos; cada uno recibe 2 para autos y 2 para aviones en puntos al azar, con cerca de un tercio fuera de la calzada y un mínimo de 16 u entre ellas. Los bots solo buscan las de la calzada.
+- La guía virtual del recorrido (RF-85, `track_guide.gd`) es una malla sin luz ni sombra que se arma en el cliente al cargar la pista. No se hornea ni existe en el servidor.
+- El camino de regreso (RF-95, `return_path.gd`) es una cinta que el cliente rehace en cada cuadro sobre el suelo real. Prueba siete curvas con esferas y usa la primera libre.
+- La Cocina tiene tres saltos con hueco (`TrackBuilder.add_jump`): salida y recepción son arcos tangentes al suelo y la colisión incluye el objeto que se salta, para que quien no llega siga viaje. El modelo de Blender repite esas medidas y una prueba las compara. Detalle en [flujo-pistas.md](flujo-pistas.md).
+- La Cocina coloca 48 obstáculos con semilla fija: ningún grupo ocupa más de media calzada, los altos no se acercan al eje y la línea central y las cápsulas quedan libres.
+
 ### 5.5 Powerups
 
 Cada powerup es un recurso `PowerupDef` (tipo, duración, daño, escena visual) asociado a un comportamiento. La tabla de probabilidades es un recurso independiente. Una prueba verifica que cada franja sume 100 %. El peso de los tipos sin powerups disponibles se reparte en proporción entre los demás.
 
 El objetivo del misil se elige al dispararlo. El servidor simula todos los proyectiles y decide los impactos.
+
+El impacto desestabiliza (`Stagger`, RF-92): `stagger_ticks` cuenta 42 pasos y su signo es el lado del golpe. El rumbo recibe un giro de suma nula, con un desvío máximo de 20° en autos y 14° en aviones, que además se ladean hasta unos 32°. Mientras dura, el volante rinde un 60 % y el agarre del auto baja de 9 a 2. Sin corregir, el vehículo se corre unas 4 u. El contador viaja en el bloque propio para que la predicción lo repita. `stagger_percent` gradúa la fuerza.
+
+`PowerupDef.categories` limita qué categoría recibe cada powerup. La estela (`SmokeTrail`, RF-93) suelta una nube cada 6 pasos durante 90; las nubes son `GluePatch` y comparten a quién afectaron. La ráfaga (`Burst`, RF-94) dispara cada 5 pasos durante 50, a 170 u/s y con 36 pasos de vida (unas 100 u); cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige. Ambas emisiones se cuentan en el estado del vehículo y el cliente las predice (protocolo 8).
 
 ### 5.6 Bots
 
@@ -208,7 +238,7 @@ El objetivo del misil se elige al dispararlo. El servidor simula todos los proye
 | Canal | Frecuencia | Contenido |
 |---|---|---|
 | Entradas, no confiable | 30 paquetes/s | Las últimas 4 entradas, para tolerar pérdidas |
-| Estado, no confiable | 30 paquetes/s | Los 8 vehículos y última entrada procesada |
+| Estado, no confiable | 30 paquetes/s | Los 8 vehículos, última entrada procesada y parte de los obstáculos sueltos; hasta 1.100 bytes |
 | Eventos, confiable | Al ocurrir | Powerups, impactos, vueltas, votación y resultado |
 
 El protocolo es binario, con número de versión. Una versión distinta se rechaza antes de entrar.
@@ -222,7 +252,7 @@ El protocolo es binario, con número de versión. Una versión distinta se recha
 
 Con 8 jugadores, el servidor envía unos 440 kbit/s por carrera, sin contar eventos.
 
-**Medido el 26/12/2026** (8 participantes, con eventos y transporte): bajada de 67 a 77 kbit/s y subida de 15 kbit/s por jugador; unos 600 kbit/s de salida por carrera. Incluye la compresión de ENet. El estado usa hasta 332 bytes y nunca se fragmenta.
+**Medido el 27/12/2026** en Cocina con obstáculos sueltos (8 participantes, con eventos y transporte): bajada de 87 kbit/s y subida de 15 kbit/s por jugador; unos 700 kbit/s de salida por carrera con 8 jugadores. Incluye la compresión de ENet. El estado tiene un tope de 1.100 bytes, para que nunca se fragmente.
 
 **Hasta que exista el backend**, el cliente entra por dirección y puerto, sin cifrado ni pase firmado. El servidor escucha por defecto solo en el propio equipo. DTLS y los pases son obligatorios antes de abrirlo a internet.
 
@@ -394,7 +424,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
-| Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
+| Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. Las rampas de salto y los objetos grandes salen de `jumps.glb`. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
 | Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81). La vitrina `vehicle_showcase.tscn` ya la usa |
 | Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState`; la simulación no cambia. Un valor de daño por vehículo controla abolladuras, pintura saltada, hollín y vidrio rajado en el sombreador (`toy_damage.gdshaderinc`), con golpes distintos según el vehículo. Las chispas y el humo del motor son partículas |
 
@@ -556,19 +586,21 @@ El balance entre bots detecta desvíos, pero el margen de 3 % debe confirmarse c
 
 **Resultado de las simulaciones en Cocina (27/12/2026)**
 
-`tools/simulate.ps1 -Races 100`, semillas 1 a 100 por categoría, 8 bots en Normal y 3 vueltas. Cumple el criterio de aceptación 2 de la especificación funcional para esta pista.
+`tools/simulate.ps1 -Races 40`, semillas 1 a 40 por categoría, 8 bots en Normal y 3 vueltas, con la pista de 4.503 u, 60 u/s, choques con daño, obstáculos sueltos y los tres saltos. Para cerrar el criterio de aceptación 2 de la especificación funcional falta repetirlo con 100 por categoría.
 
 | | Autos | Aviones |
 |---|---|---|
-| Carreras completas | 100 de 100 | 100 de 100 |
+| Carreras completas | 40 de 40 | 40 de 40 |
 | Vehículos sin terminar | 0 | 0 |
 | Reapariciones por atasco o caída | 0 | 0 |
-| Reapariciones por desarme | 103 | 134 |
-| Tiempo medio del ganador | 230,4 s | 226,5 s |
-| Victorias saliendo 1.º o 2.º | 64 % | 63 % |
-| Victorias por arquetipo (ligero, equilibrado, pesado, ágil) | 40, 20, 32 y 8 % | 43, 21, 16 y 20 % |
+| Desarmes por vehículo y carrera | 1,2 | 0,8 |
+| Tiempo medio del ganador | 246,9 s | 228,8 s |
+| Victorias saliendo 1.º o 2.º | 50 % | 75 % |
+| Victorias por arquetipo (ligero, equilibrado, pesado, ágil) | 38, 10, 25 y 28 % | 43, 23, 10 y 25 % |
 
-Autos y aviones difieren un 1,7 % en el tiempo medio del ganador, en carreras de una sola categoría. El puesto de salida y el arquetipo ligero pesan mucho; se revisarán con los datos de las pruebas con jugadores.
+Los autos tardan un 8 % más que los aviones, en carreras de una sola categoría. Supera el margen del 3 % que exige el modo mixto (especificación funcional, 4.3), que todavía no se ofrece.
+
+Dibujo en calidad Alta a 1080p en el equipo recomendado, carrera normal: fotograma de 4,6 ms en autos (p99 5,0 ms) y 4,2 ms en aviones (p99 5,0 ms), con 1,2 GB de video. Paso del servidor: 2,2 ms de media y 4,1 ms en el p99.
 
 ---
 

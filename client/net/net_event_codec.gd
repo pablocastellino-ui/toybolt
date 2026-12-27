@@ -6,7 +6,7 @@ const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 
 const NO_POWERUP: int = 255
 const MAX_EVENTS: int = 255
-const MAX_GLUES: int = 64
+const MAX_GLUES: int = Glue.MAX_PATCHES
 
 
 static func powerup_count() -> int:
@@ -41,7 +41,9 @@ static func decode_events(data: PackedByteArray) -> Dictionary:
 		var tick: int = reader.u32()
 		var type: int = reader.ranged(reader.u8(), 0, RaceEvent.Type.size() - 1)
 		var vehicle_id: int = reader.ranged(reader.i8(), -1, RaceConfig.MAX_PARTICIPANTS - 1)
-		var other_id: int = reader.ranged(reader.i8(), -1, RaceConfig.MAX_PARTICIPANTS - 1)
+		# En MOVABLE_HIT es el índice del obstáculo, no de un vehículo.
+		var other_id: int = reader.ranged(reader.i8(), -1, 127 \
+				if type == RaceEvent.Type.MOVABLE_HIT else RaceConfig.MAX_PARTICIPANTS - 1)
 		var value: int = reader.u16()
 		var position: Vector3 = reader.position16()
 		var powerup: int = reader.u8()

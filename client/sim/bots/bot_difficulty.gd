@@ -11,6 +11,6 @@ extends Resource
 ## Cada cuántos pasos se toman decisiones (6 = 10 Hz).
 @export var decision_interval_ticks: int = 6
 ## Hasta dónde mira cápsulas, rivales y trampas, sobre la pista.
-@export var sight_distance: float = 30.0
+@export var sight_distance: float = 70.0
 ## Pasos tras los que usa un powerup aunque no haya buena ocasión.
 @export var hoard_ticks: int = 900

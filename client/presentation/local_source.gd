@@ -9,6 +9,7 @@ var simulation: RaceSimulation
 var _options: RaceOptions
 var _input: PlayerInput = PlayerInput.new()
 var _previous: Array[VehicleState] = []
+var _previous_movables: Array[MovableState] = []
 
 
 func _init(options: RaceOptions, sim_world: SimWorld, definition: TrackDefinition) -> void:
@@ -35,6 +36,10 @@ func physics_step() -> Array[RaceEvent]:
 	_previous.clear()
 	for vehicle: VehicleState in state.vehicles:
 		_previous.append(vehicle.duplicate_state())
+	_previous_movables.clear()
+	for movable: MovableState in state.movables:
+		# Los dormidos no se mueven: no hace falta copiarlos.
+		_previous_movables.append(movable if movable.sleeping else movable.duplicate_state())
 	var input: VehicleInput = _input.read(self, SimClock.TICK_DELTA, state.tick)
 	var inputs: Dictionary[int, VehicleInput] = {player_id: input}
 	return simulation.step(inputs)
@@ -42,6 +47,10 @@ func physics_step() -> Array[RaceEvent]:
 
 func previous(id: int) -> VehicleState:
 	return state.vehicles[id] if _previous.is_empty() else _previous[id]
+
+
+func previous_movable(index: int) -> MovableState:
+	return state.movables[index] if _previous_movables.is_empty() else _previous_movables[index]
 
 
 func weight() -> float:

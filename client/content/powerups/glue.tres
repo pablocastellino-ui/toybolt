@@ -7,6 +7,7 @@ script = ExtResource("1")
 id = &"glue"
 type = 3
 kind = 3
+categories = 1
 duration_ticks = 900
 radius = 2.5
 speed_factor = 0.6

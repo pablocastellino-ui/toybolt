@@ -9,5 +9,5 @@ type = 0
 kind = 0
 duration_ticks = 300
 damage = 40
-speed = 55.0
-homing_distance = 20.0
+speed = 130.0
+homing_distance = 40.0

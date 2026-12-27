@@ -1,7 +1,7 @@
 class_name RaceSimulation
 extends RefCounted
 ## Avanza la carrera. Orden por paso: entradas, bots, vehículos, choques, powerups,
-## daño, progreso y eventos.
+## daño, progreso y eventos. Los obstáculos sueltos van tras los choques.
 
 var config: RaceConfig
 var world: SimWorld
@@ -27,6 +27,7 @@ func _init(race_config: RaceConfig, sim_world: SimWorld,
 	_rng.seed = config.race_seed
 	state.rng_state = _rng.state
 	state.capsule_ticks.resize(track.capsules.size())
+	state.movables = Movables.create(track.movables)
 	_create_grid()
 
 
@@ -85,9 +86,11 @@ func _run(inputs: Dictionary[int, VehicleInput], events: Array[RaceEvent]) -> vo
 	last_inputs = applied
 	for vehicle: VehicleState in state.vehicles:
 		_move(vehicle, applied[vehicle.id], events)
-	VehicleCollisions.resolve(state, config, world, events)
+	VehicleCollisions.resolve(state, config, world, events, track)
+	_step_movables(events)
 	for vehicle: VehicleState in state.vehicles:
 		PowerupSystem.use(state, config, track, world, vehicle, applied[vehicle.id], events)
+		PowerupSystem.emit(state, config, world, vehicle)
 	PowerupSystem.collect_capsules(state, config, track, _rng, events)
 	Missiles.step(state, config, track, world, events)
 	Glue.step(state, config, events)
@@ -97,6 +100,21 @@ func _run(inputs: Dictionary[int, VehicleInput], events: Array[RaceEvent]) -> vo
 	if state.finish_deadline < 0 and config.finish_countdown_ticks > 0 and _finished_count() > 0:
 		state.finish_deadline = state.tick + config.finish_countdown_ticks
 	state.rng_state = _rng.state
+
+
+func _step_movables(events: Array[RaceEvent]) -> void:
+	if state.movables.is_empty():
+		return
+	var positions := PackedVector3Array()
+	for vehicle: VehicleState in state.vehicles:
+		if vehicle.is_active():
+			var impact: MovableImpact = VehicleMovables.collide(
+					vehicle, state.movables, track.movables, config, world)
+			var event: RaceEvent = VehicleMovables.event(state, vehicle, impact)
+			if event != null:
+				events.append(event)
+		positions.append(vehicle.position)
+	Movables.step(state.movables, track.movables, world, SimClock.TICK_DELTA, positions)
 
 
 # Se calcula antes de mover a nadie: todos deciden sobre el mismo estado.
@@ -121,7 +139,11 @@ func _input_for(vehicle: VehicleState,
 
 func _move(vehicle: VehicleState, input: VehicleInput, events: Array[RaceEvent]) -> void:
 	var was_waiting: bool = vehicle.respawn_ticks > 0
+	var was_hopping: bool = vehicle.bounce_ticks > 0
 	VehicleStep.step(vehicle, input, config, world, track)
+	if not was_hopping and vehicle.bounce_ticks > 0:
+		events.append(RaceEvent.new(state.tick, RaceEvent.Type.LANDED, vehicle.id,
+				vehicle.position, roundi(vehicle.landing_speed)))
 	if was_waiting != (vehicle.respawn_ticks > 0):
 		events.append(RaceEvent.new(state.tick,
 				RaceEvent.Type.RESPAWNED if was_waiting else RaceEvent.Type.RESPAWN_STARTED,
@@ -152,10 +174,12 @@ func _create_grid() -> void:
 		var tuning: VehicleTuning = config.tuning_for(participant.category)
 		var spawn: Transform3D = track.spawns[index]
 		var point: Vector3 = spawn.origin
-		if participant.category == VehicleState.Category.AIR:
-			point.y += tuning.flight_height
 		var vehicle := VehicleState.new()
 		vehicle.id = index
+		if participant.category == VehicleState.Category.AIR:
+			# Repartidos en dos niveles para que la salida no se amontone.
+			vehicle.flight_level = index % 2
+			point.y += tuning.level_height(vehicle.flight_level)
 		vehicle.category = participant.category
 		VehicleMotion.place(vehicle, point, -spawn.basis.z, tuning, participant.stats, world)
 		vehicle.track_offset = track.closest_offset(spawn.origin)

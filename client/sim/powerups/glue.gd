@@ -2,7 +2,9 @@ class_name Glue
 extends RefCounted
 ## Pegamento: se deja detrás y ralentiza a quien lo atraviesa.
 
-const DROP_DISTANCE: float = 3.0
+const DROP_DISTANCE: float = 5.0
+## Las que lleva un mensaje de red; al pasarse se quita la más vieja.
+const MAX_PATCHES: int = 64
 
 
 static func drop(state: RaceState, config: RaceConfig, world: SimWorld,
@@ -21,6 +23,8 @@ static func drop(state: RaceState, config: RaceConfig, world: SimWorld,
 		if ground.hit:
 			point = ground.position + Vector3.UP * config.ground_tuning.ride_height
 	patch.position = point
+	if state.glues.size() >= MAX_PATCHES:
+		state.glues.remove_at(0)
 	state.glues.append(patch)
 
 
@@ -40,6 +44,8 @@ static func step(state: RaceState, config: RaceConfig, events: Array[RaceEvent])
 					or vehicle.position.distance_to(patch.position) > def.radius:
 				continue
 			patch.affected |= bit
+			if def.kind == PowerupDef.Kind.SMOKE_TRAIL:
+				SmokeTrail.mark(state, patch, bit)
 			_stick(state, vehicle, patch.owner_id, def, events)
 		index += 1
 

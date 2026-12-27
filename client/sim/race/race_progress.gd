@@ -4,10 +4,24 @@ extends RefCounted
 
 ## Velocidad en contra a partir de la cual se cuenta sentido contrario.
 const WRONG_WAY_SPEED: float = 4.0
-## Margen lateral sobre la media calzada en el que un punto de control cuenta.
+## Margen en altura con el que un punto de control cuenta.
 const GATE_MARGIN: float = 3.0
+## Sin barandas, a esta distancia en planta de la curva se busca el tramo más cercano.
+const RELOCATE_DISTANCE: float = 40.0
+## El tramo encontrado se toma solo si está al menos esta distancia más cerca.
+const RELOCATE_GAIN: float = 12.0
+## Diferencia de altura admitida entre el vehículo y el tramo nuevo.
+const RELOCATE_HEIGHT: float = 6.0
+## Pasos entre búsquedas de cada vehículo, repartidos por id.
+const RELOCATE_TICKS: int = 15
 ## Retroceso máximo tras un punto de control que se mide como distancia negativa.
 const BACKTRACK: float = 40.0
+## Más allá del borde de la calzada en esta distancia, el vehículo está fuera de la pista.
+const EXIT_MARGIN: float = 4.0
+## Avance que puede ganarse fuera de la pista, descontado lo recorrido, sin que sea acortar.
+const MAX_SAVED: float = 100.0
+## Desvío lateral con el que un punto de control todavía cuenta (RF-91).
+const MAX_STRAY: float = 100.0
 
 
 static func update(state: RaceState, config: RaceConfig, track: TrackDefinition,
@@ -17,7 +31,18 @@ static func update(state: RaceState, config: RaceConfig, track: TrackDefinition,
 	if vehicle.is_finished() or vehicle.respawn_ticks > 0:
 		vehicle.wrong_way_ticks = 0
 		return
+	var relocated: bool = (state.tick + vehicle.id) % RELOCATE_TICKS == 0 \
+			and _relocate(track, vehicle)
 	var delta: float = track.offset_delta(old, vehicle.track_offset)
+	var away: bool = vehicle.exit_offset >= 0.0
+	_watch_exit(state, track, vehicle, delta, events)
+	if relocated or vehicle.must_return:
+		# Un salto de tramo solo cuenta controles si es un desvío permitido; quien debe volver
+		# va en contra con razón.
+		vehicle.wrong_way_ticks = 0
+		if away and not vehicle.must_return:
+			_count_passed(state, config, track, vehicle, old, delta, events)
+		return
 	var against: float = -vehicle.linear_velocity.dot(track.direction_at(vehicle.track_offset))
 	if delta < 0.0 and against > WRONG_WAY_SPEED:
 		vehicle.wrong_way_ticks += 1
@@ -36,13 +61,15 @@ static func segment_distance(vehicle: VehicleState, track: TrackDefinition) -> f
 	var length: float = track.length()
 	var count: int = track.checkpoints.size()
 	var next: float = track.checkpoints[vehicle.checkpoints_passed % count]
+	# Lo que se acortó no mejora el puesto.
+	var offset: float = vehicle.exit_offset if vehicle.must_return else vehicle.track_offset
 	if vehicle.checkpoints_passed == 0:
-		return -fposmod(next - vehicle.track_offset, length)
+		return -fposmod(next - offset, length)
 	var last: float = track.checkpoints[(vehicle.checkpoints_passed - 1) % count]
-	var behind: float = fposmod(last - vehicle.track_offset, length)
+	var behind: float = fposmod(last - offset, length)
 	if behind < BACKTRACK:
 		return -behind
-	var distance: float = fposmod(vehicle.track_offset - last, length)
+	var distance: float = fposmod(offset - last, length)
 	var segment: float = fposmod(next - last, length) if count > 1 else length
 	return distance if distance <= segment else 0.0
 
@@ -77,8 +104,73 @@ static func _cross(state: RaceState, config: RaceConfig, track: TrackDefinition,
 			_count(state, config, track, vehicle, next, events)
 		else:
 			_miss(state, vehicle, next, events)
-	elif count > 2 and _passes(track, old, delta, track.checkpoints[(next + 1) % count]):
-		_miss(state, vehicle, next, events)
+	else:
+		# Cruzar un control de más adelante que el siguiente también es saltárselo.
+		for skipped: int in range(1, count >> 1):
+			if _passes(track, old, delta, track.checkpoints[(next + skipped) % count]):
+				_miss(state, vehicle, next, events)
+				break
+
+
+# Los controles que quedaron en medio de un desvío permitido, en orden.
+static func _count_passed(state: RaceState, config: RaceConfig, track: TrackDefinition,
+		vehicle: VehicleState, old: float, delta: float, events: Array[RaceEvent]) -> void:
+	var count: int = track.checkpoints.size()
+	while delta > 0.0 and not vehicle.is_finished():
+		var next: int = vehicle.checkpoints_passed % count
+		var ahead: float = fposmod(track.checkpoints[next] - old, track.length())
+		if ahead <= 0.0 or ahead > delta:
+			return
+		_count(state, config, track, vehicle, next, events)
+		old = track.checkpoints[next]
+		delta -= ahead
+
+
+# Salirse está permitido (RF-85). Volver más adelante de lo que se recorrió es acortar: hay
+# que regresar al punto de salida.
+static func _watch_exit(state: RaceState, track: TrackDefinition, vehicle: VehicleState,
+		delta: float, events: Array[RaceEvent]) -> void:
+	var lateral: float = _flat_distance(vehicle.position, track.point_at(vehicle.track_offset))
+	if vehicle.must_return:
+		if lateral <= track.gate_half_width \
+				and track.offset_delta(vehicle.exit_offset, vehicle.track_offset) <= 0.0:
+			vehicle.clear_exit()
+			vehicle.checkpoint_missed = false
+		return
+	var outside: bool = lateral > track.half_width + EXIT_MARGIN
+	if vehicle.exit_offset < 0.0:
+		if outside:
+			vehicle.exit_offset = vehicle.track_offset
+		return
+	var speed: float = Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length()
+	vehicle.exit_saved += delta - speed * SimClock.TICK_DELTA
+	if vehicle.exit_saved > MAX_SAVED:
+		vehicle.must_return = true
+		_miss(state, vehicle, vehicle.checkpoints_passed % track.checkpoints.size(), events)
+	elif not outside:
+		vehicle.clear_exit()
+
+
+static func _relocate(track: TrackDefinition, vehicle: VehicleState) -> bool:
+	var current: float = _flat_distance(vehicle.position, track.point_at(vehicle.track_offset))
+	if current <= RELOCATE_DISTANCE:
+		return false
+	var height: float = vehicle.position.y
+	# Un avión vuela por encima de su tramo.
+	var below: float = RELOCATE_HEIGHT
+	if vehicle.category == VehicleState.Category.AIR:
+		below += track.corridor_max_height
+	var found: float = track.closest_offset_between(vehicle.position, height - below,
+			height + RELOCATE_HEIGHT)
+	if found < 0.0 or _flat_distance(vehicle.position, track.point_at(found)) \
+			> current - RELOCATE_GAIN:
+		return false
+	vehicle.track_offset = found
+	return true
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 static func _passes(track: TrackDefinition, old: float, delta: float, point: float) -> bool:
@@ -89,7 +181,7 @@ static func _passes(track: TrackDefinition, old: float, delta: float, point: flo
 static func _inside_gate(track: TrackDefinition, vehicle: VehicleState) -> bool:
 	var relative: Vector3 = vehicle.position - track.point_at(vehicle.track_offset)
 	return absf(relative.dot(track.side_at(vehicle.track_offset))) \
-			<= track.half_width + GATE_MARGIN \
+			<= maxf(track.gate_half_width, MAX_STRAY) \
 			and relative.y <= track.corridor_max_height + GATE_MARGIN \
 			and relative.y >= -GATE_MARGIN
 
@@ -99,6 +191,8 @@ static func _miss(state: RaceState, vehicle: VehicleState, checkpoint: int,
 	if vehicle.checkpoint_missed:
 		return
 	vehicle.checkpoint_missed = true
+	# Se desvió de más: el camino de regreso lleva al punto por donde salió.
+	vehicle.must_return = vehicle.exit_offset >= 0.0
 	events.append(RaceEvent.new(state.tick, RaceEvent.Type.CHECKPOINT_MISSED, vehicle.id,
 			vehicle.position, checkpoint))
 
@@ -119,6 +213,8 @@ static func _count(state: RaceState, config: RaceConfig, track: TrackDefinition,
 	vehicle.finish_tick = state.tick
 	vehicle.inventory.clear()
 	vehicle.bubble_ticks = 0
+	vehicle.smoke_ticks = 0
+	vehicle.burst_ticks = 0
 	var place: int = 0
 	for other: VehicleState in state.vehicles:
 		place += int(other.is_finished())

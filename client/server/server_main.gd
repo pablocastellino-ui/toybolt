@@ -88,6 +88,7 @@ func _finish() -> void:
 		"elapsed_ms": Time.get_ticks_msec() - _started_msec,
 		"classification": _report.classification(_simulation),
 		"respawns": _report.respawns,
+		"movable_hits": _report.movable_hits,
 		"powerups_used": _report.used,
 		"powerup_hits": _report.hits,
 	}, "", false))

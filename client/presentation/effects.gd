@@ -288,6 +288,11 @@ func _process(delta: float) -> void:
 		_lights[index].light_energy = FLASH_ENERGY * flash_strength * maxf(left, 0.0) * left
 
 
+## Polvo al caer de un salto.
+func landing(at: Vector3, floor_y: float) -> void:
+	_dust(at, floor_y, 0.5)
+
+
 ## Dibuja una partícula diminuta de cada clase frente a la cámara: así los materiales se
 ## compilan al empezar la carrera y no con el primer misil.
 func _warm_up() -> void:

@@ -8,10 +8,12 @@ const CAPSULE_SHADER: Shader = preload("res://presentation/toy_capsule.gdshader"
 const CAPSULE_TILT: float = deg_to_rad(20.0)
 ## El charco se modela sobre su base; así queda apenas encima del suelo.
 const STAIN_DROP: float = 0.07
+const SHOT_COLOR: Color = Color("#FFD23F")
 const PUFF_COLOR: Color = Color(0.96, 0.94, 0.88, 0.75)
 
 var _meshes: Dictionary[StringName, Mesh] = {}
 var _puff_material: StandardMaterial3D
+var _shot_mesh: SphereMesh
 
 
 func _init() -> void:
@@ -91,13 +93,31 @@ static func soft_material() -> StandardMaterial3D:
 	return material
 
 
-## Mancha en el suelo, o nube de gotas si quedó en el aire.
-func glue(cloud: bool) -> Node3D:
+## Mancha en el suelo.
+func glue() -> Node3D:
 	var root := Node3D.new()
-	root.set_meta(&"cloud", cloud)
-	var model: MeshInstance3D = _add(root, &"GlueCloud" if cloud else &"GlueStain")
-	if not cloud:
-		model.position.y = -STAIN_DROP
+	_add(root, &"GlueStain").position.y = -STAIN_DROP
+	return root
+
+
+## Bolita de la ráfaga: brillante y estirada hacia atrás, para seguirla con la vista.
+func shot() -> Node3D:
+	if _shot_mesh == null:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = SHOT_COLOR
+		_shot_mesh = SphereMesh.new()
+		_shot_mesh.radius = 0.26
+		_shot_mesh.height = 0.52
+		_shot_mesh.radial_segments = 10
+		_shot_mesh.rings = 5
+		_shot_mesh.material = material
+	var root := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.mesh = _shot_mesh
+	body.scale.z = 5.0
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(body)
 	return root
 
 

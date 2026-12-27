@@ -5,9 +5,13 @@ extends RefCounted
 const BODY_RADIUS: float = 0.4
 const HIT_DISTANCE: float = 1.7
 const LAUNCH_DISTANCE: float = 2.0
-const LOOK_AHEAD: float = 5.0
+const LOOK_AHEAD: float = 12.0
 ## Diferencia de avance máxima para ir directo: evita apuntar a otro nivel de la pista.
-const HOMING_TRACK_GAP: float = 30.0
+const HOMING_TRACK_GAP: float = 60.0
+## Velocidad con la que un misil aéreo pasa al nivel de su objetivo.
+const CLIMB_SPEED: float = 20.0
+## Impulso que da a un obstáculo suelto (u/s por unidad de masa).
+const MOVABLE_PUSH: float = 12.0
 
 
 static func launch(state: RaceState, config: RaceConfig, track: TrackDefinition,
@@ -52,6 +56,10 @@ static func step(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		if _advance(state, config, track, world, missile, events):
 			index += 1
 		else:
+			# Un disparo de ráfaga se apaga sin aviso.
+			if config.powerups[missile.powerup].kind == PowerupDef.Kind.BURST:
+				state.missiles.remove_at(index)
+				continue
 			events.append(RaceEvent.new(state.tick, RaceEvent.Type.MISSILE_DESTROYED,
 					missile.owner_id, missile.position, missile.id, missile.target_id,
 					config.powerups[missile.powerup].id))
@@ -62,10 +70,19 @@ static func step(state: RaceState, config: RaceConfig, track: TrackDefinition,
 static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		world: SimWorld, missile: MissileState, events: Array[RaceEvent]) -> bool:
 	var def: PowerupDef = config.powerups[missile.powerup]
+	if def.kind == PowerupDef.Kind.BURST:
+		return Burst.advance(state, def, track, world, missile, events)
 	missile.life_ticks -= 1
 	if missile.life_ticks < 0:
 		return false
 	var distance: float = def.speed * SimClock.TICK_DELTA
+	if not missile.hugs_ground and missile.target_id >= 0:
+		var chased: VehicleState = state.vehicles[missile.target_id]
+		if chased.is_active() and absf(track.offset_delta(missile.track_offset,
+				chased.track_offset)) < HOMING_TRACK_GAP:
+			missile.height = move_toward(missile.height,
+					chased.position.y - track.point_at(chased.track_offset).y,
+					CLIMB_SPEED * SimClock.TICK_DELTA)
 	var aim: Vector3 = track.point_at(missile.track_offset + LOOK_AHEAD) \
 			+ Vector3.UP * missile.height
 	var direct: bool = false
@@ -97,6 +114,25 @@ static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinitio
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
 				vehicle.position, from, missile.position)
 		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
-			Damage.apply_hit(state, track, vehicle, def.damage, missile.owner_id, def.id, events)
+			Damage.apply_hit(state, track, vehicle, def.damage, missile.owner_id, def.id, events,
+					missile.direction)
 			return false
-	return true
+	return not _hit_movable(state, track, missile)
+
+
+# El corcho se rompe contra un obstáculo suelto y lo empuja.
+static func _hit_movable(state: RaceState, track: TrackDefinition,
+		missile: MissileState) -> bool:
+	for movable: MovableState in state.movables:
+		var spot: MovableSpot = track.movables[movable.id]
+		var reach: float = spot.radius + BODY_RADIUS
+		if missile.position.distance_squared_to(movable.position) > reach * reach:
+			continue
+		var local: Vector3 = (missile.position - movable.position) * Basis(movable.rotation)
+		if MovableShape.surface(spot.def, local).distance_to(local) > BODY_RADIUS:
+			continue
+		Movables.wake(movable)
+		movable.linear_velocity = (movable.linear_velocity + missile.direction
+				* (MOVABLE_PUSH / spot.def.mass)).limit_length(Movables.MAX_SPEED)
+		return true
+	return false

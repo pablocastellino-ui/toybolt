@@ -10,6 +10,10 @@ const RaceHud: GDScript = preload("res://ui/race_hud.gd")
 
 ## Separación entre pitidos del aviso de misil.
 const ALARM_SECONDS: float = 0.35
+## Cierre con el que el golpe a un obstáculo suena a pleno volumen.
+const FULL_HIT_SPEED: float = 40.0
+## Obstáculos que sacan chispas al golpearlos.
+const METAL: Array[StringName] = [&"can"]
 
 var _source: RaceSource
 var _effects: Effects
@@ -64,7 +68,7 @@ func _handle(event: RaceEvent) -> void:
 			_hud.announce("¡Llegaste %d.º!" % event.value, 4.0)
 			_audio.play("finish", AudioDirector.ALERTS)
 		RaceEvent.Type.CHECKPOINT_MISSED when mine:
-			_hud.announce("Punto de control omitido: vuelve atrás o reaparece", 3.5)
+			_hud.announce("Te salteaste un tramo: vuelve atrás o reaparece", 3.5)
 			_audio.play("error", AudioDirector.ALERTS)
 		RaceEvent.Type.RESPAWN_STARTED when mine:
 			_hud.announce("Reapareciendo...", 2.0)
@@ -78,8 +82,12 @@ func _handle(event: RaceEvent) -> void:
 		RaceEvent.Type.HIT:
 			var glue: bool = event.value == 0
 			var struck: VehicleState = _source.state.vehicles[event.vehicle_id]
-			if glue:
+			if event.powerup == &"smoke_trail":
+				_effects.smoke(event.position, Color(0.72, 0.68, 0.78, 0.6))
+			elif glue:
 				_effects.glue(event.position, _floor_under(event))
+			elif event.powerup == &"burst" and struck.integrity > 0:
+				_effects.sparks(event.position, 10, _floor_under(event))
 			elif struck.integrity > 0:
 				# Al desarmarse, la explosión la pone WRECKED.
 				if event.powerup == &"cork_missile":
@@ -87,7 +95,7 @@ func _handle(event: RaceEvent) -> void:
 				else:
 					_effects.sparks(event.position, 24, _floor_under(event))
 					_effects.smoke(event.position)
-			_play_near("glue" if glue else "hit", event.position, mine)
+			_play_near(_hit_sound(event), event.position, mine)
 		RaceEvent.Type.HIT_ABSORBED:
 			_effects.shield_pop(event.position)
 			_play_near("bubble", event.position, mine)
@@ -100,6 +108,17 @@ func _handle(event: RaceEvent) -> void:
 		RaceEvent.Type.COLLISION:
 			_effects.sparks(event.position, 8, _floor_under(event))
 			_play_near("bump", event.position, mine or event.other_id == player)
+		RaceEvent.Type.BUMP_DAMAGE:
+			_effects.sparks(event.position, 12, _floor_under(event))
+			if mine:
+				_audio.play("hit", AudioDirector.EFFECTS)
+		RaceEvent.Type.LANDED when mine:
+			_audio.play("bump", AudioDirector.EFFECTS, -12.0)
+		RaceEvent.Type.MOVABLE_HIT:
+			if METAL.has(_source.track.movables[event.other_id].def.id):
+				_effects.sparks(event.position, 6, _floor_under(event))
+			var strength: float = clampf(event.value / FULL_HIT_SPEED, 0.15, 1.0)
+			_play_near("bump", event.position, mine, linear_to_db(strength))
 
 
 ## Altura del suelo bajo el vehículo del evento; un avión en el aire no lo tiene.
@@ -115,6 +134,15 @@ func _floor_below(at: Vector3) -> float:
 	return hit.position.y if hit.hit else -INF
 
 
+static func _hit_sound(event: RaceEvent) -> String:
+	match event.powerup:
+		&"smoke_trail":
+			return "smoke"
+		&"burst":
+			return "bump"
+	return "glue" if event.value == 0 else "hit"
+
+
 static func _use_sound(powerup: StringName) -> String:
 	match powerup:
 		&"cork_missile":
@@ -123,11 +151,15 @@ static func _use_sound(powerup: StringName) -> String:
 			return "turbo"
 		&"bubble":
 			return "bubble"
+		&"smoke_trail":
+			return "smoke"
+		&"burst":
+			return "burst"
 	return "glue"
 
 
-func _play_near(sound: String, at: Vector3, mine: bool) -> void:
+func _play_near(sound: String, at: Vector3, mine: bool, volume_db: float = 0.0) -> void:
 	var player: VehicleState = _source.state.vehicles[_source.player_id]
 	var distance: float = 0.0 if mine else at.distance_to(player.position)
 	if distance < 60.0:
-		_audio.play(sound, AudioDirector.EFFECTS, -distance * 0.4)
+		_audio.play(sound, AudioDirector.EFFECTS, volume_db - distance * 0.4)

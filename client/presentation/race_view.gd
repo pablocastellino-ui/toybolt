@@ -12,7 +12,10 @@ const AudioDirector: GDScript = preload("res://presentation/audio/audio_director
 const RaceEvents: GDScript = preload("res://presentation/race_events.gd")
 const RaceVehicles: GDScript = preload("res://presentation/race_vehicles.gd")
 const WorldProps: GDScript = preload("res://presentation/world_props.gd")
+const MovableViews: GDScript = preload("res://presentation/movable_views.gd")
+const ReturnPath: GDScript = preload("res://presentation/return_path.gd")
 const Effects: GDScript = preload("res://presentation/effects.gd")
+const KitchenAmbience: GDScript = preload("res://presentation/kitchen_ambience.gd")
 const ChaseCamera: GDScript = preload("res://presentation/chase_camera.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
@@ -22,6 +25,8 @@ const PauseMenu: GDScript = preload("res://ui/pause_menu.gd")
 
 ## Tiempo que se ve la llegada antes de poder pasar a los resultados.
 const FINISH_PAUSE_TICKS: int = 90
+## Un salto más corto no levanta polvo.
+const DUST_AIR_TIME: float = 0.25
 
 var options: RaceOptions
 var audio: AudioDirector
@@ -33,6 +38,8 @@ var source: RaceSource
 var _camera: ChaseCamera
 var _vehicles: RaceVehicles
 var _props: WorldProps
+var _movables: MovableViews
+var _return_path: ReturnPath
 var _effects: Effects
 var _events: RaceEvents
 var _hud: RaceHud
@@ -59,6 +66,12 @@ func _ready() -> void:
 	_props = WorldProps.new()
 	_props.setup(source)
 	add_child(_props)
+	_movables = MovableViews.new()
+	_movables.setup(source)
+	add_child(_movables)
+	_return_path = ReturnPath.new()
+	_return_path.setup(source.track, source.world)
+	add_child(_return_path)
 	_effects = Effects.new()
 	add_child(_effects)
 	_effects.flash_strength = settings.flashes_percent / 100.0
@@ -81,7 +94,26 @@ func _ready() -> void:
 	_events = RaceEvents.new(source, _effects, audio, _hud)
 	_events.handle(source.start())
 	_vehicles.update(1.0, 0.0)
+	_connect_ambience()
 	_camera.snap(_vehicles.player_transform(), source.category, source.world)
+
+
+# En línea la pista la crea la sesión: se busca por grupo. No todas las pistas tienen.
+func _connect_ambience() -> void:
+	var ambience := get_tree().get_first_node_in_group(KitchenAmbience.GROUP) as KitchenAmbience
+	if ambience == null or source.category != VehicleState.Category.GROUND:
+		return
+	var views: Array[Node3D] = _vehicles.views()
+	for index: int in views.size():
+		ambience.track_vehicle(views[index], index == source.player_id)
+	ambience.jump_finished.connect(_on_jump_finished)
+
+
+func _on_jump_finished(vehicle: Node3D, air_time: float, _distance: float) -> void:
+	if air_time < DUST_AIR_TIME or not vehicle.visible:
+		return
+	var floor_y: float = vehicle.global_position.y - Effects.GROUND_OFFSET
+	_effects.landing(Vector3(vehicle.global_position.x, floor_y, vehicle.global_position.z), floor_y)
 
 
 func _apply_settings() -> void:
@@ -103,9 +135,11 @@ func _process(delta: float) -> void:
 		_events.handle(source.frame(delta))
 	_vehicles.update(source.weight(), delta)
 	_props.update(delta)
+	_movables.update(source.weight())
 	var player: VehicleState = source.state.vehicles[source.player_id]
+	_return_path.update(player, _vehicles.player_transform().origin, delta)
 	_camera.follow(_vehicles.player_transform(), Input.is_action_pressed("look_back"),
-			source.world, delta)
+			source.world, delta, player.linear_velocity.length())
 	_hud.refresh(player, delta)
 	_events.update(delta)
 

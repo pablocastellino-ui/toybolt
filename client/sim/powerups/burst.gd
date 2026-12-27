@@ -1,0 +1,95 @@
+class_name Burst
+extends RefCounted
+## Ráfaga de bolitas de los aviones (RF-94): disparos cortos y rectos, repartidos entre los
+## dos aviones más cercanos. Los disparos son MissileState sin objetivo.
+
+const TARGETS: int = 2
+const LAUNCH_DISTANCE: float = 2.0
+const BODY_RADIUS: float = 0.2
+const HIT_DISTANCE: float = 1.7
+## Con más proyectiles no se dispara: el estado de red no los llevaría a todos.
+const MAX_LIVE: int = 28
+
+
+static func start(vehicle: VehicleState, def: PowerupDef) -> void:
+	vehicle.burst_ticks = def.emit_ticks
+
+
+## Hace el disparo que toque en este paso, alternando entre los objetivos.
+static func emit(state: RaceState, config: RaceConfig, vehicle: VehicleState) -> void:
+	if vehicle.burst_ticks <= 0:
+		return
+	var index: int = config.powerup_of(PowerupDef.Kind.BURST)
+	if index < 0 or not vehicle.is_active():
+		vehicle.burst_ticks = 0
+		return
+	var def: PowerupDef = config.powerups[index]
+	if vehicle.burst_ticks % def.emit_interval == 0 and state.missiles.size() < MAX_LIVE:
+		var targets: Array[VehicleState] = targets_for(state, vehicle, def.homing_distance)
+		var turn: int = floori(float(vehicle.burst_ticks) / def.emit_interval)
+		_shoot(state, vehicle, index, def,
+				null if targets.is_empty() else targets[turn % targets.size()])
+	vehicle.burst_ticks -= 1
+
+
+## Los rivales en carrera más cercanos dentro del alcance; el id desempata.
+static func targets_for(state: RaceState, vehicle: VehicleState,
+		reach: float) -> Array[VehicleState]:
+	var found: Array[VehicleState] = []
+	for other: VehicleState in state.vehicles:
+		if other.id != vehicle.id and other.is_active() \
+				and other.position.distance_to(vehicle.position) <= reach:
+			found.append(other)
+	found.sort_custom(func(a: VehicleState, b: VehicleState) -> bool:
+		var first: float = a.position.distance_squared_to(vehicle.position)
+		var second: float = b.position.distance_squared_to(vehicle.position)
+		return first < second if first != second else a.id < b.id)
+	return found.slice(0, TARGETS)
+
+
+static func _shoot(state: RaceState, vehicle: VehicleState, powerup: int, def: PowerupDef,
+		target: VehicleState) -> void:
+	var direction: Vector3 = -Basis(vehicle.rotation).z
+	if target != null:
+		# Apunta adonde va a estar: el disparo no corrige después.
+		var time: float = target.position.distance_to(vehicle.position) / def.speed
+		for step: int in 2:
+			time = (target.position + target.linear_velocity * time) \
+					.distance_to(vehicle.position) / def.speed
+		var aim: Vector3 = target.position + target.linear_velocity * time - vehicle.position
+		if aim.length_squared() > 0.01:
+			direction = aim.normalized()
+	var shot := MissileState.new()
+	shot.id = state.next_missile_id
+	state.next_missile_id += 1
+	shot.owner_id = vehicle.id
+	shot.powerup = powerup
+	shot.direction = direction
+	shot.position = vehicle.position + direction * LAUNCH_DISTANCE
+	shot.track_offset = vehicle.track_offset
+	shot.hugs_ground = false
+	shot.life_ticks = def.duration_ticks
+	state.missiles.append(shot)
+
+
+## Avanza un disparo. Devuelve false cuando desaparece.
+static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
+		world: SimWorld, shot: MissileState, events: Array[RaceEvent]) -> bool:
+	shot.life_ticks -= 1
+	if shot.life_ticks < 0:
+		return false
+	var from: Vector3 = shot.position
+	var motion: Vector3 = shot.direction * def.speed * SimClock.TICK_DELTA
+	if world.sweep_sphere(from, motion, BODY_RADIUS).hit:
+		return false
+	shot.position += motion
+	for vehicle: VehicleState in state.vehicles:
+		if vehicle.id == shot.owner_id or not vehicle.is_active():
+			continue
+		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
+				vehicle.position, from, shot.position)
+		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
+			Damage.apply_light_hit(state, track, vehicle, def.damage, shot.owner_id, def.id,
+					events, shot.direction)
+			return false
+	return true

@@ -21,6 +21,9 @@ enum Type {
 	RESPAWN_STARTED, ## value: VehicleState.RespawnCause.
 	RESPAWNED, ## value: VehicleState.RespawnCause.
 	COLLISION, ## other_id: el otro vehículo; value: velocidad de cierre.
+	BUMP_DAMAGE, ## other_id: el otro vehículo; value: daño; position: contacto.
+	LANDED, ## value: velocidad de caída.
+	MOVABLE_HIT, ## other_id: índice del obstáculo; value: velocidad de cierre; position: contacto.
 }
 
 var tick: int

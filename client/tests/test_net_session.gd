@@ -153,7 +153,7 @@ func test_silence_hands_over_to_bot_and_reconnect_restores() -> void:
 	var position: Vector3 = simulation.state.vehicles[0].position
 	_net.run(20)
 	assert_true(simulation.is_bot(0), "a los 3 s")
-	assert_true(simulation.state.vehicles[0].position.distance_to(position) < 12.0, "sin saltos")
+	assert_true(simulation.state.vehicles[0].position.distance_to(position) < 25.0, "sin saltos")
 	_net.run(300)
 	var secret: PackedByteArray = _net.server.seats[0].secret
 	_net.set_cut(player, false)

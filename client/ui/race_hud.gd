@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const PowerupIcon: GDScript = preload("res://ui/powerup_icon.gd")
+const DamageMeter: GDScript = preload("res://ui/damage_meter.gd")
 const Minimap: GDScript = preload("res://ui/minimap.gd")
 const MissileWarning: GDScript = preload("res://ui/missile_warning.gd")
 const RaceSource: GDScript = preload("res://presentation/race_source.gd")
@@ -15,8 +16,8 @@ var _camera: Camera3D
 var _position: Label
 var _lap: Label
 var _time: Label
-var _integrity: ProgressBar
-var _integrity_label: Label
+var _damage: DamageMeter
+var _damage_label: Label
 var _speed: Label
 var _extra: Label
 var _charge: ProgressBar
@@ -53,9 +54,10 @@ func _ready() -> void:
 		race.add_child(label)
 
 	var car: VBoxContainer = _panel(root, Control.PRESET_BOTTOM_LEFT)
-	_integrity_label = UiStyle.label("", 24)
-	car.add_child(_integrity_label)
-	_integrity = _bar(car, VehicleState.MAX_INTEGRITY)
+	_damage_label = UiStyle.label("", 28)
+	car.add_child(_damage_label)
+	_damage = DamageMeter.new()
+	car.add_child(_damage)
 	_speed = UiStyle.label("", 40)
 	car.add_child(_speed)
 	_extra = UiStyle.label("", 24)
@@ -101,15 +103,18 @@ func refresh(player: VehicleState, delta: float) -> void:
 	var end: int = player.finish_tick if player.is_finished() else state.tick
 	var seconds: float = maxi(0, end - config.countdown_ticks) * SimClock.TICK_DELTA
 	_time.text = "%d:%05.2f" % [int(seconds / 60.0), fmod(seconds, 60.0)]
-	_integrity.value = player.integrity
-	_integrity_label.text = "Integridad %d" % player.integrity
+	var damage: float = 1.0 - float(player.integrity) / VehicleState.MAX_INTEGRITY
+	_damage.value = damage
+	_damage_label.text = "Daño %d %%" % roundi(damage * 100.0)
+	_damage_label.add_theme_color_override("font_color",
+			DamageMeter.color_at(damage).lerp(UiStyle.CREAM, 0.35))
 	_speed.text = "%d u/s" % roundi(
 			Vector2(player.linear_velocity.x, player.linear_velocity.z).length())
 	var air: bool = player.category == VehicleState.Category.AIR
 	var tuning: VehicleTuning = config.tuning_for(player.category)
 	_charge.visible = not air
 	if air:
-		_extra.text = "Altura %.0f u" % (player.position.y - track.point_at(player.track_offset).y)
+		_extra.text = "Nivel %d / %d" % [player.flight_level + 1, tuning.flight_levels.size()]
 	else:
 		var full: bool = player.drift_ticks >= tuning.drift_min_ticks
 		_extra.text = "Derrape: turbo listo" if full else "Carga de derrape"
@@ -135,9 +140,11 @@ func _status_text(player: VehicleState) -> String:
 	if player.wrong_way_ticks > WRONG_WAY_TICKS:
 		lines.append("SENTIDO CONTRARIO: da la vuelta")
 	if player.checkpoint_missed:
-		lines.append("Falta un punto de control")
+		lines.append("Te desviaste de más: sigue el camino rosa" if player.must_return
+				else "Falta un punto de control: sigue el camino rosa")
 	if player.slow_ticks > 0:
-		lines.append("Pegamento: velocidad reducida")
+		lines.append("%s: velocidad reducida" % ("Humo"
+				if player.category == VehicleState.Category.AIR else "Pegamento"))
 	if player.turbo_ticks > 0:
 		lines.append("TURBO")
 	if player.bubble_ticks > 0:

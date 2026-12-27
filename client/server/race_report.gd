@@ -9,6 +9,7 @@ var respawns: Dictionary[String, int] = {"manual": 0, "fall": 0, "stuck": 0, "wr
 var used: Dictionary[String, int] = {}
 var hits: Dictionary[String, int] = {}
 var absorbed: Dictionary[String, int] = {}
+var movable_hits: int = 0
 
 
 func add(events: Array[RaceEvent]) -> void:
@@ -22,6 +23,8 @@ func add(events: Array[RaceEvent]) -> void:
 				_count(hits, event.powerup)
 			RaceEvent.Type.HIT_ABSORBED:
 				_count(absorbed, event.powerup)
+			RaceEvent.Type.MOVABLE_HIT:
+				movable_hits += 1
 
 
 ## Clasificación ordenada por puesto, con los datos de cada vehículo.

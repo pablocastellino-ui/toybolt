@@ -8,6 +8,7 @@ const Room: GDScript = preload("res://content/tracks/kitchen/kitchen_room.gd")
 const Road: GDScript = preload("res://content/tracks/kitchen/kitchen_road.gd")
 const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Colors: GDScript = preload("res://content/tracks/kitchen/kitchen_colors.gd")
+const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
 const Dressing: GDScript = preload("res://tools/kitchen_dressing.gd")
 
 const MESH_DIR: String = "res://content/tracks/kitchen/kitchen_baked_meshes"
@@ -24,7 +25,17 @@ const FAMILIES: Dictionary[String, Dictionary] = {
 	"stone": {"units": 24.0, "roughness": 0.55, "metallic": 0.0, "clearcoat": 0.0},
 	"cloth": {"units": 8.0, "roughness": 0.95, "metallic": 0.0, "clearcoat": 0.0},
 	"painted": {"units": 24.0, "roughness": 0.6, "metallic": 0.0, "clearcoat": 0.0},
+	"plastic": {"units": 16.0, "roughness": 0.35, "metallic": 0.0, "clearcoat": 0.25},
+	"water": {"units": 24.0, "roughness": 0.06, "metallic": 0.0, "clearcoat": 0.0},
 }
+## Las baldosas claras al sol se quemaban.
+const FLOOR_ALBEDO: float = 0.8
+## Relleno horneado bajo la mesa: posiciones en planta, altura y valores.
+const UNDER_TABLE_X: Array[float] = [-240.0, -170.0, -100.0, -30.0, 40.0, 95.0]
+const UNDER_TABLE_Z: Array[float] = [80.0, 175.0]
+const UNDER_TABLE_HEIGHT: float = 22.0
+const UNDER_TABLE_RANGE: float = 80.0
+const UNDER_TABLE_ENERGY: float = 1.35
 ## Colores (hex sin #) de cada familia; los que no figuran son "painted".
 const FAMILY_COLORS: Dictionary[String, Array] = {
 	"wood": ["b98a5e", "8c6b4e", "d2b48c", "ad8057"],
@@ -34,15 +45,15 @@ const FAMILY_COLORS: Dictionary[String, Array] = {
 	"plaster": ["cfc8ba"],
 	"stone": ["9c9890", "99969c", "928f95"],
 }
-## Calzada de repasador y camino de mesa: solo en mallas de triángulos.
-const CLOTH_ROADS: Array[String] = ["8e9c86", "c9cbb8", "8796a3", "7f8e9b"]
+## Calzada de repasador: solo en mallas de triángulos.
+const CLOTH_ROADS: Array[String] = ["8e9c86", "c9cbb8"]
 
 ## Unidades por téxel del mapa de luz.
 const TEXEL_START: float = 0.4
 const TEXEL_REST: float = 1.2
 const TEXEL_WALL: float = 3.0
 ## Sector de salida, en planta.
-const START_SECTOR: Rect2 = Rect2(-140.0, 80.0, 290.0, 66.0)
+const START_SECTOR: Rect2 = Rect2(-200.0, 155.0, 300.0, 40.0)
 ## Lado de los bloques en que se agrupan las mallas, para descartar lo que no se ve.
 const CHUNK: float = 120.0
 const BEVEL: float = 0.3
@@ -83,7 +94,7 @@ func _initialize() -> void:
 	_prepare_mesh_dir()
 	_convert_geometry(baked)
 	var props: Dictionary[String, Mesh] = Dressing.load_meshes()
-	_add_sticks(props)
+	_add_models()
 	_add_floor(baked)
 	_save_blocks(baked)
 	_add_dressing(baked, props)
@@ -97,25 +108,6 @@ func _initialize() -> void:
 		printerr("No se pudo guardar la escena: %s" % error_string(error))
 	print("Escena generada: %d bloques" % _blocks.size())
 	quit(0 if error == OK else 1)
-
-
-# Listones del borde en el sector de salida: van al mapa de luz con el resto de la madera.
-func _add_sticks(props: Dictionary[String, Mesh]) -> void:
-	for stick: Dictionary in Dressing.sticks(_track):
-		var arrays: Array = props[stick["mesh"]].surface_get_arrays(0)
-		var placement: Transform3D = stick["placement"]
-		var vertices := PackedVector3Array()
-		var normals := PackedVector3Array()
-		var turn: Basis = placement.basis.orthonormalized()
-		for index: int in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
-			vertices.append(placement * (arrays[Mesh.ARRAY_VERTEX][index] as Vector3))
-			normals.append(turn * (arrays[Mesh.ARRAY_NORMAL][index] as Vector3))
-		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-		var shift := Vector2(_random.randf(), _random.randf())
-		for index: int in uvs.size():
-			uvs[index] += shift
-		_append("wood", true, TEXEL_START, placement.origin, vertices, normals, uvs,
-				stick["color"], arrays[Mesh.ARRAY_INDEX])
 
 
 # Migas y objetos chicos: densos en el sector de salida, ralos en el resto del piso.
@@ -134,8 +126,9 @@ func _add_dressing(baked: Node3D, props: Dictionary[String, Mesh]) -> void:
 		mesh.take_over_path(path)
 		props[label] = mesh
 	Dressing.add_loose(baked, props)
-	Dressing.add_crumbs(baked, props, Rect2(-130.0, 90.0, 270.0, 42.0), 46, 23)
-	Dressing.add_crumbs(baked, props, Rect2(Room.WEST + 10.0, -80.0, 330.0, 165.0), 50, 24)
+	Dressing.add_crumbs(baked, props, START_SECTOR.grow(6.0), 80, 23, _track.definition)
+	Dressing.add_crumbs(baked, props, Rect2(Room.WEST + 10.0, -130.0, 560.0, 270.0), 90, 24,
+			_track.definition)
 
 
 func _own(node: Node, owner_node: Node) -> void:
@@ -152,57 +145,78 @@ func _prepare_mesh_dir() -> void:
 
 func _convert_geometry(baked: Node3D) -> void:
 	for child: Node in _track.get_children():
+		if child.has_meta(Kitchen.MODELED):
+			continue
 		if child is MultiMeshInstance3D:
 			_convert_multimesh(child)
 		elif child is MeshInstance3D:
 			_convert_mesh(child, baked)
 
 
-# La rampa y los extremos del borde abierto son huecos: por dentro el mapa de luz queda
-# negro. Se cierran solo en lo visual, con las caras ya orientadas hacia afuera.
+# Las rampas son huecas: por dentro el mapa de luz queda negro. Los costados se cierran en
+# lo visual, con las caras ya orientadas hacia afuera.
 func _add_caps() -> void:
-	var track: TrackDefinition = _track.definition
-	var start: float = Road.ramp_start(track)
-	var step: float = Road.RAMP_LENGTH / 7.0
 	var sides := PackedVector3Array()
-	for index: int in 7:
-		var from: float = start + index * step
-		var low: float = Road.RAMP_HEIGHT * index / 7.0
-		var high: float = Road.RAMP_HEIGHT * (index + 1) / 7.0
-		for side: float in [-1.0, 1.0]:
-			var lateral: float = side * (Road.HALF_WIDTH - 0.01)
-			var a: Vector3 = _track.at(from, lateral, 0.0)
-			var b: Vector3 = _track.at(from + step, lateral, 0.0)
-			var c: Vector3 = _track.at(from + step, lateral, high)
-			var d: Vector3 = _track.at(from, lateral, low)
-			if side > 0.0:
-				Kitchen.add_quad(sides, a, d, c, b)
-			else:
-				Kitchen.add_quad(sides, a, b, c, d)
+	for ramp: Dictionary in Road.RAMPS:
+		if ramp.has("gap"):
+			continue
+		var start: float = Road.ramp_start(_track.definition, ramp)
+		var step: float = float(ramp["length"]) / 7.0
+		for index: int in 7:
+			var from: float = start + index * step
+			var low: float = float(ramp["height"]) * index / 7.0
+			var high: float = float(ramp["height"]) * (index + 1) / 7.0
+			for side: float in [-1.0, 1.0]:
+				var lateral: float = float(ramp["lateral"]) \
+						+ side * (float(ramp["half"]) - 0.01)
+				var a: Vector3 = _track.at(from, lateral, 0.0)
+				var b: Vector3 = _track.at(from + step, lateral, 0.0)
+				var c: Vector3 = _track.at(from + step, lateral, high)
+				var d: Vector3 = _track.at(from, lateral, low)
+				if side > 0.0:
+					Kitchen.add_quad(sides, a, d, c, b)
+				else:
+					Kitchen.add_quad(sides, a, b, c, d)
 	_track.add_faces(sides, Colors.CARDBOARD_DARK).set_meta(KEEP_WINDING, true)
 
-	# Extremos del borde donde se abre sobre la mesa (mismos tramos que kitchen_road.gd).
-	var segment: float = track.length() / _track.segment_count()
-	var gap: float = Road.gap_start(track)
-	var caps := PackedVector3Array()
-	for end: Array in [[ceilf(gap / segment - 0.5) * segment, 1.0],
-			[ceilf((gap + Road.GAP_LENGTH) / segment - 0.5) * segment, -1.0]]:
-		var offset: float = end[0]
-		var profile: Array[Vector3] = []
-		for point: Vector2 in [Vector2(0.0, 0.0), Vector2(0.0, Road.RIM_HEIGHT - 0.3),
-				Vector2(0.25, Road.RIM_HEIGHT), Vector2(Road.RIM_WIDTH, Road.RIM_HEIGHT),
-				Vector2(Road.RIM_WIDTH, -0.1)]:
-			profile.append(_track.at(offset, Road.HALF_WIDTH + point.x, point.y))
-		var facing: Vector3 = track.direction_at(offset) * (end[1] as float)
-		for index: int in range(1, profile.size() - 1):
-			var b: Vector3 = profile[index]
-			var c: Vector3 = profile[index + 1]
-			if (profile[0] - c).cross(profile[0] - b).dot(facing) < 0.0:
-				var swap: Vector3 = b
-				b = c
-				c = swap
-			caps.append_array(PackedVector3Array([profile[0], b, c]))
-	_track.add_faces(caps, Colors.WOOD_LIGHT).set_meta(KEEP_WINDING, true)
+
+# Saltos y objetos grandes, de art/kitchen/build_jumps.py: se funden con los bloques. Cada
+# material lleva el nombre de su familia; las UV vienen en unidades y el color por vértice.
+func _add_models() -> void:
+	var models: Dictionary[String, Mesh] = Dressing.load_meshes(Dressing.MODELS)
+	for ramp: Dictionary in Road.RAMPS:
+		if not ramp.has("gap"):
+			continue
+		var start: float = Road.ramp_start(_track.definition, ramp)
+		var forward: Vector3 = _track.definition.direction_at(start)
+		var side: Vector3 = _track.definition.side_at(start)
+		_add_model(models["jump_%s" % ramp["model"]], Transform3D(
+				Basis(forward, side.cross(forward), side), _track.at(start, 0.0, 0.0)))
+	for data: Array in Props.GIANTS:
+		_add_model(models["big_%s" % data[0]],
+				Transform3D(Basis(Vector3.UP, data[2]), data[1]))
+
+
+func _add_model(mesh: Mesh, placement: Transform3D) -> void:
+	for surface: int in mesh.get_surface_count():
+		var family: String = mesh.surface_get_material(surface).resource_name
+		if not FAMILIES.has(family):
+			printerr("Familia desconocida: %s" % family)
+			continue
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var colors := PackedColorArray()
+		var count: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		for index: int in count:
+			vertices.append(placement * (arrays[Mesh.ARRAY_VERTEX][index] as Vector3))
+			normals.append(placement.basis * (arrays[Mesh.ARRAY_NORMAL][index] as Vector3))
+			uvs.append(arrays[Mesh.ARRAY_TEX_UV][index] / float(FAMILIES[family]["units"]))
+			# Blender lo escribe en lineal y el material de la familia lo espera en sRGB.
+			colors.append((arrays[Mesh.ARRAY_COLOR][index] as Color).linear_to_srgb())
+		_append(family, true, TEXEL_REST, placement.origin, vertices, normals, uvs, Color.WHITE,
+				arrays[Mesh.ARRAY_INDEX], colors)
 
 
 # Del piso y las migas se encargan _add_floor y _add_dressing: solo quedan los azulejos.
@@ -257,8 +271,7 @@ func _convert_mesh(instance: MeshInstance3D, baked: Node3D) -> void:
 		node.free()
 		return
 	var family: String = _family(color)
-	if primitive is BoxMesh and color.is_equal_approx(Colors.CREAM) and size.y < 0.1 \
-			and size.x > 100.0:
+	if color.is_equal_approx(Colors.LINEN):
 		family = "cloth"
 	var texel: float = _texel(instance.position, size)
 	if color.to_html(false) == "cfc8ba":
@@ -322,7 +335,8 @@ func _add_piece(arrays: Array, placement: Transform3D, family: String, color: Co
 
 func _append(family: String, shadow: bool, texel: float, center: Vector3,
 		vertices: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array,
-		color: Color, indices: PackedInt32Array) -> void:
+		color: Color, indices: PackedInt32Array,
+		colors: PackedColorArray = PackedColorArray()) -> void:
 	var key: String = "%s_%d_%d_%d_%d" % [family, int(shadow), roundi(texel * 10.0),
 			floori(center.x / CHUNK), floori(center.z / CHUNK)]
 	if not _blocks.has(key):
@@ -336,9 +350,10 @@ func _append(family: String, shadow: bool, texel: float, center: Vector3,
 	block.vertices.append_array(vertices)
 	block.normals.append_array(normals)
 	block.uvs.append_array(uvs)
-	var tint := PackedColorArray()
-	tint.resize(vertices.size())
-	tint.fill(Color(color, 1.0))
+	var tint: PackedColorArray = colors
+	if tint.is_empty():
+		tint.resize(vertices.size())
+		tint.fill(Color(color, 1.0))
 	block.colors.append_array(tint)
 	for index: int in indices:
 		block.indices.append(base + index)
@@ -353,13 +368,12 @@ func _convert_faces(instance: MeshInstance3D) -> void:
 	var faces: PackedVector3Array = instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var track: TrackDefinition = _track.definition
 	var length: float = track.length()
-	var units: float = FAMILIES[family]["units"]
+	var units: float = FAMILIES.get(family, FAMILIES["painted"])["units"]
 	# Triángulos por bloque: la pista cruza toda la habitación.
 	var cells: Dictionary[Vector3i, PackedInt32Array] = {}
 	var normals: PackedVector3Array = PackedVector3Array()
 	var offsets: PackedFloat32Array = PackedFloat32Array()
 	var smooth: Dictionary[Vector3i, Array] = {}
-	faces = _without_stick_rim(faces, color)
 	for first: int in range(0, faces.size(), 3):
 		var a: Vector3 = faces[first]
 		var b: Vector3 = faces[first + 1]
@@ -408,9 +422,13 @@ func _convert_faces(instance: MeshInstance3D) -> void:
 					along += length
 				var relative: Vector3 = point - track.point_at(along)
 				var across: float = relative.dot(track.side_at(along))
+				var uv := Vector2(along, across)
 				if absf(face_normal.y) < 0.5:
-					across = relative.y
-				var vertex: Array = [point, sum.normalized(), Vector2(along, across) / units]
+					# El final de la rampa cruza la pista: a lo largo no tiene extensión, y una UV
+					# degenerada da tangentes inválidas (se ve negro).
+					var crossing: bool = absf(face_normal.dot(track.direction_at(along))) > 0.7
+					uv = Vector2(across if crossing else along, relative.y)
+				var vertex: Array = [point, sum.normalized(), uv / units]
 				if not known.has(vertex):
 					known[vertex] = vertices.size()
 					vertices.append(point)
@@ -419,20 +437,6 @@ func _convert_faces(instance: MeshInstance3D) -> void:
 				indices.append(known[vertex])
 		_append(family, true, TEXEL_START if cell.z == 1 else TEXEL_REST, center, vertices,
 				shaded, uvs, color, indices)
-
-
-# Quita el borde que reemplazan los listones.
-func _without_stick_rim(faces: PackedVector3Array, color: Color) -> PackedVector3Array:
-	if not Dressing.STICK_COLORS.has(color):
-		return faces
-	var track: TrackDefinition = _track.definition
-	var kept := PackedVector3Array()
-	for first: int in range(0, faces.size(), 3):
-		var middle: Vector3 = (faces[first] + faces[first + 1] + faces[first + 2]) / 3.0
-		var offset: float = track.closest_offset(middle)
-		if middle.y > 3.0 or not Dressing.has_sticks(track, offset):
-			kept.append_array(faces.slice(first, first + 3))
-	return kept
 
 
 func _outward(track: TrackDefinition, middle: Vector3, normal: Vector3,
@@ -444,10 +448,7 @@ func _outward(track: TrackDefinition, middle: Vector3, normal: Vector3,
 	# Frente de la rampa: mira hacia adelante.
 	if absf(normal.dot(forward)) > 0.7:
 		return forward
-	var side: Vector3 = track.side_at(offset) * signf(relative.dot(track.side_at(offset)))
-	var inner_rim: bool = relative.y >= 0.0 \
-			and absf(relative.dot(track.side_at(offset))) < Road.HALF_WIDTH + 0.3
-	return -side if inner_rim else side
+	return track.side_at(offset) * signf(relative.dot(track.side_at(offset)))
 
 
 # Caja con cantos biselados en 2 tramos: cada cara aporta la mitad de cada canto.
@@ -561,6 +562,7 @@ func _add_floor(baked: Node3D) -> void:
 		Rect2(west, north, east - west, start.position.y - north),
 		Rect2(west, start.position.y, start.position.x - west, start.size.y),
 		Rect2(start.end.x, start.position.y, east - start.end.x, start.size.y),
+		Rect2(west, start.end.y, east - west, south - start.end.y),
 	]
 	for index: int in parts.size():
 		var part: Rect2 = parts[index]
@@ -572,7 +574,7 @@ func _add_floor(baked: Node3D) -> void:
 		var colors := PackedColorArray()
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var point: Vector2 = part.position + part.size * corner
-			vertices.append(Vector3(point.x, -0.06, point.y))
+			vertices.append(Vector3(point.x, -Road.SURFACE_GAP, point.y))
 			normals.append(Vector3.UP)
 			uvs.append((point - Vector2(west, north)) / FAMILIES["floor"]["units"])
 			uv2s.append(Vector2.ONE / (part.size / texel) + corner
@@ -627,7 +629,7 @@ func _add_instance(baked: Node3D, mesh: ArrayMesh, family: String, label: String
 func _material(family: String) -> StandardMaterial3D:
 	if _materials.has(family):
 		return _materials[family]
-	var data: Dictionary = FAMILIES[family]
+	var data: Dictionary = FAMILIES.get(family, FAMILIES["painted"])
 	var material := StandardMaterial3D.new()
 	material.resource_name = family
 	material.vertex_color_use_as_albedo = true
@@ -644,7 +646,9 @@ func _material(family: String) -> StandardMaterial3D:
 	if albedo != null:
 		material.albedo_texture = albedo
 		# Salvo el piso, las texturas son neutras: se compensa su media.
-		if family != "floor":
+		if family == "floor":
+			material.albedo_color = Color(FLOOR_ALBEDO, FLOOR_ALBEDO, FLOOR_ALBEDO)
+		else:
 			var gain: float = 1.0 / maxf(_mean(albedo), 0.5)
 			material.albedo_color = Color(gain, gain, gain).linear_to_srgb()
 	var orm: Texture2D = _texture(family, "orm")
@@ -687,6 +691,22 @@ static func _mean(texture: Texture2D) -> float:
 	return total / 4096.0
 
 
+# Rebote de la mañana bajo la mesa: sin él la calzada queda casi negra (RF-85). Solo se
+# hornea para el escenario; los autos lo reciben igual.
+func _add_under_table_lights(baked: Node3D) -> void:
+	for x: float in UNDER_TABLE_X:
+		for z: float in UNDER_TABLE_Z:
+			var light := OmniLight3D.new()
+			light.position = Vector3(x, UNDER_TABLE_HEIGHT, z)
+			light.omni_range = UNDER_TABLE_RANGE
+			light.omni_attenuation = 0.8
+			light.light_color = Color(1.0, 0.92, 0.82)
+			light.light_energy = UNDER_TABLE_ENERGY
+			light.light_specular = 0.0
+			light.light_bake_mode = Light3D.BAKE_STATIC
+			baked.add_child(light, true)
+
+
 # Luces, ambiente, sondas y LightmapGI: quedan en la escena, con el mismo ajuste horneado.
 func _add_light_nodes(baked: Node3D) -> void:
 	var lights := Node3D.new()
@@ -695,6 +715,7 @@ func _add_light_nodes(baked: Node3D) -> void:
 		lights.remove_child(light)
 		baked.add_child(light, true)
 	lights.free()
+	_add_under_table_lights(baked)
 
 	var lightmap := LightmapGI.new()
 	lightmap.name = "LightmapGI"
@@ -721,9 +742,9 @@ func _add_light_nodes(baked: Node3D) -> void:
 			baked.add_child(probe, true)
 		offset += 20.0
 
-	for x: float in [-70.0, 80.0]:
+	for x: float in [-130.0, 30.0]:
 		var reflection := ReflectionProbe.new()
-		reflection.position = Vector3(x, 14.0, 108.0)
+		reflection.position = Vector3(x, 14.0, 175.0)
 		reflection.size = Vector3(160.0, 32.0, 70.0)
 		reflection.box_projection = true
 		reflection.update_mode = ReflectionProbe.UPDATE_ONCE

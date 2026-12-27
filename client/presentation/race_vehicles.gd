@@ -23,6 +23,8 @@ var effects: Effects
 var _source: RaceSource
 var _views: Array[VehicleView] = []
 var _numbers: Array[Label3D] = []
+## Sin la inclinación en dos ruedas: la cámara no debe tambalear.
+var _player_transform: Transform3D
 var _bubbles: Array[MeshInstance3D] = []
 var _spark_waits: PackedFloat32Array = PackedFloat32Array()
 var _smoke_waits: PackedFloat32Array = PackedFloat32Array()
@@ -73,7 +75,14 @@ func _ready() -> void:
 
 
 func player_transform() -> Transform3D:
-	return _views[_source.player_id].global_transform
+	return _player_transform
+
+
+## Los nodos en pantalla, por participante.
+func views() -> Array[Node3D]:
+	var nodes: Array[Node3D] = []
+	nodes.assign(_views)
+	return nodes
 
 
 func update(weight: float, delta: float) -> void:
@@ -88,6 +97,12 @@ func update(weight: float, delta: float) -> void:
 				* from.rotation.slerp(current.rotation, weight)
 		view.global_transform = Transform3D(Basis(turn.normalized()),
 				from.position.lerp(current.position, weight) + _source.view_offset(current.id))
+		if current.id == _source.player_id:
+			_player_transform = view.global_transform
+		# Entre pasos avanza desde el anterior, como la posición.
+		if from.tilt_ticks != 0:
+			view.global_transform *= VehicleView.on_two_wheels(
+					Tilt.angle(from.tilt_ticks, weight))
 		# Al desarmarse el modelo desaparece: quedan las piezas.
 		view.visible = not (current.respawn_ticks > 0
 				and current.respawn_cause == VehicleState.RespawnCause.WRECK)
@@ -96,6 +111,7 @@ func update(weight: float, delta: float) -> void:
 		var basis := Basis(current.rotation)
 		view.animate(current.linear_velocity.dot(-basis.z), current.angular_velocity.y,
 				current.turbo_ticks > 0, delta)
+		view.settle(current.linear_velocity.y, current.grounded, delta)
 		_bubbles[current.id].visible = current.bubble_ticks > 0
 		if camera != null and current.id != _source.player_id:
 			_numbers[current.id].visible = camera.global_position.distance_to(

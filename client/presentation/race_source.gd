@@ -40,6 +40,19 @@ func previous(id: int) -> VehicleState:
 	return state.vehicles[id]
 
 
+## Estado del paso anterior de un obstáculo suelto.
+func previous_movable(index: int) -> MovableState:
+	return state.movables[index]
+
+
+func movable_offset(_index: int) -> Vector3:
+	return Vector3.ZERO
+
+
+func movable_rotation(_index: int) -> Quaternion:
+	return Quaternion.IDENTITY
+
+
 func weight() -> float:
 	return 1.0
 

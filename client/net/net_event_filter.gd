@@ -38,6 +38,8 @@ static func _matches(shown: RaceEvent, event: RaceEvent) -> bool:
 		return false
 	if event.type == RaceEvent.Type.COLLISION:
 		return _same_pair(shown, event.vehicle_id, event.other_id)
+	if event.type == RaceEvent.Type.MOVABLE_HIT and shown.other_id != event.other_id:
+		return false
 	return shown.vehicle_id == event.vehicle_id and shown.powerup == event.powerup
 
 

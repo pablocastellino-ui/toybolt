@@ -53,6 +53,18 @@ func previous(id: int) -> VehicleState:
 	return predictor.previous(id)
 
 
+func previous_movable(index: int) -> MovableState:
+	return predictor.previous_movable(index)
+
+
+func movable_offset(index: int) -> Vector3:
+	return predictor.movable_offset(index)
+
+
+func movable_rotation(index: int) -> Quaternion:
+	return predictor.movable_rotation(index)
+
+
 func weight() -> float:
 	return client.step_fraction()
 
