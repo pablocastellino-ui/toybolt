@@ -1,6 +1,6 @@
 extends Node3D
-## Vitrina del auto o del avión como miniatura de metal sobre una mesa, vista con lente macro.
-## Argumentos tras "--": --category=ground|air --archetype=0..3 --turbo --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
+## Vitrina del auto, del avión o de la nave como miniatura de metal sobre una mesa, vista con lente macro.
+## Argumentos tras "--": --category=ground|air|space --archetype=0..3 --turbo --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
 ## --integrity=N (muestra el daño) --shot=RUTA.png (sin interfaz ni movimiento; guarda la imagen y termina).
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
@@ -46,8 +46,9 @@ const SWAY_SPEED: Vector2 = Vector2(0.47, 0.31)
 const HALF_EXTENT: Dictionary[VehicleState.Category, Vector2] = {
 	VehicleState.Category.GROUND: Vector2(0.85, 1.65),
 	VehicleState.Category.AIR: Vector2(2.2, 1.7),
+	VehicleState.Category.SPACE: Vector2(1.2, 1.8),
 }
-## El avión se exhibe en un soporte, con una leve inclinación de vuelo.
+## El avión y la nave se exhiben en un soporte, con una leve inclinación de vuelo.
 const STAND_HEIGHT: float = 1.0
 const PLANE_TILT_DEGREES: Vector3 = Vector3(5.0, 0.0, 6.0)
 const PLANE_DISTANCE: float = 9.5
@@ -255,6 +256,8 @@ func _read_arguments() -> void:
 			if value == "air":
 				_category = VehicleState.Category.AIR
 				_distance = PLANE_DISTANCE
+			elif value == "space":
+				_category = VehicleState.Category.SPACE
 		elif argument.begins_with("--archetype="):
 			_archetype = clampi(value.to_int(), 0, ARCHETYPE_COUNT - 1)
 		elif argument == "--turbo":
@@ -399,7 +402,7 @@ func _build_label() -> void:
 func _update_label() -> void:
 	if _label != null:
 		_label.text = ("Arrastrar: girar   Rueda: zoom   L: luz (%s)   "
-				+ "Tab: auto o avión   V: vehículo   K: daño (integridad %d)   "
+				+ "Tab: auto, avión o nave   V: vehículo   K: daño (integridad %d)   "
 				+ "Izquierda/Derecha: color   Esc: salir") % [PRESETS[_light]["name"], _integrity]
 
 
@@ -415,15 +418,18 @@ func _spawn_vehicle() -> void:
 	_vehicle.paint = _paint as ToyPalette.Paint
 	add_child(_vehicle)
 	_vehicle.set_integrity(_integrity, 0.0, true)
-	_vehicle.animate(0.0, 0.0, _turbo, 0.0)
+	_vehicle.animate(0.0, 0.0, _turbo, 1.0 if _category == VehicleState.Category.SPACE else 0.0)
 	_target = TARGET
-	if _category == VehicleState.Category.AIR:
+	if _category != VehicleState.Category.GROUND:
 		_vehicle.rotation_degrees = PLANE_TILT_DEGREES
 		# El encastre de la panza queda justo en la punta del soporte.
 		_vehicle.position = Vector3(0.0, TABLE_Y + STAND_HEIGHT, 0.0) \
 				- _vehicle.basis * _vehicle.socket()
 		_target = Vector3(0.0, _vehicle.position.y - 0.3, 0.0)
 		_build_stand()
+	if _category == VehicleState.Category.SPACE:
+		# La sombra cae sobre la mesa.
+		_vehicle.set_floor(_vehicle.position.y - TABLE_Y)
 	for mesh: Node in _vehicle.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).layers = CAR_LAYER
 
@@ -458,8 +464,7 @@ func _stand_piece(top: float, bottom: float, height: float, base: float,
 
 
 func _toggle_category() -> void:
-	_category = VehicleState.Category.AIR if _category == VehicleState.Category.GROUND \
-			else VehicleState.Category.GROUND
+	_category = ((_category + 1) % VehicleState.Category.size()) as VehicleState.Category
 	_spawn_vehicle()
 
 

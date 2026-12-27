@@ -67,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh() -> void:
 	_title.text = "%s, %s. %d participantes; los lugares libres los ocupan bots." % [
 			"Pista Cocina" if client.track_id == "kitchen" else "Pista de prueba",
-			"aviones" if client.category == VehicleState.Category.AIR else "autos",
+			["autos", "aviones", "naves"][client.category],
 			client.participants]
 	for child: Node in _table.get_children():
 		_table.remove_child(child)

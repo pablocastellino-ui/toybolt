@@ -1,5 +1,5 @@
 extends Node3D
-## Auto y avión de metal a escala. El origen es el centro del vehículo; el frente es -Z.
+## Auto, avión y nave de metal a escala. El origen es el centro del vehículo; el frente es -Z.
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
@@ -8,6 +8,7 @@ const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
 const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
 const MagnetPack: GDScript = preload("res://presentation/magnet_pack.gd")
 const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
+const ShipModel: GDScript = preload("res://presentation/ship_model.gd")
 
 ## Umbrales de las etapas de daño (dirección visual, sección 9).
 const DAMAGED_INTEGRITY: int = 60
@@ -21,6 +22,22 @@ const SPRING_LIMIT: Vector2 = Vector2(-0.24, 0.12)
 ## Cambio de velocidad vertical que se nota, y cuánto pasa a la carrocería.
 const JOLT_MIN: float = 3.0
 const JOLT_SHARE: float = 0.16
+## Flotación de una nave: vaivén (u y radianes) y su rapidez (rad/s).
+const HOVER_BOB: float = 0.05
+const HOVER_ROLL: float = 0.025
+const HOVER_SPEED: float = 2.2
+## Inclinación extra de la esquiva y pasos que dura.
+const DASH_ROLL: float = 0.55
+const DASH_ROLL_TICKS: int = 24
+## Empuje de las toberas en reposo, velocidad (u/s) y aceleración (u/s²) que lo llevan al máximo.
+const IDLE_THRUST: float = 0.12
+const THRUST_SPEED: float = 130.0
+const THRUST_ACCELERATION: float = 90.0
+const THRUST_RESPONSE: float = 8.0
+const HOVER_LIGHT_COLOR: Color = Color("#9CC9FF")
+## Sombra bajo la nave: tamaño en planta y altura del volumen que la proyecta.
+const SHADOW_SIZE: Vector2 = Vector2(2.9, 3.9)
+const SHADOW_DEPTH: float = 1.6
 
 var category: VehicleState.Category = VehicleState.Category.GROUND
 ## Índice en RaceSetup.ARCHETYPES: decide el modelo.
@@ -52,22 +69,37 @@ var _sink_speed: float = 0.0
 var _vertical: float = 0.0
 ## Rueda torcida de cada vehículo.
 var _bent_wheel: int = 0
+## Lo que se mece al flotar; en autos y aviones es el propio vehículo.
+var _hull: Node3D
+var _shadow: Decal
+var _thrust: float = IDLE_THRUST
+var _last_speed: float = 0.0
+var _dash_roll: float = 0.0
+var _hover_time: float = 0.0
 
 
 func _ready() -> void:
 	_model = VehicleModels.create(category, archetype, paint)
 	_model.setup_damage(seed_id)
+	_hull = self
+	if category == VehicleState.Category.SPACE:
+		_hull = Node3D.new()
+		add_child(_hull)
+		_hover_time = seed_id * 1.7
 	_body = _model.body()
-	add_child(_body)
+	_hull.add_child(_body)
 	_glass = _model.glass()
-	add_child(_glass)
-	if category == VehicleState.Category.AIR:
-		_add_propellers(_model as AircraftModel)
-	else:
-		_add_wheels(_model as CarModel)
+	_hull.add_child(_glass)
+	match category:
+		VehicleState.Category.AIR:
+			_add_propellers(_model as AircraftModel)
+		VehicleState.Category.SPACE:
+			_add_ship(_model as ShipModel)
+		_:
+			_add_wheels(_model as CarModel)
 	_turbo = TurboPack.new()
 	_turbo.position = _model.turbo_mount
-	add_child(_turbo)
+	_hull.add_child(_turbo)
 	_bent_wheel = seed_id % 4
 	if category == VehicleState.Category.GROUND:
 		for part: Node3D in [_body, _turbo]:
@@ -118,6 +150,72 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 		propeller.rotate_z(30.0 * delta)
 	_turbo.set_active(turbo)
 	_rattle(delta)
+	if category == VehicleState.Category.SPACE:
+		_float(forward_speed, turbo, delta)
+
+
+## Solo naves: inclinación breve hacia el lado de la esquiva. `ticks` es VehicleState.dash_ticks.
+func set_dash(ticks: int, cooldown: int) -> void:
+	var elapsed: int = cooldown - absi(ticks)
+	_dash_roll = 0.0
+	if ticks != 0 and elapsed >= 0 and elapsed < DASH_ROLL_TICKS:
+		# Rueda hacia donde va: a la derecha baja el lado derecho.
+		_dash_roll = -signf(ticks) * DASH_ROLL * sin(PI * elapsed / DASH_ROLL_TICKS)
+
+
+## Solo naves: distancia del centro al piso, sin escala; negativa si no hay piso debajo.
+func set_floor(distance: float) -> void:
+	if _shadow == null:
+		return
+	_shadow.visible = distance >= 0.0
+	_shadow.position.y = -distance
+
+
+## Vaivén, toberas y esquiva.
+func _float(forward_speed: float, turbo: bool, delta: float) -> void:
+	_hover_time += delta
+	var acceleration: float = (forward_speed - _last_speed) / delta if delta > 0.0 else 0.0
+	_last_speed = forward_speed
+	var target: float = 1.0 if turbo else clampf(IDLE_THRUST + absf(forward_speed) / THRUST_SPEED
+			+ maxf(acceleration, 0.0) / THRUST_ACCELERATION, 0.0, 0.8)
+	_thrust = lerpf(_thrust, target, 1.0 - exp(-THRUST_RESPONSE * delta))
+	# Con mucho daño las toberas fallan.
+	var failing: float = smoothstep(0.55, 0.9, _damage) * maxf(sin(_hover_time * 37.0), 0.0) * 0.5
+	(_model as ShipModel).set_thrust(_thrust * (1.0 - failing))
+	_hull.position.y = sin(_hover_time * HOVER_SPEED) * HOVER_BOB
+	_hull.rotation.z = sin(_hover_time * HOVER_SPEED * 0.6) * HOVER_ROLL + _dash_roll
+
+
+func _add_ship(model: ShipModel) -> void:
+	_hull.add_child(model.glow())
+	model.set_thrust(IDLE_THRUST)
+	# Luz suave de la flotación, sin sombras.
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.0, -0.75, 0.0)
+	light.light_color = HOVER_LIGHT_COLOR
+	light.light_energy = 0.7
+	light.light_specular = 0.0
+	light.omni_range = 2.6
+	_hull.add_child(light)
+	_add_shadow()
+
+
+## Sombra difusa en el piso: dice dónde está la nave aunque el sol caiga de costado.
+func _add_shadow() -> void:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	gradient.colors = PackedColorArray([Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.45),
+			Color(0, 0, 0, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	_shadow = Decal.new()
+	_shadow.texture_albedo = texture
+	_shadow.size = Vector3(SHADOW_SIZE.x, SHADOW_DEPTH, SHADOW_SIZE.y)
+	_shadow.visible = false
+	add_child(_shadow)
 
 
 ## Se arma la primera vez que hace falta: casi ningún vehículo lo lleva.
@@ -126,7 +224,7 @@ func set_magnet(active: bool, delta: float) -> void:
 		if not active:
 			return
 		_magnet = MagnetPack.new(_model.turbo_mount)
-		add_child(_magnet)
+		_hull.add_child(_magnet)
 		if category == VehicleState.Category.GROUND:
 			_sprung.append(_magnet)
 			_sprung_rest.append(Vector3.ZERO)
@@ -198,6 +296,8 @@ func _add_propellers(model: AircraftModel) -> void:
 		_blades.append(blades)
 
 
-## Punta del soporte de exhibición, respecto del centro. Solo en aviones.
+## Punta del soporte de exhibición, respecto del centro. Solo en aviones y naves.
 func socket() -> Vector3:
+	if category == VehicleState.Category.SPACE:
+		return (_model as ShipModel).socket
 	return (_model as AircraftModel).socket

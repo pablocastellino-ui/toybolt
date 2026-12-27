@@ -312,7 +312,8 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 			| (SLOW if vehicle.slow_ticks > 0 else 0) \
 			| (USE_HELD if vehicle.use_held else 0)
 	var air: bool = vehicle.category == VehicleState.Category.AIR
-	var yaw: float = vehicle.angular_velocity.y if air \
+	var space: bool = vehicle.category == VehicleState.Category.SPACE
+	var yaw: float = vehicle.angular_velocity.y if air or space \
 			else vehicle.angular_velocity.dot(Basis(vehicle.rotation).y)
 	var extra: int = (MAGNET if vehicle.magnet_ticks > 0 else 0) \
 			| (GIANT if vehicle.giant_ticks > 0 else 0)
@@ -330,6 +331,10 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 	if air:
 		writer.i8(roundi(clampf(input.pitch, -1.0, 1.0) * 127.0))
 		writer.u8(_pack_flight(vehicle))
+	elif space:
+		writer.i16(vehicle.dash_ticks)
+		# Solo el resorte empuja aparte, y en vertical.
+		writer.scaled16(vehicle.knock_velocity.y, NetWriter.VELOCITY_SCALE)
 	else:
 		writer.u8(clampi(vehicle.air_ticks, 0, 255))
 		writer.u8(clampi(vehicle.bounce_ticks, 0, 255))
@@ -361,6 +366,7 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 		input: VehicleInput) -> void:
 	var air: bool = vehicle.category == VehicleState.Category.AIR
+	var space: bool = vehicle.category == VehicleState.Category.SPACE
 	var flags: int = reader.u8()
 	var extra: int = reader.ranged(reader.u8(), 0, MAGNET | GIANT)
 	vehicle.grounded = flags & GROUNDED != 0
@@ -371,7 +377,7 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 	vehicle.linear_velocity = Vector3(reader.i16(), reader.i16(), reader.i16()) \
 			/ NetWriter.VELOCITY_SCALE
 	var yaw: float = reader.i8() / YAW_SCALE
-	vehicle.angular_velocity = Vector3(0.0, yaw, 0.0) if air \
+	vehicle.angular_velocity = Vector3(0.0, yaw, 0.0) if air or space \
 			else Basis(vehicle.rotation).y * yaw
 	if air:
 		vehicle.cruise_speed = vehicle.linear_velocity.length()
@@ -382,6 +388,9 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 	if air:
 		input.pitch = reader.ranged(reader.i8(), -127, 127) / 127.0
 		_unpack_flight(reader, vehicle, reader.u8())
+	elif space:
+		vehicle.dash_ticks = reader.i16()
+		vehicle.knock_velocity = Vector3(0.0, reader.i16() / NetWriter.VELOCITY_SCALE, 0.0)
 	else:
 		vehicle.air_ticks = reader.u8()
 		vehicle.bounce_ticks = reader.u8()
@@ -440,7 +449,8 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 			| (32 if vehicle.smoke_ticks != 0 else 0) | (64 if vehicle.burst_ticks != 0 else 0)
 			| (128 if vehicle.tilt_ticks != 0 else 0) | (256 if vehicle.falling else 0)
 			| (512 if vehicle.magnet_ticks != 0 else 0)
-			| (1024 if vehicle.giant_ticks != 0 else 0))
+			| (1024 if vehicle.giant_ticks != 0 else 0)
+			| (2048 if vehicle.dash_ticks != 0 else 0))
 	writer.vector3(vehicle.position)
 	var rotation: Quaternion = vehicle.rotation
 	writer.f32(rotation.x)
@@ -496,6 +506,8 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 		writer.u16(vehicle.magnet_ticks)
 	if vehicle.giant_ticks != 0:
 		writer.u16(vehicle.giant_ticks)
+	if vehicle.dash_ticks != 0:
+		writer.i16(vehicle.dash_ticks)
 	if mask & OWN_AIR != 0:
 		writer.u16(mini(vehicle.air_ticks, 65535))
 		writer.u16(vehicle.bounce_ticks)
@@ -509,7 +521,7 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 
 static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 	var mask: int = reader.u16()
-	var flags: int = reader.ranged(reader.u16(), 0, 2047)
+	var flags: int = reader.ranged(reader.u16(), 0, 4095)
 	vehicle.falling = flags & 256 != 0
 	vehicle.grounded = flags & 1 != 0
 	vehicle.checkpoint_missed = flags & 2 != 0
@@ -570,6 +582,8 @@ static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 		vehicle.magnet_ticks = reader.u16()
 	if flags & 1024 != 0:
 		vehicle.giant_ticks = reader.u16()
+	if flags & 2048 != 0:
+		vehicle.dash_ticks = reader.i16()
 	if mask & OWN_AIR != 0:
 		vehicle.air_ticks = reader.u16()
 		vehicle.bounce_ticks = reader.u16()

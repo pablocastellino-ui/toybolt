@@ -61,6 +61,7 @@ static func place(state: VehicleState, point: Vector3, forward: Vector3, tuning:
 	state.angular_velocity = Vector3.ZERO
 	state.grounded = false
 	state.drift_ticks = 0
+	state.dash_ticks = 0
 	state.turbo_ticks = 0
 	state.respawn_ticks = 0
 	state.falling = false
@@ -84,6 +85,9 @@ static func place(state: VehicleState, point: Vector3, forward: Vector3, tuning:
 	if tuning.category == VehicleState.Category.AIR:
 		state.cruise_speed = tuning.min_speed_for(stats)
 		state.linear_velocity = flat * state.cruise_speed
+		return
+	# La nave queda flotando donde se la puso.
+	if tuning.category == VehicleState.Category.SPACE:
 		return
 	var ground: SimHit = world.raycast(point + Vector3.UP * PROBE_UP, point + Vector3.DOWN * 4.0)
 	if ground.hit:

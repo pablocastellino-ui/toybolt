@@ -12,6 +12,8 @@ const ELEVATED_MARGIN: float = 1.0
 const DODGE_MARGIN: float = 2.0
 const CAR_CLEARANCE: float = 2.4
 const PLANE_CLEARANCE: float = 5.0
+## La nave se abre al girar: pasa más lejos de los rivales que un auto.
+const SHIP_CLEARANCE: float = 3.6
 const GLUE_MARGIN: float = 1.0
 const CAR_SIGHT: float = 10.0
 const CAR_SIGHT_PER_SPEED: float = 0.4
@@ -30,6 +32,11 @@ const CAR_MARGIN: float = 1.4
 const PLANE_MARGIN: float = 3.0
 ## Un avión pasa por encima si le sobra esta altura.
 const OVERFLY_GAP: float = 1.5
+## Alcance de lo que hace esquivar de costado a una nave.
+const DASH_AHEAD: float = 14.0
+const DASH_MISSILE_DISTANCE: float = 20.0
+## Largo de la franja del costado que debe estar libre de rivales.
+const DASH_BESIDE: float = 7.0
 ## Carriles que se prueban, relativos al deseado, cuando hay un obstáculo.
 const DODGES: Array[float] = [0.0, 3.0, -3.0, 5.5, -5.5, 8.0, -8.0]
 
@@ -66,6 +73,11 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 			.dot(track.side_at(vehicle.track_offset))
 	var sight: float = CAR_SIGHT + speed * CAR_SIGHT_PER_SPEED
 	var gap: float = PLANE_LEVEL_GAP if air else CAR_LEVEL_GAP
+	var clearance: float = CAR_CLEARANCE
+	if air:
+		clearance = PLANE_CLEARANCE
+	elif vehicle.category == VehicleState.Category.SPACE:
+		clearance = SHIP_CLEARANCE
 	for other: VehicleState in state.vehicles:
 		if other.id == vehicle.id or not other.is_active():
 			continue
@@ -75,7 +87,7 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 			level = _other_level(tuning, level)
 			continue
 		wanted = _avoid(vehicle, track, other.position, wanted, own,
-				PLANE_CLEARANCE if air else CAR_CLEARANCE, sight, gap, limit)
+				clearance, sight, gap, limit)
 	for patch: GluePatch in state.glues:
 		wanted = _avoid(vehicle, track, patch.position, wanted, own,
 				config.powerups[patch.powerup].radius + GLUE_MARGIN,
@@ -92,6 +104,10 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 		var footprint: float = loose.radius if loose.def.shape == MovableDef.Shape.SPHERE \
 				else maxf(loose.def.size.x, loose.def.size.z) * 0.5
 		if not air:
+			# La nave pasa por encima de lo que queda bajo su casco.
+			if vehicle.category == VehicleState.Category.SPACE \
+					and movable.position.y + half_height < vehicle.position.y - tuning.body_radius:
+				continue
 			wanted = _avoid(vehicle, track, movable.position, wanted, own,
 					footprint + CAR_MARGIN, difficulty.sight_distance,
 					CAR_LEVEL_GAP + half_height, limit)
@@ -107,6 +123,8 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 			level += 1
 
 	var height: float = tuning.level_height(level) if air else 0.0
+	if vehicle.category == VehicleState.Category.SPACE:
+		height = tuning.hover_height
 	var lane: float = _clear_lane(vehicle, track, world, tuning, wanted, dodge_limit, height)
 	if is_nan(lane) and air:
 		# Obstáculo en todos los carriles de este nivel: se prueban los otros.
@@ -202,9 +220,12 @@ static func _clear_lane(vehicle: VehicleState, track: TrackDefinition, world: Si
 	var offset: float = vehicle.track_offset
 	var relative: Vector3 = vehicle.position - track.point_at(offset)
 	var own: float = relative.dot(track.side_at(offset))
-	var from_height: float = relative.y + PROBE_LIFT
-	var to_height: float = (height if vehicle.category == VehicleState.Category.AIR
-			else relative.y) + PROBE_LIFT
+	# La nave flota lejos del piso: no necesita elevar el barrido.
+	var ship: bool = vehicle.category == VehicleState.Category.SPACE
+	var probe_lift: float = 0.0 if ship else PROBE_LIFT
+	var from_height: float = relative.y + probe_lift
+	var to_height: float = (relative.y if vehicle.category == VehicleState.Category.GROUND
+			else height) + probe_lift
 	# Se sale desde atrás: el barrido ignora lo que ya está tocando.
 	var start: Vector3 = _lane_point(track, offset - PROBE_BACK, own, from_height)
 	for dodge: float in DODGES:
@@ -225,3 +246,58 @@ static func _lane_point(track: TrackDefinition, offset: float, lane: float,
 static func _is_clear(world: SimWorld, from: Vector3, to: Vector3, radius: float) -> bool:
 	var hit: SimHit = world.sweep_sphere(from, to - from, radius)
 	return not hit.hit or hit.normal.y >= VehicleMotion.FLOOR_NORMAL_Y
+
+
+## Esquiva lateral de la nave ante un misil cercano o algo justo delante: el lado (1,
+## derecha) o 0 si no hace falta o se saldría de la calzada.
+static func dash_side(vehicle: VehicleState, state: RaceState, config: RaceConfig,
+		track: TrackDefinition, world: SimWorld) -> int:
+	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
+	if vehicle.dash_ticks != 0 or vehicle.drift_ticks != 0 or not vehicle.is_active():
+		return 0
+	var side: Vector3 = track.side_at(vehicle.track_offset)
+	var own: float = (vehicle.position - track.point_at(vehicle.track_offset)).dot(side)
+	# Desde qué lado llega el peligro, visto desde la nave.
+	var danger: float = NAN
+	for missile: MissileState in state.missiles:
+		if missile.owner_id != vehicle.id and missile.target_id == vehicle.id \
+				and missile.position.distance_to(vehicle.position) < DASH_MISSILE_DISTANCE:
+			danger = (missile.position - vehicle.position).dot(side)
+	var ahead: Array[Vector3] = []
+	for other: VehicleState in state.vehicles:
+		if other.id != vehicle.id and other.is_active():
+			ahead.append(other.position)
+	for movable: MovableState in state.movables:
+		if track.movables[movable.id].def.mass >= HEAVY_MASS:
+			ahead.append(movable.position)
+	for point: Vector3 in ahead:
+		var to_point: Vector3 = point - vehicle.position
+		var forward: float = _ahead(track, vehicle, point)
+		if forward > 1.0 and forward < DASH_AHEAD and absf(to_point.y) < CAR_LEVEL_GAP \
+				and absf(to_point.dot(side)) < CAR_CLEARANCE:
+			danger = to_point.dot(side)
+	if is_nan(danger):
+		return 0
+	var reach: float = tuning.dash_speed / maxf(tuning.glide_damping, 0.1)
+	var limit: float = maxf(0.0, track.half_width - DODGE_MARGIN)
+	var first: int = -1 if danger > 0.0 else 1
+	for way: int in [first, -first]:
+		if absf(own + way * reach) <= limit and not _rival_beside(vehicle, state, side * way,
+				reach) and _is_clear(world, vehicle.position,
+				vehicle.position + side * (way * reach), tuning.collision_radius):
+			return way
+	return 0
+
+
+# Si hay alguien a la par hacia ese lado: la esquiva terminaría en choque.
+static func _rival_beside(vehicle: VehicleState, state: RaceState, way: Vector3,
+		reach: float) -> bool:
+	for other: VehicleState in state.vehicles:
+		if other.id == vehicle.id or not other.is_active():
+			continue
+		var relative: Vector3 = other.position - vehicle.position
+		var beside: float = relative.dot(way)
+		if absf(relative.y) < CAR_LEVEL_GAP and beside > 0.0 and beside < reach + SHIP_CLEARANCE \
+				and (relative - way * beside).length() < DASH_BESIDE:
+			return true
+	return false

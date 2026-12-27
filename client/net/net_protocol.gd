@@ -2,7 +2,7 @@ class_name NetProtocol
 extends RefCounted
 ## Constantes del protocolo de carrera. Cambiar el formato de un mensaje exige subir VERSION.
 
-const VERSION: int = 12
+const VERSION: int = 13
 const MAGIC: int = 0x59424F54
 const SECRET_SIZE: int = 16
 ## Campo fijo de HELLO; lo que no usa la credencial va en cero.

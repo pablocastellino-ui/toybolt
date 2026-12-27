@@ -32,12 +32,16 @@ static func create_all() -> Dictionary[String, AudioStreamWAV]:
 		"clink": _strikes([2500.0, 3300.0], 0.04, 0.16),
 		"timer": _strikes([1600.0, 1100.0, 1600.0, 1100.0, 1600.0, 1100.0], 0.14, 0.035),
 		"bell": _strikes([1760.0, 1760.0, 1760.0, 1760.0, 1760.0, 1760.0], 0.07, 0.2),
+		"dash": _sweep(1500.0, 260.0, 0.22, 1.3),
 		"giant": _wobble(70.0, 210.0, 0.6, 9.0, 0.12),
 	}
 
 
 ## Zumbido en bucle: armónicos enteros para que el empalme no suene.
-static func engine(air: bool) -> AudioStreamWAV:
+static func engine(category: VehicleState.Category) -> AudioStreamWAV:
+	if category == VehicleState.Category.SPACE:
+		return _hover_engine()
+	var air: bool = category == VehicleState.Category.AIR
 	var cycles: int = 20 if air else 14
 	var length: int = RATE / 4
 	var samples := PackedFloat32Array()
@@ -50,6 +54,23 @@ static func engine(air: bool) -> AudioStreamWAV:
 		if not air:
 			value *= 0.75 + 0.25 * signf(sin(phase * 0.5))
 		samples.append((value + random.randf_range(-0.04, 0.04)) * 0.5)
+	var stream: AudioStreamWAV = _wav(samples)
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = length
+	return stream
+
+
+# Turbina de juguete: tono limpio con batido y un silbido agudo. Los ciclos enteros empalman.
+static func _hover_engine() -> AudioStreamWAV:
+	var length: int = RATE / 4
+	var samples := PackedFloat32Array()
+	var random := RandomNumberGenerator.new()
+	random.seed = 9
+	for index: int in length:
+		var turn: float = TAU * index / length
+		var value: float = sin(turn * 33.0) * 0.4 + sin(turn * 35.0) * 0.3 \
+				+ sin(turn * 101.0) * 0.12 + sin(turn * 262.0) * 0.05 * (1.0 + sin(turn * 3.0))
+		samples.append((value + random.randf_range(-0.03, 0.03)) * 0.55)
 	var stream: AudioStreamWAV = _wav(samples)
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_end = length

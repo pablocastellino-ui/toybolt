@@ -4,10 +4,10 @@ extends CanvasLayer
 const HELP: String = """W / S: acelerar / frenar (RT / LT)
 A / D: girar (stick izquierdo)
 Flechas arriba / abajo: un nivel de vuelo arriba o abajo por pulsación (stick derecho)
-Espacio: derrapar; soltar da turbo, solo auto (A)
+Espacio: derrapar y soltar para el turbo en el auto; esquivar en la nave, hacia donde giras (A)
 C: mirar atrás (RB)
 R (mantener): reaparecer (Y)
-Tab: cambiar entre auto y avión"""
+Tab: cambiar entre auto, avión y nave"""
 
 var _info: Label
 var _charge: ProgressBar
@@ -48,7 +48,7 @@ func show_state(vehicle: VehicleState, tuning: VehicleTuning, height: float,
 		autopilot: bool) -> void:
 	var air: bool = vehicle.category == VehicleState.Category.AIR
 	var text: String = "Vehículo: %s\nVelocidad: %d u/s" % [
-			"avión" if air else "auto",
+			["auto", "avión", "nave"][vehicle.category],
 			roundi(Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length())]
 	if air:
 		text += "\nAltura: %.1f u" % height
@@ -59,6 +59,9 @@ func show_state(vehicle: VehicleState, tuning: VehicleTuning, height: float,
 	_charge.value = float(vehicle.drift_ticks) / tuning.drift_full_ticks
 	var ready: bool = vehicle.drift_ticks >= tuning.drift_min_ticks
 	_charge_label.text = "Derrape: turbo listo" if ready else "Carga de derrape"
+	if vehicle.category == VehicleState.Category.SPACE:
+		_charge.value = 1.0 - float(absi(vehicle.dash_ticks)) / tuning.dash_cooldown_ticks
+		_charge_label.text = "Esquiva lista" if vehicle.dash_ticks == 0 else "Esquiva"
 	var status: PackedStringArray = PackedStringArray()
 	if vehicle.turbo_ticks > 0:
 		status.append("TURBO")

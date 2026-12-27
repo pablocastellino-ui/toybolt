@@ -32,7 +32,8 @@ func _to_end(simulation: RaceSimulation) -> Array[RaceEvent]:
 
 func test_full_race_is_deterministic() -> void:
 	_fixture = Fixture.create_test_track()
-	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR]:
+	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR,
+			VehicleState.Category.SPACE]:
 		var first: RaceSimulation = _race(category, 3)
 		var events: Array[RaceEvent] = _to_end(first)
 		var second: RaceSimulation = _race(category, 3)

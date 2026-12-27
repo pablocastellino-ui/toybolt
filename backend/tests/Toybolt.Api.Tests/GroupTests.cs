@@ -108,6 +108,9 @@ public sealed class GroupTests
         Assert.Equal(3, fixedValues.GetProperty("laps").GetInt32());
         Assert.Equal("air", fixedValues.GetProperty("category").GetString());
 
+        var ships = (await ana.OkAsync(HttpMethod.Put, "groups/settings", new { category = "space" })).Body;
+        Assert.Equal("space", ships.GetProperty("category").GetString());
+
         var own = (await ana.OkAsync(HttpMethod.Put, "groups/settings",
             new { mode = "private", track = "test_track", laps = 10, participants = 2 })).Body;
         Assert.Equal("test_track", own.GetProperty("track").GetString());

@@ -25,9 +25,17 @@ func _init() -> void:
 
 ## Coloca la cámara sin suavizado.
 func snap(target: Transform3D, category: VehicleState.Category, world: SimWorld) -> void:
-	var air: bool = category == VehicleState.Category.AIR
-	_distance = 10.0 if air else 8.0
-	_height = 3.0 if air else 4.6
+	match category:
+		VehicleState.Category.AIR:
+			_distance = 10.0
+			_height = 3.0
+		VehicleState.Category.SPACE:
+			# La nave flota: la cámara sube menos sobre ella para ver su sombra y el piso.
+			_distance = 9.0
+			_height = 3.7
+		_:
+			_distance = 8.0
+			_height = 4.6
 	_heading = _flat_forward(target.basis)
 	_place(target.origin, _heading, world)
 

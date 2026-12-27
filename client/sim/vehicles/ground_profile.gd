@@ -124,7 +124,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			elif state.air_ticks == 0 and height > rest:
 				spring = -tuning.ground_stick_acceleration
 			vertical += (spring - tuning.gravity * new_up.y) * dt
-		ahead = _drive(ahead, input, tuning, stats, max_speed, brake_factor, turbo, dt)
+		ahead = drive(ahead, input, tuning, stats, max_speed, brake_factor, turbo, dt)
 		var grip: float = tuning.drift_grip if drifting else tuning.grip
 		grip = Stagger.grip(state, grip)
 		var slid: float = lateral * exp(-grip * grip_factor * dt)
@@ -155,7 +155,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var wall: SimHit = VehicleMotion.move(state, velocity * dt, tuning, world)
 	if wall != null:
 		var grazed: bool = Tilt.graze(state, wall, velocity)
-		_align_to_wall(state, wall.normal,
+		align_to_wall(state, wall.normal,
 				tuning.wall_align_rate * (GRAZE_ALIGN if grazed else 1.0) * dt)
 	if state.turbo_ticks > 0:
 		state.turbo_ticks -= 1
@@ -189,7 +189,8 @@ static func _ramp_side(state: VehicleState, tuning: VehicleTuning, reach: float,
 	return 1.0 if on_ramp[1] else -1.0
 
 
-static func _drive(speed: float, input: VehicleInput, tuning: VehicleTuning, stats: VehicleStats,
+## Velocidad de avance según acelerador y freno; la usa también la nave.
+static func drive(speed: float, input: VehicleInput, tuning: VehicleTuning, stats: VehicleStats,
 		max_speed: float, brake_factor: float, turbo: bool, dt: float) -> float:
 	var acceleration: float = tuning.acceleration_for(stats)
 	if input.brake > 0.0:
@@ -229,7 +230,7 @@ static func _update_drift(state: VehicleState, input: VehicleInput, tuning: Vehi
 		state.drift_ticks = mini(state.drift_ticks + 1, tuning.drift_full_ticks)
 
 
-static func _align_to_wall(state: VehicleState, wall_normal: Vector3, max_angle: float) -> void:
+static func align_to_wall(state: VehicleState, wall_normal: Vector3, max_angle: float) -> void:
 	var basis := Basis(state.rotation)
 	var forward: Vector3 = -basis.z
 	var into: float = forward.dot(wall_normal)

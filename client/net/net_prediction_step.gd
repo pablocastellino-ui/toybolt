@@ -35,7 +35,8 @@ static func move_rival(vehicle: VehicleState, input: VehicleInput, ahead: int,
 ## Estado de un rival listo para simular: completa lo que no viaja.
 static func prepare_rival(server: VehicleState, input: VehicleInput) -> VehicleState:
 	var vehicle: VehicleState = server.duplicate_state()
-	if input.drift and vehicle.grounded:
+	# En la nave es la tecla ya atendida: sin esto repetiría la esquiva.
+	if input.drift and (vehicle.grounded or vehicle.category == VehicleState.Category.SPACE):
 		vehicle.drift_ticks = 1
 	return vehicle
 

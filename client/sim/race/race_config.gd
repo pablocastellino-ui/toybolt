@@ -8,6 +8,7 @@ const MAX_PARTICIPANTS: int = 8
 @export var participants: Array[RaceParticipant] = []
 @export var ground_tuning: VehicleTuning
 @export var air_tuning: VehicleTuning
+@export var space_tuning: VehicleTuning
 @export var max_ticks: int = 14400
 @export var laps: int = 3
 @export var countdown_ticks: int = 180
@@ -19,7 +20,12 @@ const MAX_PARTICIPANTS: int = 8
 
 
 func tuning_for(category: VehicleState.Category) -> VehicleTuning:
-	return air_tuning if category == VehicleState.Category.AIR else ground_tuning
+	match category:
+		VehicleState.Category.AIR:
+			return air_tuning
+		VehicleState.Category.SPACE:
+			return space_tuning
+	return ground_tuning
 
 
 ## Índice del primer powerup de ese tipo; -1 si no participa.

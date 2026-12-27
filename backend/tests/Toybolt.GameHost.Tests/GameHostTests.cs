@@ -147,6 +147,15 @@ public sealed class GameHostTests
     private const string Result =
         """{"event":"match_result","outcome":"finished","players":[{"seat":0,"position":1,"finish_tick":900,"status":"finished"},{"seat":1,"position":2.0,"finish_tick":-1,"status":"left"}]}""";
 
+    [Theory]
+    [InlineData("ground", true)]
+    [InlineData("air", true)]
+    [InlineData("space", true)]
+    [InlineData("water", false)]
+    public void OnlyKnownCategoriesAreAccepted(string category, bool valid) =>
+        Assert.Equal(valid,
+            new MatchRequest(Guid.NewGuid(), category, "kitchen", 3, 8, 2, new string('a', 64)).IsValid);
+
     [Fact]
     public async Task LaunchesAServerWithSecretsOnlyInItsEnvironment()
     {

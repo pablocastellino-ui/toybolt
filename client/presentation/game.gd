@@ -1,6 +1,6 @@
 extends Node
 ## Flujo del juego: preparación, opciones, carrera y resultados.
-## Argumentos tras "--": --autopilot --category=ground|air --track=ID --drive-test
+## Argumentos tras "--": --autopilot --category=ground|air|space --track=ID --drive-test
 ## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
 ## --bench (mide el dibujo; el resto de los argumentos son los de tools/visual_bench.gd)
 ## --store=fake|fake2 (tienda de prueba) --store-user=ana|beto|carla --store-url=URL
@@ -65,6 +65,8 @@ func _ready() -> void:
 			_options.autopilot = true
 		elif argument == "--category=air":
 			_options.category = VehicleState.Category.AIR
+		elif argument == "--category=space":
+			_options.category = VehicleState.Category.SPACE
 		elif argument.begins_with("--track=") \
 				and TrackRegistry.SCENES.has(argument.trim_prefix("--track=")):
 			_options.track_id = argument.trim_prefix("--track=")

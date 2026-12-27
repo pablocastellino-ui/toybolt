@@ -62,7 +62,7 @@ static func target_offset(vehicle: VehicleState, track: TrackDefinition) -> floa
 		return fposmod(track.checkpoints[vehicle.checkpoints_passed
 				% track.checkpoints.size()] - 10.0, track.length())
 	# Los aviones usan todo el corredor: alejarse del eje no es salirse.
-	if vehicle.exit_offset >= 0.0 and vehicle.category == VehicleState.Category.GROUND:
+	if vehicle.exit_offset >= 0.0 and vehicle.category != VehicleState.Category.AIR:
 		return fposmod(vehicle.track_offset + REJOIN_AHEAD, track.length())
 	return -1.0
 

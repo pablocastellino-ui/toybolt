@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/vehicles/vehicle_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+category = 2
+max_speed = Vector3(61.8, 64.1, 69.4)
+acceleration = Vector3(40, 52, 68)
+turn_rate = Vector3(2.1, 2.35, 2.7)
+body_radius = 1.05
+body_half_length = 0.75
+collision_radius = 1.0
+brake_deceleration = 45.0
+coast_deceleration = 8.0
+glide_damping = 3.0
+bank_degrees = 25.0
+hover_height = 2.4
+dash_speed = 22.0

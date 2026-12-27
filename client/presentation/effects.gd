@@ -267,7 +267,7 @@ func cork(at: Vector3, floor_y: float = -INF) -> void:
 
 ## Desarme: explosión breve y restos de chapa (con la pintura del participante), vidrio,
 ## ruedas, eje y tornillería. `floor_y` es el suelo donde rebotan.
-func debris(at: Vector3, color: Color, floor_y: float = -INF) -> void:
+func debris(at: Vector3, color: Color, floor_y: float = -INF, wheels: bool = true) -> void:
 	_blast(at, 1.3)
 	_dust(at, floor_y, 1.3)
 	sparks(at, 36, floor_y)
@@ -276,8 +276,8 @@ func debris(at: Vector3, color: Color, floor_y: float = -INF) -> void:
 				floor_y, 11.0)
 	for index: int in _count(14):
 		_part(&"glass", at, _random.randf_range(0.15, 0.4), Color.WHITE, floor_y, 16.0)
-	# Los aviones no llevan ruedas.
-	if floor_y != -INF:
+	# Los aviones y las naves no llevan ruedas.
+	if wheels and floor_y != -INF:
 		for index: int in 3:
 			_part(&"wheel", at, 0.85, Color.WHITE, floor_y, 9.0)
 		_part(&"axle", at, 1.5, Color.WHITE, floor_y, 10.0)
@@ -317,6 +317,16 @@ func _process(delta: float) -> void:
 		var left: float = 1.0 - _light_age[index] / FLASH_SECONDS
 		_lights[index].visible = left > 0.0
 		_lights[index].light_energy = FLASH_ENERGY * flash_strength * maxf(left, 0.0) * left
+
+
+## Soplido de los propulsores laterales de una nave: sale hacia el lado contrario a `side`.
+func dash(at: Vector3, side: Vector3) -> void:
+	for index: int in _count(9):
+		var drift: Vector3 = -side * _random.randf_range(5.0, 12.0) \
+				+ _direction(-0.3, 0.3) * 1.5
+		_cloud(&"dust", at - side * (1.1 + index * 0.12) + _direction(-0.3, 0.3) * 0.5, drift,
+				_random.randf_range(0.3, 0.6), _random.randf_range(0.18, 0.3),
+				Color(0.78, 0.86, 0.95, 0.4))
 
 
 ## Polvo al caer de un salto.

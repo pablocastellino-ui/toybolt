@@ -81,6 +81,8 @@ Jugadores de PC de carreras arcade y juegos de fiesta, incluidos grupos de amigo
 
 El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor amplio con techo y límites suaves. Hay tres niveles de altura: subir o bajar cambia un nivel por pulsación y el avión se mantiene en él. No se busca simulación.
 
+La nave flota a baja altura sobre la pista, sin niveles, y cruza los huecos de los saltos sin caer. Recoge las cápsulas del suelo, como el auto.
+
 ### 3.2 Arquetipos
 
 Cada categoría tiene cuatro vehículos en 1.0 (**12 en total**), uno por arquetipo. Todos reparten 20 puntos.
@@ -92,7 +94,7 @@ Cada categoría tiene cuatro vehículos en 1.0 (**12 en total**), uno por arquet
 | Ágil | 4 | 6 | 8 | 2 | 20 |
 | Pesado | 7 | 3 | 3 | 7 | 20 |
 
-| Arquetipo | Terrestre | Aérea | Espacial (sin hacer) |
+| Arquetipo | Terrestre | Aérea | Espacial |
 |---|---|---|---|
 | Equilibrado | Compacto | Avioneta | Interceptor |
 | Ligero | Buggy | Caza de hélice, sin armas ni marcas militares | Transbordador |
@@ -119,6 +121,8 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 | RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
 | RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. | MVP |
 | RF-96 | El auto que no alcanza a tomar una rampa y la roza de costado no choca: sigue unos 2 s sobre las dos ruedas del lado opuesto, tambaleando y con menos volante, y vuelve a apoyar solo. Si llega muy de frente al costado, choca. | MVP |
+| RF-97 | La nave conserva la inercia: se abre en las curvas y frena la mitad que un auto. Ninguna superficie la frena. | 1.0 |
+| RF-98 | Al pulsar derrape mientras gira, la nave esquiva unas 7 u hacia ese lado sin perder velocidad de avance. Puede repetirlo a los 1,5 s, y el HUD muestra la espera. | 1.0 |
 
 ---
 
@@ -189,8 +193,8 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 | ID | Requisito | Prioridad |
 |---|---|---|
 | RF-87 | Los choques entre vehículos causan daño según la velocidad del golpe y el peso de cada uno. Los roces no dañan y los golpes repetidos se acumulan. | MVP |
-| RF-92 | El impacto de un misil desestabiliza al vehículo de forma moderada durante 0,7 s: el auto pierde agarre y da un coletazo; el avión se ladea y se desvía. El piloto conserva parte del control y el rumbo se recupera solo. La burbuja lo evita. | MVP |
-| RF-93 | El avión que usa la estela de humo, densa y negra, la suelta detrás durante 1,5 s. Cada avión que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
+| RF-92 | El impacto de un misil desestabiliza al vehículo de forma moderada durante 0,7 s: el auto pierde agarre y da un coletazo; el avión y la nave se ladean y se desvían. El piloto conserva parte del control y el rumbo se recupera solo. La burbuja lo evita. | MVP |
+| RF-93 | El avión o la nave que usa la estela de humo, densa y negra, la suelta detrás durante 1,5 s. Cada vehículo que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
 | RF-94 | La ráfaga alcanza 120 u, mucho menos que el misil, hace poco daño, no frena y desestabiliza un 35 % de lo que un misil. | MVP |
 
 ### 5.3 Catálogo de 1.0
@@ -199,13 +203,13 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 |---|---|---|:---:|
 | Misil de corcho | Ataque | Persigue al rival inmediato de adelante; 40 de daño, frena y desestabiliza (RF-92) | Sí |
 | Banda elástica | Ataque | Disparo recto que rebota hasta 3 veces; 30 de daño, frena y desestabiliza como el misil | No |
-| Ráfaga de bolitas | Ataque | Solo aviones. 20 disparos rectos en 1,7 s, repartidos entre los dos aviones más cercanos, a menos de 120 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
+| Ráfaga de bolitas | Ataque | Solo aviones y naves. 20 disparos rectos en 1,7 s, repartidos entre los dos rivales más cercanos, a menos de 120 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
 | Burbuja de jabón | Defensa | Absorbe un impacto; dura 5 s | Sí |
 | Imán invertido | Defensa | Desvía durante 3 s los proyectiles ajenos a menos de 12 u. El desviado sigue recto, pierde su objetivo y puede golpear a otro rival | No |
 | Pila turbo | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
-| Resorte | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
+| Resorte | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe; la nave sube unas 6 u y vuelve a su altura. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
 | Pegamento | Trampa | Solo autos. Mancha que reduce la velocidad un 40 % durante 2 s; permanece 15 s | Sí |
-| Estela de humo | Trampa | Solo aviones, en lugar del pegamento. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
+| Estela de humo | Trampa | Solo aviones y naves, en lugar del pegamento. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
 | Canicas | Trampa | Esparce detrás 6 canicas que desestabilizan sin frenar ni dañar, una vez por vehículo; en el aire quedan suspendidas. Permanecen 12 s | No |
 | Reloj de cocina | Especial | Ralentiza un 20 % a todos los que van adelante durante 3 s. No se suma a otra ralentización: queda la más fuerte | No |
 | Gigante | Especial | Duplica el tamaño y empuja rivales durante 6 s; no atraviesa pasos estrechos | No |

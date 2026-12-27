@@ -132,7 +132,7 @@ Certificado autofirmado nuevo por carrera, con nombre `toybolt-race`. La clave p
 
 ```
 <godot> --headless ... res://server/net_server_main.tscn -- --match --bind=<dirección> --port=N
-  --track=ID --category=ground|air --participants=N --laps=N --players=N
+  --track=ID --category=ground|air|space --participants=N --laps=N --players=N
 ```
 
 | Variable | Contenido |

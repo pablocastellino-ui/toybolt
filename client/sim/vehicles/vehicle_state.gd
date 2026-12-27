@@ -1,7 +1,7 @@
 class_name VehicleState
 extends RefCounted
 
-enum Category { GROUND, AIR }
+enum Category { GROUND, AIR, SPACE }
 enum RespawnCause { NONE, MANUAL, FALL, STUCK, WRECK }
 
 const MAX_INTEGRITY: int = 100
@@ -67,6 +67,8 @@ var burst_ticks: int = 0
 ## Pasos que faltan del imán invertido y del gigante.
 var magnet_ticks: int = 0
 var giant_ticks: int = 0
+## Pasos que faltan para otra esquiva lateral (solo naves); el signo es el lado (1, derecha).
+var dash_ticks: int = 0
 ## Índices de RaceConfig.powerups, el más antiguo primero.
 var inventory: PackedInt32Array = PackedInt32Array()
 ## Entrada de usar powerup del paso anterior.

@@ -19,7 +19,8 @@ const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"bubble_ti
 	&"slow_ticks", &"respawn_ticks", &"immunity_ticks", &"integrity", &"inventory",
 	&"finish_tick", &"checkpoints_passed", &"use_held", &"bump_ticks", &"air_ticks",
 	&"bounce_ticks", &"flight_level", &"pitch_held", &"must_return", &"stagger_ticks", &"smoke_ticks",
-	&"burst_ticks", &"tilt_ticks", &"falling", &"magnet_ticks", &"giant_ticks"]
+	&"burst_ticks", &"tilt_ticks", &"falling", &"magnet_ticks", &"giant_ticks",
+	&"dash_ticks"]
 
 var config: RaceConfig
 var world: SimWorld
@@ -277,6 +278,7 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 	current.slow_ticks = maxi(0, fresh.slow_ticks - ahead)
 	current.magnet_ticks = maxi(0, fresh.magnet_ticks - ahead)
 	current.giant_ticks = maxi(0, fresh.giant_ticks - ahead)
+	current.dash_ticks = signi(fresh.dash_ticks) * maxi(0, absi(fresh.dash_ticks) - ahead)
 	return current
 
 

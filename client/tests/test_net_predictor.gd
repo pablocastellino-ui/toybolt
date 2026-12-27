@@ -115,6 +115,23 @@ func test_plane_replay_matches_server() -> void:
 	_replays_like_server(VehicleState.Category.AIR)
 
 
+func test_ship_replay_matches_server() -> void:
+	_replays_like_server(VehicleState.Category.SPACE)
+
+
+func test_no_corrections_for_a_dashing_ship() -> void:
+	var player: Harness.Player = _start(VehicleState.Category.SPACE)
+	_net.server.simulation.state.vehicles[1].position.y = -500.0
+	player.input.throttle = 1.0
+	for index: int in 4:
+		player.input.drift = index % 2 == 0
+		player.input.steer = 0.4 if index == 0 else -0.4
+		_net.run(100)
+	var report: Dictionary = player.predictor.stats.report()
+	assert_true(report["visible"] <= 1, "correcciones visibles %d" % report["visible"])
+	assert_true(report["own_error"]["mean"] < 0.02, "error %s" % report["own_error"])
+
+
 func test_no_corrections_without_loss_or_contact() -> void:
 	var player: Harness.Player = _start(VehicleState.Category.GROUND)
 	player.autopilot = true

@@ -4,6 +4,7 @@ extends SceneTree
 ## Argumentos tras "--": --host=H --port=N --archetype=0..3 --color=0..7 --timeout=S
 ## --contact=1 (conduce pegado a los demás para forzar choques)
 ## --cert=RUTA --ticket=BASE64 (entra a una partida con DTLS y pase)
+## --category=ground|air|space, la preferida al entrar
 
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
@@ -32,7 +33,7 @@ var _takeovers: int = 0
 func _initialize() -> void:
 	var options: Dictionary[String, String] = {"host": "127.0.0.1",
 			"port": str(NetProtocol.DEFAULT_PORT), "archetype": "0", "color": "0",
-			"timeout": "600", "contact": "0", "cert": "", "ticket": ""}
+			"timeout": "600", "contact": "0", "category": "ground", "cert": "", "ticket": ""}
 	for argument: String in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = argument.trim_prefix("--").split("=", true, 1)
 		if parts.size() != 2 or not options.has(parts[0]):
@@ -56,7 +57,8 @@ func _initialize() -> void:
 	_client.connection_changed.connect(_on_connection_changed)
 	if options["cert"].is_empty():
 		_client.connect_to(options["host"], options["port"].to_int(),
-				VehicleState.Category.GROUND, options["archetype"].to_int(),
+				maxi(0, ["ground", "air", "space"].find(options["category"])) as VehicleState.Category,
+				options["archetype"].to_int(),
 				options["color"].to_int())
 	else:
 		_client.connect_to_match(options["host"], options["port"].to_int(),

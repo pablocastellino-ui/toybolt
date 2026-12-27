@@ -1,6 +1,6 @@
 extends Node
 ## Arranque headless de una carrera. Argumentos tras "--":
-## --seed=N --participants=N --ticks=N --laps=N --category=ground|air --track=ID
+## --seed=N --participants=N --ticks=N --laps=N --category=ground|air|space --track=ID
 ## --bots --autopilot --realtime
 
 const EXIT_OK: int = 0
@@ -13,6 +13,7 @@ const RaceReport: GDScript = preload("res://server/race_report.gd")
 const CATEGORIES: Dictionary[String, VehicleState.Category] = {
 	"ground": VehicleState.Category.GROUND,
 	"air": VehicleState.Category.AIR,
+	"space": VehicleState.Category.SPACE,
 }
 
 var _simulation: RaceSimulation

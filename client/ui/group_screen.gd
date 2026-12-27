@@ -20,7 +20,8 @@ const Realtime: GDScript = preload("res://platform/realtime.gd")
 const ROW_HEIGHT: float = 46.0
 const PRIVACY_NAMES: Array[String] = ["Solo invitación", "Amigos", "Código"]
 const MODE_NAMES: Array[String] = ["Pública", "Privada"]
-const CATEGORY_NAMES: Array[String] = ["Autos", "Aviones"]
+## En el orden de SocialData.CATEGORIES y de VehicleState.Category.
+const CATEGORY_NAMES: Array[String] = ["Autos", "Aviones", "Naves"]
 const TRACK_NAMES: Array[String] = ["Cocina", "Pista de prueba"]
 
 var social: Social
@@ -266,8 +267,8 @@ func _show_group() -> void:
 	_privacy.show_index(SocialData.PRIVACIES.find(group["privacy"]))
 	_mode.show_index(SocialData.MODES.find(group["mode"]))
 	_category.show_index(SocialData.CATEGORIES.find(group["category"]))
-	_vehicle.options = PackedStringArray(VehicleModels.labels(VehicleState.Category.AIR
-			if group["category"] == "air" else VehicleState.Category.GROUND))
+	_vehicle.options = PackedStringArray(VehicleModels.labels(
+			maxi(SocialData.CATEGORIES.find(group["category"]), 0) as VehicleState.Category))
 	_vehicle.show_index(options.archetype)
 	_track.show_index(SocialData.TRACKS.find(group["track"]))
 	_laps.show_index(group["laps"] - 1)

@@ -9,15 +9,17 @@ const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
+const ShipModel: GDScript = preload("res://presentation/ship_model.gd")
 
 const MAX_TRIANGLES: int = 15000
 const GROUND: VehicleState.Category = VehicleState.Category.GROUND
 const AIR: VehicleState.Category = VehicleState.Category.AIR
+const SPACE: VehicleState.Category = VehicleState.Category.SPACE
 
 
 func test_each_archetype_has_its_own_model() -> void:
 	assert_equal(VehicleModels.ARCHETYPE_NAMES.size(), RaceSetup.ARCHETYPES.size())
-	for category: VehicleState.Category in [GROUND, AIR]:
+	for category: VehicleState.Category in [GROUND, AIR, SPACE]:
 		var names: Array[String] = VehicleModels.labels(category)
 		assert_equal(names.size(), RaceSetup.ARCHETYPES.size(), "nombres")
 		var meshes: Array[Mesh] = []
@@ -30,7 +32,7 @@ func test_each_archetype_has_its_own_model() -> void:
 
 
 func test_triangle_budget() -> void:
-	for category: VehicleState.Category in [GROUND, AIR]:
+	for category: VehicleState.Category in [GROUND, AIR, SPACE]:
 		for archetype: int in RaceSetup.ARCHETYPES.size():
 			var view: VehicleView = _view(category, archetype)
 			var triangles: int = 0
@@ -87,9 +89,55 @@ func test_aircraft_wings_match_the_collision() -> void:
 		assert_true(model.hubs.size() >= 1, "%s: sin hélice" % name)
 
 
+## Las naves comparten la cápsula de choque (radio 1,05, medio largo 0,75).
+func test_ships_share_the_envelope() -> void:
+	for archetype: int in RaceSetup.ARCHETYPES.size():
+		var name: String = VehicleModels.vehicle_name(SPACE, archetype)
+		var model := _model(SPACE, archetype) as ShipModel
+		var body: MeshInstance3D = model.body()
+		var glow: MeshInstance3D = model.glow()
+		var box: AABB = body.mesh.get_aabb().merge(glow.mesh.get_aabb())
+		assert_true(box.size.x >= 2.0 and box.size.x <= 2.5, "%s: ancho %.2f" % [name, box.size.x])
+		assert_true(box.size.z >= 2.3 and box.size.z <= 3.8, "%s: largo %.2f" % [name, box.size.z])
+		assert_true(box.size.y <= 1.5, "%s: alto %.2f" % [name, box.size.y])
+		assert_true(box.position.y >= -0.6 and box.end.y <= 1.1, "%s: descentrada" % name)
+		# Carrocería opaca y luces; aparte, el vidrio y el brillo.
+		assert_equal(body.mesh.get_surface_count(), 2, "%s: superficies" % name)
+		assert_true(model.socket.y < 0.0, "%s: encastre" % name)
+		body.free()
+		glow.free()
+
+
+func test_ships_carry_the_participant_colour() -> void:
+	for archetype: int in RaceSetup.ARCHETYPES.size():
+		var model: ToyModel = VehicleModels.create(SPACE, archetype, ToyPalette.Paint.GREEN)
+		var body: MeshInstance3D = model.body()
+		var material := body.get_surface_override_material(0) as ShaderMaterial
+		assert_equal(material.get_shader_parameter(&"paint_color"),
+				ToyPalette.COLORS[ToyPalette.Paint.GREEN])
+		body.free()
+
+
+func test_dash_tilts_toward_its_side_and_ends() -> void:
+	var view: VehicleView = _view(SPACE, 0)
+	var hull := view.get_child(0) as Node3D
+	var cooldown: int = (load("res://content/vehicles/tuning/space.tres") as VehicleTuning) \
+			.dash_cooldown_ticks
+	view.set_dash(cooldown - 10, cooldown)
+	view.animate(0.0, 0.0, false, 0.0)
+	assert_true(hull.rotation.z < -0.3, "derecha: %.2f" % hull.rotation.z)
+	view.set_dash(-(cooldown - 10), cooldown)
+	view.animate(0.0, 0.0, false, 0.0)
+	assert_true(hull.rotation.z > 0.3, "izquierda: %.2f" % hull.rotation.z)
+	view.set_dash(cooldown / 2, cooldown)
+	view.animate(0.0, 0.0, false, 0.0)
+	assert_true(absf(hull.rotation.z) < 0.05, "terminada: %.2f" % hull.rotation.z)
+	view.free()
+
+
 ## Los golpes y el humo salen de la chapa, no del aire.
 func test_damage_points_are_on_the_model() -> void:
-	for category: VehicleState.Category in [GROUND, AIR]:
+	for category: VehicleState.Category in [GROUND, AIR, SPACE]:
 		for archetype: int in RaceSetup.ARCHETYPES.size():
 			var name: String = VehicleModels.vehicle_name(category, archetype)
 			var model: ToyModel = _model(category, archetype)

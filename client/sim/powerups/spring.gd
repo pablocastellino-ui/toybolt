@@ -1,7 +1,11 @@
 class_name Spring
 extends RefCounted
-## Resorte: el auto salta y el avión sube un nivel. Los misiles que lo seguían de cerca lo
-## pierden.
+## Resorte: el auto salta, el avión sube un nivel y la nave salta y vuelve a su altura.
+## Los misiles que lo seguían de cerca lo pierden.
+
+## Impulso del resorte en la nave respecto del auto: con la flotación tirando hacia
+## abajo, sube unas 6 u.
+const SPACE_BOOST: float = 2.0
 
 
 static func use(state: RaceState, config: RaceConfig, vehicle: VehicleState,
@@ -10,6 +14,8 @@ static func use(state: RaceState, config: RaceConfig, vehicle: VehicleState,
 		vehicle.flight_level = mini(vehicle.flight_level + 1,
 				config.air_tuning.flight_levels.size() - 1)
 		vehicle.knock_velocity.y += def.speed
+	elif vehicle.category == VehicleState.Category.SPACE:
+		vehicle.knock_velocity.y += def.speed * SPACE_BOOST
 	elif not vehicle.falling:
 		# A quien ya cae fuera de la pista, frenar la caída lo destruiría en el aire.
 		vehicle.linear_velocity.y = def.speed

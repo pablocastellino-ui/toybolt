@@ -10,7 +10,7 @@ enum Kind { CORK_MISSILE, BUBBLE, TURBO_CELL, GLUE, SMOKE_TRAIL, BURST, RUBBER_B
 @export var type: Type = Type.ATTACK
 @export var kind: Kind = Kind.CORK_MISSILE
 ## Categorías que pueden recibirlo.
-@export_flags("Auto", "Avión") var categories: int = 3
+@export_flags("Auto", "Avión", "Nave") var categories: int = 7
 ## Duración del efecto, o vida del proyectil o de la trampa.
 @export var duration_ticks: int = 0
 @export var damage: int = 0

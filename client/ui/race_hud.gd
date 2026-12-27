@@ -11,6 +11,7 @@ const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 ## Dos segundos en sentido contrario.
 const WRONG_WAY_TICKS: int = 120
 const USE_HINT: String = "E / X: usar"
+const DASH_HINT: String = "Espacio / A + girar"
 ## Con un powerup que admite dispararse hacia atrás (RF-17).
 const AIM_BACK_HINT: String = "E / X: usar   +Q / LB: atrás"
 
@@ -117,7 +118,11 @@ func refresh(player: VehicleState, delta: float) -> void:
 	var air: bool = player.category == VehicleState.Category.AIR
 	var tuning: VehicleTuning = config.tuning_for(player.category)
 	_charge.visible = not air
-	if air:
+	if player.category == VehicleState.Category.SPACE:
+		var dash_ready: bool = player.dash_ticks == 0
+		_extra.text = "Esquiva lista: " + DASH_HINT if dash_ready else "Esquiva"
+		_charge.value = 1.0 - float(absi(player.dash_ticks)) / tuning.dash_cooldown_ticks
+	elif air:
 		_extra.text = "Nivel %d / %d" % [player.flight_level + 1, tuning.flight_levels.size()]
 	else:
 		var full: bool = player.drift_ticks >= tuning.drift_min_ticks
@@ -152,8 +157,8 @@ func _status_text(player: VehicleState) -> String:
 	if _source.clock_slowed(player):
 		lines.append("Reloj de cocina: velocidad reducida")
 	elif player.slow_ticks > 0:
-		lines.append("%s: velocidad reducida" % ("Humo"
-				if player.category == VehicleState.Category.AIR else "Pegamento"))
+		lines.append("%s: velocidad reducida" % ("Pegamento"
+				if player.category == VehicleState.Category.GROUND else "Humo"))
 	if player.turbo_ticks > 0:
 		lines.append("TURBO")
 	if player.bubble_ticks > 0:

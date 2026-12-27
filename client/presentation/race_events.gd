@@ -25,6 +25,8 @@ var _audio: AudioDirector
 var _hud: RaceHud
 var _alarm: float = 0.0
 var _count: int = 0
+## Esquiva de cada participante en el paso anterior, para notar cuando arranca.
+var _dashes: Dictionary[int, int] = {}
 
 
 func _init(source: RaceSource, effects: Effects, audio: AudioDirector, hud: RaceHud) -> void:
@@ -44,6 +46,7 @@ func update(delta: float) -> void:
 	var player: int = _source.player_id
 	var state: RaceState = _source.state
 	_audio.update_engines(state.vehicles, player)
+	_update_dashes()
 	if state.phase == RaceState.Phase.COUNTDOWN:
 		var left: int = ceili((_source.config.countdown_ticks - state.tick)
 				* SimClock.TICK_DELTA)
@@ -55,6 +58,16 @@ func update(delta: float) -> void:
 		if missile.target_id == player and _alarm <= 0.0:
 			_audio.play("alarm", AudioDirector.ALERTS)
 			_alarm = ALARM_SECONDS
+
+
+## La esquiva no tiene evento: se la reconoce cuando dash_ticks deja de ser cero.
+func _update_dashes() -> void:
+	for vehicle: VehicleState in _source.state.vehicles:
+		if vehicle.dash_ticks != 0 and _dashes.get(vehicle.id, 0) == 0:
+			var side: Vector3 = Basis(vehicle.rotation).x * signf(vehicle.dash_ticks)
+			_effects.dash(vehicle.position, side)
+			_play_near("dash", vehicle.position, vehicle.id == _source.player_id)
+		_dashes[vehicle.id] = vehicle.dash_ticks
 
 
 func _handle(event: RaceEvent) -> void:
@@ -128,7 +141,10 @@ func _handle(event: RaceEvent) -> void:
 			_play_near("boing", event.position, mine)
 		RaceEvent.Type.WRECKED:
 			var paint: ToyPalette.Paint = _source.paint_of(event.vehicle_id) as ToyPalette.Paint
-			_effects.debris(event.position, ToyPalette.COLORS[paint], _floor_under(event))
+			# Solo los autos pierden ruedas.
+			_effects.debris(event.position, ToyPalette.COLORS[paint], _floor_under(event),
+					_source.state.vehicles[event.vehicle_id].category
+					== VehicleState.Category.GROUND)
 			_play_near("hit", event.position, mine)
 		RaceEvent.Type.COLLISION:
 			_effects.sparks(event.position, 8, _floor_under(event))
@@ -148,8 +164,11 @@ func _handle(event: RaceEvent) -> void:
 
 ## Altura del suelo bajo el vehículo del evento; un avión en el aire no lo tiene.
 func _floor_under(event: RaceEvent) -> float:
-	if _source.state.vehicles[event.vehicle_id].category != VehicleState.Category.GROUND:
-		return -INF
+	match _source.state.vehicles[event.vehicle_id].category:
+		VehicleState.Category.AIR:
+			return -INF
+		VehicleState.Category.SPACE:
+			return event.position.y - _source.config.space_tuning.hover_height
 	return event.position.y - Effects.GROUND_OFFSET
 
 

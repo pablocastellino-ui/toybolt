@@ -59,7 +59,7 @@ func stop_all() -> void:
 
 func start_engines(count: int, category: VehicleState.Category) -> void:
 	stop_race_sounds()
-	var stream: AudioStreamWAV = Synth.engine(category == VehicleState.Category.AIR)
+	var stream: AudioStreamWAV = Synth.engine(category)
 	for index: int in mini(count, MAX_ENGINES):
 		var engine := AudioStreamPlayer.new()
 		engine.stream = stream

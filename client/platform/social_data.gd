@@ -14,7 +14,7 @@ const MAX_CERTIFICATE: int = 8192
 const TICKET_LENGTH: int = 52
 const PRIVACIES: Array[String] = ["invite", "friends", "code"]
 const MODES: Array[String] = ["public", "private"]
-const CATEGORIES: Array[String] = ["ground", "air"]
+const CATEGORIES: Array[String] = ["ground", "air", "space"]
 const TRACKS: Array[String] = ["kitchen", "test_track"]
 const STATUSES: Array[String] = ["menu", "searching", "starting", "racing"]
 

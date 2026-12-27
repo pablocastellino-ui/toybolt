@@ -39,7 +39,7 @@ Un objeto del escenario puede superar el 50 % si es pequeño y no está junto a 
 | Turquesa | `#30C0C7` | Plástico brillante |
 | Blanco | `#F5F3ED` | Metal pintado |
 
-Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El portón, el techo, el alerón y los paragolpes llevan el color de la carrocería, para reconocer al rival desde atrás. La franja doble del capó, el techo y el portón es crema, o tinta en los autos blanco y amarillo. En el avión llevan el color del participante el fuselaje, las alas y la cola; las puntas de ala son siempre roja a la izquierda y verde a la derecha, para leer el alabeo. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1`, plástico negro `#232427` y plástico gris `#6E747C`.
+Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El portón, el techo, el alerón y los paragolpes llevan el color de la carrocería, para reconocer al rival desde atrás. La franja doble del capó, el techo y el portón es crema, o tinta en los autos blanco y amarillo. En el avión llevan el color del participante el fuselaje, las alas y la cola; las puntas de ala son siempre roja a la izquierda y verde a la derecha, para leer el alabeo. En la nave lo llevan todo el casco, las aletas y los contenedores, y las luces de los costados siguen la misma regla de rojo y verde. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1`, plástico negro `#232427` y plástico gris `#6E747C`.
 
 ---
 
@@ -110,8 +110,8 @@ Valores iniciales de `StandardMaterial3D`.
 |---|---:|---:|---:|
 | Plástico brillante | 0 | 0,30 | 0,3 |
 | Metal pintado | 0 | 0,35 | 0,8 |
-| Metal pintado con escamas (autos y aviones) | 0,3 | 0,35 | 1,0 |
-| Esmalte liso (autos y aviones en colores de plástico) | 0 | 0,35 | 0,7 |
+| Metal pintado con escamas (vehículos) | 0,3 | 0,35 | 1,0 |
+| Esmalte liso (vehículos en colores de plástico) | 0 | 0,35 | 0,7 |
 | Cromo | 1 | 0,12 | 0 |
 | Plástico usado de las rampas | 0 | 0,26 a 0,75 | 0,25 |
 | Goma | 0 | 0,85 | 0 |
@@ -121,6 +121,7 @@ Los autos rojo, azul, violeta y blanco llevan escamas de metal muy sutiles, como
 
 - **Luz de borde:** 0,25, teñida al 60 % con el color de la pintura. Separa la silueta del fondo sin dibujar un contorno.
 - **Faros, luces traseras y baliza:** plástico translúcido encendido, con emisión 1,3 y dispersión bajo la superficie. Más energía quema el rojo y el ámbar hacia el blanco. Se apagan con daño alto.
+- **Toberas de las naves:** brillo ámbar sin iluminación, que crece con el empuje. No usan los colores de señal de la sección 3.
 - **Dispersión bajo la superficie:** solo en esas luces, la naranja y el terrón de azúcar. Nunca en carrocerías, fuselajes, metal ni madera.
 
 ---
@@ -134,7 +135,7 @@ Sirven para comunicar una intención. No se copian modelos, marcas, logotipos ni
 - La base es una clase de vehículo (buggy de playa, biplano de escuela), no un modelo que haya que reproducir.
 - Se cambian al menos seis rasgos reconocibles, entre ellos el frente, las luces, la cola y la línea de ventanillas.
 - Sin nombres, emblemas, parrillas características, libreas, escarapelas ni tipografías de una marca o fuerza aérea. Los textos son inventados.
-- Los cambios se anotan en los flujos de [autos](flujo-autos.md) y [aviones](flujo-aviones.md), y en el [registro de arte](registro-arte.md).
+- Los cambios se anotan en los flujos de [autos](flujo-autos.md), [aviones](flujo-aviones.md) y [naves](flujo-naves.md), y en el [registro de arte](registro-arte.md).
 
 Estas reglas reducen el riesgo, pero no reemplazan una revisión legal antes de publicar.
 
@@ -198,12 +199,13 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 | Burbuja | Película de jabón con canto irisado y centro limpio, para ver el vehículo |
 | Burbuja rota | La película se rompe en retazos, gotitas y niebla breve |
 | Pegamento (autos) | Charco con borde claro; salpica gotas al pisarlo |
-| Estela de humo (aviones) | Fila de nubes negras y densas que se agrandan y se disipan |
-| Ráfaga (aviones) | Bolitas amarillas brillantes, estiradas hacia atrás; chispas al impactar |
+| Estela de humo (aviones y naves) | Fila de nubes negras y densas que se agrandan y se disipan |
+| Ráfaga (aviones y naves) | Bolitas amarillas brillantes, estiradas hacia atrás; chispas al impactar |
 | Camino de regreso | Cinta rosa con flechas que corren hacia la pista y columna rosa en el destino; nunca celeste, que es la guía |
+| Esquiva (naves) | Soplido blanco azulado hacia el lado contrario e inclinación breve |
 | Misil roto | Migas de corcho |
 | Turbo | Pila sobre el techo o el ala, con chisporroteo corto |
-| Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas, tornillos y arandelas |
+| Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas (solo autos), tornillos y arandelas |
 
 **Personas.** No aparecen. Se sugieren con voces lejanas, sombras y objetos recién usados.
 

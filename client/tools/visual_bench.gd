@@ -1,7 +1,7 @@
 extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
 ## Argumentos tras "--": --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
-## --quality=low|medium|high --category=ground|air --no-hud --tour (recorre el trazado sin seguir a un auto)
+## --quality=low|medium|high --category=ground|air|space --no-hud --tour (recorre el trazado sin seguir a un auto)
 ## --view=X,Y,Z,X,Y,Z (cámara fija: posición y punto al que mira)
 ## --powerups (detiene la carrera, monta escenas con los powerups, las captura en --out y termina)
 
@@ -51,6 +51,8 @@ func _ready() -> void:
 			options.paint = argument.trim_prefix("--paint=").to_int()
 		elif argument == "--category=air":
 			options.category = VehicleState.Category.AIR
+		elif argument == "--category=space":
+			options.category = VehicleState.Category.SPACE
 		elif argument.begins_with("--shots="):
 			for value: String in argument.trim_prefix("--shots=").split(","):
 				_shots.append(value.to_int())
@@ -218,8 +220,10 @@ func _park(vehicle: VehicleState, offset: float, side: float) -> void:
 
 func _spot(category: VehicleState.Category, offset: float, side: float) -> Vector3:
 	var track: TrackDefinition = _race.source.track
-	return track.point_at(offset) + track.side_at(offset) * side \
-			+ Vector3.UP * _race.source.config.tuning_for(category).ride_height
+	var tuning: VehicleTuning = _race.source.config.tuning_for(category)
+	return track.point_at(offset) + track.side_at(offset) * side + Vector3.UP \
+			* (tuning.hover_height if category == VehicleState.Category.SPACE
+			else tuning.ride_height)
 
 
 func _clock(vehicle: VehicleState) -> void:

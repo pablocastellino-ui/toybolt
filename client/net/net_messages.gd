@@ -50,7 +50,7 @@ static func decode_hello(data: PackedByteArray) -> Dictionary:
 		"version": version,
 		"secret": PackedByteArray(),
 		"ticket": PackedByteArray(),
-		"category": reader.ranged(reader.u8(), 0, 1),
+		"category": reader.ranged(reader.u8(), 0, VehicleState.Category.SPACE),
 		"archetype": reader.ranged(reader.u8(), 0, RaceSetup.ARCHETYPES.size() - 1),
 		"color": reader.ranged(reader.u8(), 0, NetProtocol.COLOR_COUNT - 1),
 	}
@@ -105,7 +105,7 @@ static func decode_welcome(data: PackedByteArray) -> Dictionary:
 	var result: Dictionary = {
 		"id": reader.ranged(reader.u8(), 0, RaceConfig.MAX_PARTICIPANTS - 1),
 		"secret": reader.bytes(NetProtocol.SECRET_SIZE),
-		"category": reader.ranged(reader.u8(), 0, 1),
+		"category": reader.ranged(reader.u8(), 0, VehicleState.Category.SPACE),
 		"participants": reader.ranged(reader.u8(), 1, RaceConfig.MAX_PARTICIPANTS),
 		"min_players": reader.ranged(reader.u8(), 1, RaceConfig.MAX_PARTICIPANTS),
 		"resumed": reader.ranged(reader.u8(), 0, 1) == 1,
@@ -190,7 +190,7 @@ static func decode_race_start(data: PackedByteArray) -> Dictionary:
 	if track.is_empty():
 		return {}
 	result["track"] = track
-	result["category"] = reader.ranged(reader.u8(), 0, 1)
+	result["category"] = reader.ranged(reader.u8(), 0, VehicleState.Category.SPACE)
 	result["laps"] = reader.ranged(reader.u8(), 1, MAX_LAPS)
 	result["countdown_ticks"] = reader.u16()
 	result["max_ticks"] = reader.ranged(reader.u32(), 1, 0x7FFFFFFF)

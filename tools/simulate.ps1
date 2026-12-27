@@ -1,12 +1,12 @@
 # Corre carreras completas de bots en paralelo y resume los resultados.
-# Uso: tools/simulate.ps1 [-Races 30] [-Jobs 4] [-Track kitchen] [-Category ground|air]
+# Uso: tools/simulate.ps1 [-Races 30] [-Jobs 4] [-Track kitchen] [-Category ground|air|space]
 #      [-SeedStart 1] [-Godot <ruta>]
 # Codigo 1 si algun vehiculo no termina o si falla un proceso.
 param(
     [ValidateRange(1, 100000)][int]$Races = 30,
     [ValidateRange(1, 64)][int]$Jobs = 4,
     [string]$Track = "kitchen",
-    [ValidateSet("ground", "air")][string]$Category = "ground",
+    [ValidateSet("ground", "air", "space")][string]$Category = "ground",
     [int]$SeedStart = 1,
     [string]$Godot = $env:GODOT
 )

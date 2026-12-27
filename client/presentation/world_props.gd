@@ -41,8 +41,10 @@ func _ready() -> void:
 		capsule.position = spot.position
 		add_child(capsule)
 		_capsules.append(capsule)
-		_reachable.append(categories.has(VehicleState.Category.AIR if spot.airborne
-				else VehicleState.Category.GROUND))
+		# Las del suelo las alcanzan los autos y las naves; las del aire, los aviones.
+		_reachable.append(categories.has(VehicleState.Category.AIR) if spot.airborne
+				else categories.has(VehicleState.Category.GROUND)
+				or categories.has(VehicleState.Category.SPACE))
 	add_child(_smoke)
 	# Ocultos: compilan sus sombreadores ahora y no con el primer disparo.
 	for model: Node3D in [_models.missile(), _models.puff(0.3), _models.glue(),
@@ -132,7 +134,7 @@ func _update_glues() -> void:
 				+ Vector3.UP * (0.1 - _source.config.ground_tuning.ride_height)
 
 
-# En los autos apoyan en el suelo; en los aviones flotan donde quedaron. El color y el giro salen
+# En los autos apoyan en el suelo; en aviones y naves flotan donde quedaron. El color y el giro salen
 # del lugar: la misma canica no cambia aunque la lista se corra.
 func _update_marbles(patches: Array[GluePatch]) -> void:
 	while _marbles.size() > patches.size():

@@ -35,6 +35,13 @@ static func drive(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		BotPowerups.decide(vehicle, memory, state, config, track)
 	var input: VehicleInput = PathFollower.drive(vehicle, tuning,
 			config.participants[vehicle.id].stats, track, memory.lateral, memory.level)
+	# A 10 Hz, como el resto de las decisiones; soltar al paso siguiente rearma la tecla.
+	if vehicle.category == VehicleState.Category.SPACE \
+			and (state.tick + vehicle.id) % difficulty.decision_interval_ticks == 0:
+		var side: int = BotSteering.dash_side(vehicle, state, config, track, world)
+		if side != 0:
+			input.drift = true
+			input.steer = side
 	input.use_powerup = memory.press
 	input.aim_back = memory.press and memory.aim_back
 	memory.press = false

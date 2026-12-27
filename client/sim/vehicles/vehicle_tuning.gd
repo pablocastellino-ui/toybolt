@@ -111,6 +111,16 @@ extends Resource
 ## Rapidez con la que un ala rozada aparta el avión de un obstáculo.
 @export var wing_push: float = 8.0
 
+@export_group("Espacial")
+## Altura a la que flota sobre la curva.
+@export var hover_height: float = 2.4
+@export var hover_response: float = 6.0
+## Cuánto de la inercia lateral se pierde por segundo; en un auto es el agarre (9).
+@export var glide_damping: float = 3.0
+## Esquiva lateral: velocidad que agrega y pasos hasta poder repetirla.
+@export var dash_speed: float = 30.0
+@export var dash_cooldown_ticks: int = 90
+
 ## Altura del nivel inicial.
 var flight_height: float:
 	get:

@@ -154,11 +154,11 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 |---|---|
 | Terrestre | Cuatro rayos de suspensión, agarre lateral, derrape con carga de turbo y factor según superficie |
 | Aéreo | Avance continuo; giro asistido, tres niveles de altura sobre la curva, velocidad mínima y límites suaves del corredor |
-| Espacial | Aceleración con inercia, amortiguación y esquiva lateral con espera |
+| Espacial | Aceleración con inercia, amortiguación lateral baja, flotación sobre la pista y esquiva lateral con espera |
 
 - `VehicleState` contiene solo datos: posición, rotación, velocidades, integridad, turbo, efectos e inventario.
 - Las estadísticas de 1 a 10 se convierten a valores físicos interpolando los valores para 1, 5 y 10 definidos en un recurso `VehicleTuning` por categoría.
-- La velocidad máxima varía poco entre extremos (58,4 a 63 u/s, con 60 en la estadística 5) y la maniobra también (1,9 a 2,7 rad/s en autos; 1,6 a 2,2 en aviones). Con extremos de maniobra más separados, el arquetipo Pesado frenaba en cada curva y no ganaba nunca entre bots en Cocina.
+- La velocidad máxima varía poco entre extremos (58,4 a 63 u/s, con 60 en la estadística 5; en naves, 61,8 a 69,4 con 64,1) y la maniobra también (1,9 a 2,7 rad/s en autos; 1,6 a 2,2 en aviones; 2,1 a 2,7 en naves). Con extremos de maniobra más separados, el arquetipo Pesado frenaba en cada curva y no ganaba nunca entre bots en Cocina.
 - La forma de colisión depende de la **categoría**, nunca del arquetipo ni del cosmético (RF-05). Los cuatro modelos de una categoría respetan una envolvente común, y en los aviones el ala coincide con el volumen de RF-89; lo comprueba `test_vehicle_models.gd`.
 - El modelo se elige con `VehicleModels.create(categoría, arquetipo)`. Cada uno declara ruedas o hélices, golpes, hollín, humo y apoyo del turbo; el servidor no los carga.
 - Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo. No chocan quienes reaparecen ni quienes ya llegaron.
@@ -168,6 +168,12 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 - Rodando, las ruedas buscan suelo hasta 0,6 u más abajo de lo normal (`ground_stick_reach`), para no despegarse en los cambios de pendiente. Debe ser menor que el escalón de cualquier salto: con 1 u, el auto se pegaba al repasador tras el labio y chocaba con la recepción (de 5 a 11 u/s menos en 29 de 32 pasadas de carrera; con 0,6 u, ninguna de 96).
 - Al apoyar tras un salto, parte de la velocidad de caída se devuelve como rebote, una sola vez y con tope. La compresión de la suspensión es visual (RF-90).
 - Marcha en dos ruedas (`Tilt`, RF-96): las rampas llevan la superficie `ramp.tres`. Si las ruedas de un solo lado pisan la rampa y el centro no, o si el cuerpo roza su costado a menos de unos 37°, empiezan 120 pasos en dos ruedas. Las ruedas del lado de la rampa dejan de apoyar, el auto se aparta del borde y conserva la velocidad. La inclinación (30° ± 6°) la dibuja la vista a partir de `tilt_ticks`; no entra en la orientación simulada ni mueve la cámara. El contador viaja en red (protocolo 9).
+- Nave (`SpaceProfile`, RF-97 y RF-98; protocolo 13):
+  - Flota a 2,4 u sobre la curva. En las rampas de Cocina la curva pasa hasta 3,7 u por debajo del piso; por eso la altura es la mayor entre esa y el piso de debajo y de hasta 22 u adelante, más 1,8 u. Los rayos solo miden altura: el tipo de superficie no influye.
+  - La velocidad vertical cambia como mucho 150 u/s². Sin ese tope saltaba en cada borde de rampa y la predicción de rivales se rehacía casi el doble de veces.
+  - La velocidad lateral se pierde a razón de 3 por segundo (9 en un auto) y el freno es de 45 u/s² (90 en un auto).
+  - La esquiva suma 22 u/s hacia un lado. `dash_ticks` cuenta 90 pasos de espera y su signo es el lado. En las naves, `drift_ticks` solo recuerda que la tecla sigue apretada.
+  - No entra en `falling` ni usa niveles; el corredor la limita solo de costado.
 - Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
 
 ### 5.4 Pistas
@@ -228,7 +234,7 @@ Los seis de la etapa 7 (protocolo 12):
 - **Banda elástica** (`RubberBand`): un `MissileState` sin objetivo que refleja su dirección contra el escenario y los obstáculos sueltos mientras le queden rebotes. La de un auto va a ras del suelo y no cuenta el suelo como rebote.
 - **Hacia atrás** (RF-17): `PowerupDef.aims_back` lo habilita y `MissileState.backward` hace que el misil recorra la curva en contra del sentido.
 - **Imán** (`Magnet`): antes de avanzar cada proyectil ajeno que se acerca, refleja su dirección. El proyectil queda `deflected`: recto y sin objetivo.
-- **Resorte** (`Spring`): impulso vertical de 27 u/s. En el avión sube un nivel y suma el empuje a `knock_velocity`. Los misiles cercanos que lo persiguen quedan `deflected`.
+- **Resorte** (`Spring`): impulso vertical de 27 u/s. En el avión sube un nivel y suma el empuje a `knock_velocity`; en la nave usa el doble de impulso, porque la flotación tira hacia abajo. Los misiles cercanos que lo persiguen quedan `deflected`.
 - **Canicas** (`Marbles`): seis `GluePatch` en zigzag; las del mismo puñado comparten a quién afectaron.
 - **Reloj** (`KitchenTimer`): lo aplica solo la carrera del servidor, porque depende del puesto de los rivales. El factor de la ralentización viaja en el estado.
 - **Gigante**: `VehicleState.size()` duplica el volumen frente a rivales, obstáculos y escenario, y multiplica la masa por 4. La esfera contra el escenario crece hacia arriba, sin tocar el piso, y no entra en pasos estrechos.
@@ -236,6 +242,7 @@ Los seis de la etapa 7 (protocolo 12):
 ### 5.6 Bots
 
 - Siguen la curva de carrera y generan la misma `VehicleInput` que un jugador (RF-24).
+- La nave corrige el volante según hacia dónde se mueve, frena antes y esquiva ante un misil o un obstáculo cercano, si el costado está libre de rivales y dentro de la calzada.
 - Tres capas: elección de ruta, conducción con anticipación y uso de powerups mediante puntuación.
 - La dificultad modifica tiempo de reacción, error de trazada, uso de atajos y calidad de decisiones, no las estadísticas.
 - El ajuste de ritmo de RF-25 reduce la aceleración solicitada por el bot; nunca aumenta la velocidad máxima.
@@ -643,6 +650,10 @@ Los autos tardan un 8 % más que los aviones, en carreras de una sola categoría
 
 Con los ocho modelos distintos (cuatro por categoría) el dibujo no cambió: 4,1 ms de GPU antes y después en la misma medición de autos, con 1,26 GB de video. El volumen de choque tampoco, así que estos resultados siguen valiendo.
 
+**Naves (27/12/2026):** 12 carreras, semillas 900 a 911, con los doce powerups. Todas completas, sin atascos ni caídas; tiempo medio del ganador, 238,0 s, entre autos (248,5 s) y aviones (230,6 s) medidos con los mismos powerups en 4 carreras cada uno. Desarmes por vehículo y carrera: 1,4. Victorias: ligero 4, equilibrado 2, pesado 3 y ágil 3. El equilibrado tiene el peor puesto medio (5,6).
+
+En red, con 60 ms por sentido y 2 % de pérdida, las naves tienen de 24 a 35 correcciones visibles por minuto y los autos 16, casi todas con un rival cerca.
+
 Dibujo en calidad Alta a 1080p en el equipo recomendado, carrera normal, con las correcciones visuales: fotograma de 6,7 ms en autos (p99 9,1 ms) y 6,3 ms en aviones (p99 7,6 ms), con hasta 1,6 GB de video. Son mediciones tomadas justo antes del último ajuste de exposición y energía de los faros, que no agrega trabajo a la GPU. Paso del servidor: 2,2 ms de media y 4,1 ms en el p99.
 
 ---
@@ -698,9 +709,8 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 - Frases y emoticones en públicas (RF-47).
 - Empaquetar el GameHost para producción. Si se cierra de golpe, sus servidores siguen hasta terminar la carrera.
 
-**Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos y los cuatro aviones, uno por arquetipo, los doce powerups y los ataques hacia atrás (RF-17). Faltan:
+**Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos, los cuatro aviones y las cuatro naves, uno por arquetipo, los doce powerups y los ataques hacia atrás (RF-17). Faltan:
 
-- Categoría espacial: perfil de física, protocolo, bots y cuatro vehículos.
 - Trece pistas: el segundo recorrido de Cocina y los otros seis escenarios.
 - Desbloqueo de los vehículos no equilibrados (RF-04), que depende de la progresión de la etapa 8. Hoy están todos disponibles.
 

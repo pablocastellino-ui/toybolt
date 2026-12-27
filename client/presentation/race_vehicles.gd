@@ -27,6 +27,8 @@ const SPRING_RISE: float = 0.35
 const SPRING_WIDTH: float = 1.5
 ## Bajo el fuselaje de un avión.
 const SPRING_UNDER_PLANE: float = 0.5
+## Hasta dónde se busca el piso para la sombra de una nave.
+const SHADOW_REACH: float = 14.0
 const TIMER_HEIGHT: float = 2.7
 ## El del jugador va chico y a un costado: centrado taparía la pista (RF-81).
 const OWN_TIMER_SCALE: float = 0.55
@@ -170,6 +172,8 @@ func update(weight: float, delta: float) -> void:
 		view.animate(current.linear_velocity.dot(-basis.z) / size, current.angular_velocity.y,
 				current.turbo_ticks > 0, delta)
 		view.settle(current.linear_velocity.y, current.grounded, delta)
+		if current.category == VehicleState.Category.SPACE:
+			_update_ship(current, view, size)
 		_bubbles[current.id].visible = current.bubble_ticks > 0
 		view.set_magnet(current.magnet_ticks > 0, delta)
 		_update_timer(current, view, camera)
@@ -181,7 +185,14 @@ func update(weight: float, delta: float) -> void:
 	_update_springs(delta)
 
 
-## El origen de un avión es su centro; el de un auto está sobre el suelo y crece desde abajo.
+func _update_ship(current: VehicleState, view: VehicleView, size: float) -> void:
+	view.set_dash(current.dash_ticks, _source.config.space_tuning.dash_cooldown_ticks)
+	var at: Vector3 = view.global_position
+	var hit: SimHit = _source.world.raycast(at, at + Vector3.DOWN * SHADOW_REACH * size)
+	view.set_floor((at.y - hit.position.y) / size if hit.hit else -1.0)
+
+
+## El origen de un avión o de una nave es su centro; el de un auto está sobre el suelo y crece desde abajo.
 static func _grown(category: VehicleState.Category, size: float) -> Transform3D:
 	var lift: float = GROUND_PIVOT * (size - 1.0) \
 			if category == VehicleState.Category.GROUND else 0.0

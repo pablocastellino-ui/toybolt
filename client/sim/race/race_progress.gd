@@ -217,6 +217,7 @@ static func _count(state: RaceState, config: RaceConfig, track: TrackDefinition,
 	vehicle.giant_ticks = 0
 	vehicle.smoke_ticks = 0
 	vehicle.burst_ticks = 0
+	vehicle.dash_ticks = 0
 	var place: int = 0
 	for other: VehicleState in state.vehicles:
 		place += int(other.is_finished())

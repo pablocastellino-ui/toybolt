@@ -8,6 +8,11 @@ const BRAKE_PROBES: int = 9
 const BRAKE_SPACING: float = 15.0
 
 
+## La nave derrapa: corrige el volante con la marcha y frena antes.
+const SHIP_SLIP: float = 0.5
+const SHIP_BRAKE_LEAD: float = 6.0
+
+
 ## lateral desplaza la trazada respecto de la curva; level es el nivel de vuelo buscado (< 0: el actual).
 static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStats,
 		track: TrackDefinition, lateral: float = 0.0, level: int = -1) -> VehicleInput:
@@ -16,12 +21,18 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 	var forward := Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
 	var speed: float = Vector2(state.linear_velocity.x, state.linear_velocity.z).length()
 	var offset: float = track.closest_offset_near(state.position, state.track_offset)
+	var ship: bool = state.category == VehicleState.Category.SPACE
+	var heading: Vector3 = forward
+	if ship and speed > 10.0:
+		var course := Vector3(state.linear_velocity.x, 0.0, state.linear_velocity.z) / speed
+		if course.dot(forward) > 0.5:
+			heading = forward.lerp(course, SHIP_SLIP).normalized()
 
 	var look: float = 8.0 + speed * 0.22
 	var target: Vector3 = track.point_at(offset + look) \
 			+ track.side_at(offset + look) * lateral
 	var to_target := Vector3(target.x - state.position.x, 0.0, target.z - state.position.z)
-	var angle: float = forward.signed_angle_to(to_target.normalized(), Vector3.UP)
+	var angle: float = heading.signed_angle_to(to_target.normalized(), Vector3.UP)
 	input.steer = clampf(-angle * 3.0, -1.0, 1.0)
 
 	var wanted: float = tuning.max_speed_for(stats)
@@ -34,6 +45,8 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 			continue
 		var corner: float = turn_rate * (CURVE_WINDOW / bend) * 0.75
 		# Se puede llegar más rápido cuanto más lejos esté la curva.
+		if ship:
+			start = maxf(0.0, start - SHIP_BRAKE_LEAD)
 		wanted = minf(wanted, sqrt(corner * corner + tuning.brake_deceleration * start))
 	if speed < wanted:
 		input.throttle = 1.0

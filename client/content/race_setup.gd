@@ -27,6 +27,7 @@ static func create(participant_count: int, category: VehicleState.Category,
 	var config := RaceConfig.new()
 	config.ground_tuning = load("res://content/vehicles/tuning/ground.tres") as VehicleTuning
 	config.air_tuning = load("res://content/vehicles/tuning/air.tres") as VehicleTuning
+	config.space_tuning = load("res://content/vehicles/tuning/space.tres") as VehicleTuning
 	for name: String in POWERUPS:
 		config.powerups.append(load("res://content/powerups/%s.tres" % name) as PowerupDef)
 	config.powerup_odds = load("res://content/powerups/odds.tres") as PowerupOdds

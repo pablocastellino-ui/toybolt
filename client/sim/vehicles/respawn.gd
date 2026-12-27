@@ -27,7 +27,9 @@ static func update(state: VehicleState, input: VehicleInput, tuning: VehicleTuni
 		begin(state, VehicleState.RespawnCause.MANUAL if input.respawn
 				else VehicleState.RespawnCause.FALL, track)
 		return true
-	if state.position.y < track.point_at(state.track_offset).y - track.fall_depth:
+	# La nave flota: no cae de la pista.
+	if state.category != VehicleState.Category.SPACE \
+			and state.position.y < track.point_at(state.track_offset).y - track.fall_depth:
 		state.falling = true
 	return false
 
@@ -70,6 +72,7 @@ static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
 	state.magnet_ticks = 0
 	state.giant_ticks = 0
 	state.drift_ticks = 0
+	state.dash_ticks = 0
 	state.turbo_ticks = 0
 	state.stuck_ticks = 0
 
@@ -97,6 +100,8 @@ static func _finish(state: VehicleState, tuning: VehicleTuning, stats: VehicleSt
 		state.integrity = VehicleState.MAX_INTEGRITY
 	var air: bool = tuning.category == VehicleState.Category.AIR
 	var height: float = tuning.level_height(state.flight_level) if air else 0.0
+	if tuning.category == VehicleState.Category.SPACE:
+		height = tuning.hover_height
 	# Cuatro carriles y dos filas según el id, para no superponer vehículos.
 	var lane: float = (state.id % 4 - 1.5) * (AIR_LANE_SPACING if air else LANE_SPACING)
 	var offset: float = fposmod(state.respawn_offset

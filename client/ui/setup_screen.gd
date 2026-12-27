@@ -40,13 +40,13 @@ func _ready() -> void:
 	content.add_child(UiStyle.label("TOYBOLT", 72, UiStyle.ACTION))
 	content.add_child(UiStyle.label("Carrera rápida: Cocina" if options.track_id == "kitchen"
 			else "Carrera rápida: pista de prueba", 30, UiStyle.SECONDARY))
-	var category: Selector = _selector(content, "Categoría", ["Auto", "Avión"],
-			int(options.category == VehicleState.Category.AIR))
+	# El orden es el de VehicleState.Category.
+	var category: Selector = _selector(content, "Categoría", ["Auto", "Avión", "Nave"],
+			options.category)
 	var archetype: Selector = _selector(content, "Vehículo",
 			VehicleModels.labels(options.category), options.archetype)
 	category.changed.connect(func(index: int) -> void:
-		options.category = VehicleState.Category.AIR if index == 1 \
-				else VehicleState.Category.GROUND
+		options.category = index as VehicleState.Category
 		archetype.options = PackedStringArray(VehicleModels.labels(options.category))
 		archetype.show_index(options.archetype))
 	archetype.changed.connect(func(index: int) -> void:

@@ -57,7 +57,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var forward: Vector3 = -Basis.from_euler(Vector3(pitch, yaw, 0.0)).z
 	if outward > 0.0 and forward.dot(side * signf(lateral)) > 0.0:
 		var tangent: Vector3 = along if forward.dot(along) >= 0.0 else -along
-		yaw = _turn_toward(yaw, forward, tangent,
+		yaw = turn_toward(yaw, forward, tangent,
 				tuning.corridor_steer_rate * outward * dt)
 		forward = -Basis.from_euler(Vector3(pitch, yaw, 0.0)).z
 
@@ -82,7 +82,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			# De frente contra una columna se elige siempre el mismo lado.
 			if tangent.length() < 0.3:
 				tangent = away.cross(Vector3.UP)
-			yaw = _turn_toward(yaw, forward, tangent.normalized() + away * 0.3,
+			yaw = turn_toward(yaw, forward, tangent.normalized() + away * 0.3,
 					tuning.obstacle_deflect_rate * dt)
 	if tuning.wing_half_span > 0.0:
 		yaw = _wing_contacts(state, start, yaw, forward, tuning, world, track, dt)
@@ -135,7 +135,7 @@ static func _wing_contacts(state: VehicleState, start: Vector3, yaw: float, forw
 		return yaw
 	VehicleMotion.move(state, away * tuning.wing_push * dt, tuning, world)
 	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
-	return _turn_toward(yaw, forward, forward + away * 0.3,
+	return turn_toward(yaw, forward, forward + away * 0.3,
 			tuning.obstacle_deflect_rate * 0.35 * dt)
 
 
@@ -160,7 +160,7 @@ static func _update_cruise(state: VehicleState, input: VehicleInput, tuning: Veh
 	state.cruise_speed = cruise
 
 
-static func _turn_toward(yaw: float, forward: Vector3, target: Vector3, max_angle: float) -> float:
+static func turn_toward(yaw: float, forward: Vector3, target: Vector3, max_angle: float) -> float:
 	var from := Vector2(forward.x, forward.z)
 	var to := Vector2(target.x, target.z)
 	# En el plano XZ el ángulo de Vector2 es opuesto al giro sobre +Y.

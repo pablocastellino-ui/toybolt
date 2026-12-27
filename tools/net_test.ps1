@@ -1,6 +1,6 @@
 # Levanta un servidor de carrera, un intermediario UDP y N clientes sin pantalla, y resume.
 # Uso: tools/net_test.ps1 [-Clients 8] [-Participants 8] [-DelayMs 60] [-JitterMs 10] [-Loss 2]
-#      [-CutAt 20 -CutSeconds 10] [-Laps 1] [-Track kitchen] [-Category ground|air] [-Godot <ruta>]
+#      [-CutAt 20 -CutSeconds 10] [-Laps 1] [-Track kitchen] [-Category ground|air|space] [-Godot <ruta>]
 #      [-Contact] [-Image toybolt-server] [-Match]
 # -Match: modo partida (backend/SOCIAL.md): DTLS, un asiento y un pase por cliente.
 # -Contact: los clientes conducen pegados para forzar choques.
@@ -18,7 +18,7 @@ param(
     [double]$CutSeconds = 0,
     [ValidateRange(1, 20)][int]$Laps = 1,
     [string]$Track = "kitchen",
-    [ValidateSet("ground", "air")][string]$Category = "ground",
+    [ValidateSet("ground", "air", "space")][string]$Category = "ground",
     [string]$Godot = $env:GODOT,
     [switch]$Contact,
     [string]$Image = "",
@@ -143,7 +143,7 @@ try {
     for ($i = 0; $i -lt $Clients; $i++) {
         $credential = if ($Match) { " `"--cert=$work/cert.pem`" --ticket=$($tickets[$i])" } else { "" }
         $clientProcesses += Start-Godot "client$i" ("--script res://tools/net_bot_client.gd -- " +
-            "--port=$proxyPort --archetype=$($i % 4) --color=$i --timeout=$timeout --contact=$([int][bool]$Contact)" + $credential)
+            "--port=$proxyPort --archetype=$($i % 4) --color=$i --timeout=$timeout --category=$Category --contact=$([int][bool]$Contact)" + $credential)
     }
 
     $clock = [Diagnostics.Stopwatch]::StartNew()

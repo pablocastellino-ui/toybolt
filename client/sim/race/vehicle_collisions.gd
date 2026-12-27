@@ -204,8 +204,8 @@ static func _consider(best: Contact, point_a: Vector3, point_b: Vector3, radius_
 
 
 static func _normal(a: VehicleState, b: VehicleState, away: Vector3) -> Vector3:
-	# Entre autos el empuje es horizontal para que ninguno trepe al otro.
-	if a.category == VehicleState.Category.GROUND and b.category == VehicleState.Category.GROUND:
+	# Entre autos o naves el empuje es horizontal para que ninguno trepe al otro.
+	if a.category != VehicleState.Category.AIR and b.category != VehicleState.Category.AIR:
 		away.y = 0.0
 	if away.length_squared() < 0.000001:
 		away = a.position - b.position

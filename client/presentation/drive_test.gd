@@ -1,6 +1,6 @@
 extends Node3D
 ## Prueba de manejo: un vehículo en la pista de prueba.
-## Argumentos tras "--": --autopilot --category=ground|air
+## Argumentos tras "--": --autopilot --category=ground|air|space
 
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const TestTrack: GDScript = preload("res://content/tracks/test_track.gd")
@@ -34,6 +34,8 @@ func _ready() -> void:
 			_autopilot = true
 		elif argument == "--category=air":
 			_category = VehicleState.Category.AIR
+		elif argument == "--category=space":
+			_category = VehicleState.Category.SPACE
 		elif argument not in ["--category=ground", "--drive-test"]:
 			push_warning("Argumento desconocido: %s" % argument)
 
@@ -71,8 +73,7 @@ func _restart() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_vehicle"):
-		_category = VehicleState.Category.GROUND if _category == VehicleState.Category.AIR \
-				else VehicleState.Category.AIR
+		_category = ((_category + 1) % VehicleState.Category.size()) as VehicleState.Category
 		_restart()
 
 
@@ -123,6 +124,11 @@ func _update_view(weight: float, delta: float) -> void:
 	var basis := Basis(current.rotation)
 	_view.animate(current.linear_velocity.dot(-basis.z), current.angular_velocity.y,
 			current.turbo_ticks > 0, delta)
+	if _category == VehicleState.Category.SPACE:
+		_view.set_dash(current.dash_ticks, _simulation.config.space_tuning.dash_cooldown_ticks)
+		var at: Vector3 = _view.global_position
+		var hit: SimHit = _world.raycast(at, at + Vector3.DOWN * 14.0)
+		_view.set_floor(at.y - hit.position.y if hit.hit else -1.0)
 
 
 func _create_environment() -> void:

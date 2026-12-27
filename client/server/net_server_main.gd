@@ -1,6 +1,6 @@
 extends Node
 ## Servidor de carrera en red. Argumentos tras "--":
-## --port=N --bind=DIRECCIÓN|* --track=ID --category=ground|air --participants=2..8
+## --port=N --bind=DIRECCIÓN|* --track=ID --category=ground|air|space --participants=2..8
 ## --laps=N --min-players=N --once --seed=N
 ## Modo partida: --match --players=N, con TOYBOLT_MATCH_ID, TOYBOLT_TICKET_KEY,
 ## TOYBOLT_TLS_KEY y TOYBOLT_TLS_CERT en el entorno (ver backend/SOCIAL.md).
@@ -23,6 +23,12 @@ var _transport: NetEnetTransport
 var _port: int = NetProtocol.DEFAULT_PORT
 var _bind: String = "127.0.0.1"
 var _track_id: String = TrackRegistry.DEFAULT
+const CATEGORIES: Dictionary[String, VehicleState.Category] = {
+	"ground": VehicleState.Category.GROUND,
+	"air": VehicleState.Category.AIR,
+	"space": VehicleState.Category.SPACE,
+}
+
 var _category: VehicleState.Category = VehicleState.Category.GROUND
 var _participants: int = RaceConfig.MAX_PARTICIPANTS
 var _laps: int = 3
@@ -178,9 +184,8 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 			_bind = value
 		elif key == "--track" and TrackRegistry.SCENES.has(value):
 			_track_id = value
-		elif key == "--category" and value in ["ground", "air"]:
-			_category = VehicleState.Category.AIR if value == "air" \
-					else VehicleState.Category.GROUND
+		elif key == "--category" and value in CATEGORIES:
+			_category = CATEGORIES[value]
 		elif numbers.has(key) and value.is_valid_int() and value.length() <= 18:
 			numbers[key] = value.to_int()
 		else:

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Corre carreras completas de bots con semillas consecutivas y escribe una línea JSON
 ## por carrera. Argumentos tras "--":
-## --out=ARCHIVO --races=N --seed-start=N --seed-step=N --track=ID --category=ground|air
+## --out=ARCHIVO --races=N --seed-start=N --seed-step=N --track=ID --category=ground|air|space
 
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
@@ -10,6 +10,8 @@ const RaceReport: GDScript = preload("res://server/race_report.gd")
 
 ## Tope de seguridad: 10 minutos de carrera sin cuenta final.
 const MAX_TICKS: int = 36000
+## En el orden de VehicleState.Category.
+const CATEGORIES: Array[String] = ["ground", "air", "space"]
 
 
 func _initialize() -> void:
@@ -27,7 +29,7 @@ func _initialize() -> void:
 			return
 		options[parts[0]] = parts[1]
 	if not TrackRegistry.SCENES.has(options["track"]) \
-			or options["category"] not in ["ground", "air"]:
+			or options["category"] not in CATEGORIES:
 		printerr("Pista o categoría desconocida")
 		quit(2)
 		return
@@ -41,8 +43,7 @@ func _initialize() -> void:
 	root.add_child(track)
 	var definition: TrackDefinition = track.build()
 	var world: SimWorld = track.create_world()
-	var category: VehicleState.Category = VehicleState.Category.AIR \
-			if options["category"] == "air" else VehicleState.Category.GROUND
+	var category: VehicleState.Category = CATEGORIES.find(options["category"]) as VehicleState.Category
 	for race: int in options["races"].to_int():
 		var race_seed: int = options["seed-start"].to_int() \
 				+ race * options["seed-step"].to_int()

@@ -23,11 +23,11 @@ godot --path client -- --autopilot --track=test_track
 godot --path client -- --drive-test
 ```
 
-En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7) y color, y se corre con "Un jugador" o se entra a un servidor con "En línea". Los menús se recorren con flechas o cruceta y se confirman con Enter o A. Al terminar se puede repetir o cambiar de vehículo.
+En la preparación se eligen categoría (auto, avión o nave), vehículo, bots (1 a 7) y color, y se corre con "Un jugador" o se entra a un servidor con "En línea". Los menús se recorren con flechas o cruceta y se confirman con Enter o A. Al terminar se puede repetir o cambiar de vehículo.
 
 | Argumento | Efecto |
 |---|---|
-| `--category=ground` o `air` | Categoría preseleccionada |
+| `--category=ground`, `air` o `space` | Categoría preseleccionada |
 | `--autopilot` | El vehículo del jugador conduce solo |
 | `--track=kitchen` o `test_track` | Pista (por defecto, `kitchen`) |
 | `--connect=host:puerto` | Entra directo a un servidor, sin pasar por los menús |
@@ -40,13 +40,13 @@ En la preparación se eligen categoría (auto o avión), vehículo, bots (1 a 7)
 | Acelerar / frenar | W / S | RT / LT |
 | Girar | A / D | Stick izquierdo |
 | Subir / bajar (avión) | Flecha arriba / abajo | Stick derecho |
-| Derrapar (auto); soltar da turbo | Espacio | A |
+| Derrapar (auto); soltar da turbo. Esquivar (nave), junto con girar | Espacio | A |
 | Usar powerup | E | X |
 | Tirar hacia atrás (misil y banda) | Q + E | LB + X |
 | Mirar atrás | C | RB |
 | Reaparecer | R (mantener) | Y (mantener) |
 | Pausa | Escape | Start |
-| Cambiar entre auto y avión (solo prueba de manejo) | Tab | — |
+| Cambiar entre auto, avión y nave (solo prueba de manejo) | Tab | — |
 
 Los valores de manejo están en `client/content/vehicles/tuning/`; las pistas, en `client/content/tracks/`.
 
@@ -56,7 +56,7 @@ Los valores de manejo están en `client/content/vehicles/tuning/`; las pistas, e
 tools/check.ps1 -Godot "ruta/al/ejecutable_console.exe"
 ```
 
-Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots) y corre dos carreras cortas en red: una directa y otra con pases y DTLS. La ruta también puede definirse en la variable `GODOT`.
+Importa el proyecto, corre las pruebas, simula cinco carreras (sin entradas, con piloto automático para autos, aviones y naves, y entre bots) y corre dos carreras cortas en red: una directa y otra con pases y DTLS. La ruta también puede definirse en la variable `GODOT`.
 
 ## Tiendas de prueba y grupos
 
@@ -107,7 +107,7 @@ Tras cambiar la geometría, los materiales o la luz de la Cocina hay que hornear
 tools/bake_track.ps1
 ```
 
-El flujo completo, con medidas y materiales, está en `docs/flujo-autos.md` y `docs/flujo-aviones.md`. Para inspeccionar los vehículos en una vitrina (`Tab` cambia entre auto y avión; `V`, de vehículo; `K` recorre las etapas de daño):
+El flujo completo, con medidas y materiales, está en `docs/flujo-autos.md`, `docs/flujo-aviones.md` y `docs/flujo-naves.md`. Para inspeccionar los vehículos en una vitrina (`Tab` cambia entre auto, avión y nave; `V`, de vehículo; `K` recorre las etapas de daño):
 
 ```powershell
 godot --path client res://presentation/vehicle_showcase.tscn

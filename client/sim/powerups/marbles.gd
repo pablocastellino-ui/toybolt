@@ -12,8 +12,8 @@ static func drop(state: RaceState, config: RaceConfig, world: SimWorld,
 	var basis := Basis(vehicle.rotation)
 	var right: Vector3 = basis.x
 	var back: Vector3 = basis.z
-	# El alabeo y el cabeceo del avión no las reparten en altura.
-	if vehicle.category == VehicleState.Category.AIR:
+	# El alabeo y el cabeceo del avión o la nave no las reparten en altura.
+	if vehicle.category != VehicleState.Category.GROUND:
 		back = Vector3(back.x, 0.0, back.z).normalized()
 		right = Vector3.UP.cross(back)
 	for spot: Vector2 in SPOTS:

@@ -27,7 +27,7 @@ public sealed class GroupService(
     private static readonly TimeSpan InviteLifetime = TimeSpan.FromMinutes(5);
     private static readonly string[] Privacies = ["invite", "friends", "code"];
     private static readonly string[] Modes = [PublicRace.Mode, "private"];
-    private static readonly string[] Categories = ["ground", "air"];
+    private static readonly string[] Categories = ["ground", "air", "space"];
     private static readonly string[] Tracks = [PublicRace.Track, "test_track"];
 
     private sealed record Locked(Party Party, List<PartyMember> Members);
