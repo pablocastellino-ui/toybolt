@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.11 (borrador para revisión) |
+| Versión | 0.12 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -22,7 +22,7 @@ Los identificadores `RF-xx` remiten a la especificación funcional. Los valores 
 | DT-05 | **Controlador de vehículo propio**, sin `VehicleBody3D` | El manejo arcade y la corrección de red requieren una simulación simple que pueda recalcularse |
 | DT-06 | **La carrera sin conexión usa la misma simulación** que el servidor, dentro del cliente | Una sola implementación de reglas, bots y powerups |
 | DT-07 | **Un ejecutable por tienda** con adaptadores intercambiables | Cada versión incluye solo el SDK que necesita |
-| DT-08 | **Acabado de juguete realista** con materiales PBR e iluminación horneada | Cumple la dirección visual (RF-79 a RF-81) con luz de calidad y bajo costo por fotograma |
+| DT-08 | **Acabado de juguete realista** con materiales PBR e iluminación horneada | Cumple la dirección visual (RF-79 a RF-81 y RF-84) con luz de calidad y bajo costo por fotograma |
 
 ### Alternativa considerada: Unreal Engine 5.8
 
@@ -390,10 +390,12 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
 | Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Flujo completo en [flujo-autos.md](flujo-autos.md) y [flujo-aviones.md](flujo-aviones.md) |
+| Powerups y efectos | Cápsulas, misil, pegamento y pila en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
+| Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
 | Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
 | Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81). La vitrina `vehicle_showcase.tscn` ya la usa |
-| Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState` y activa piezas y partículas; la simulación no cambia |
+| Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState`; la simulación no cambia. Un valor de daño por vehículo controla abolladuras, pintura saltada, hollín y vidrio rajado en el sombreador (`toy_damage.gdshaderinc`), con golpes distintos según el vehículo. Las chispas y el humo del motor son partículas |
 
 ### Calidad gráfica (RF-83)
 
@@ -573,7 +575,7 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 | P2 | Aprobada el 26/12/2026 por el responsable del proyecto: con 120 ms simulados, los choques se sienten bien. Falta repetirla con otros participantes, y en especial con aviones, antes del cierre del MVP. Mediciones: con 120 ms y 2 % de pérdida casi no hay saltos (0,02 por minuto y vehículo como máximo). En contacto continuo hay unas 2,5 correcciones visibles por segundo, de menos de 1 u. En carrera normal, los aviones tuvieron de 8 a 57 por minuto según la corrida, siempre con un rival a menos de 5 u; el objetivo era menos de 5 |
 | P3 | Pendiente |
 | P4 | Aprobada el 26/12/2026 en un contenedor Linux local: 9 % de un núcleo y 49 MB con una carrera de 8 clientes; 13,5 % con cuatro carreras a la vez. Falta repetirla en el servidor contratado |
-| P5 | Aprobada el 27/12/2026 por el responsable del proyecto. Un auto (14.622 triángulos, 1 material) y la recta de salida de Cocina terminados; el resto de la pista usa los mismos materiales y luz horneada. En una vuelta completa a 1080p en calidad Alta, en el equipo recomendado: fotograma de 3,5 ms (p99 4,6 ms) frente al objetivo de 16,6 ms, y 1,2 GB de video frente a 3 GB. Falta medir en el equipo mínimo, y terminar cápsulas, powerups y efectos, que siguen con primitivas (RF-79) |
+| P5 | Aprobada el 27/12/2026 por el responsable del proyecto. Un auto (14.622 triángulos, 1 material) y la recta de salida de Cocina terminados; el resto de la pista usa los mismos materiales y luz horneada. En una vuelta completa a 1080p en calidad Alta, en el equipo recomendado: fotograma de 3,5 ms (p99 4,6 ms) frente al objetivo de 16,6 ms, y 1,2 GB de video frente a 3 GB. Cápsulas, powerups y efectos se terminaron después, el mismo día, sin cambiar el tiempo de fotograma (3,7 ms antes y después en la misma medición). Con los efectos realistas y el daño por etapas: 3,8 ms en carrera normal y 4,2 ms con los 8 vehículos muy dañados (p99 5,3 ms), con 1,2 GB de video. Falta medir en el equipo mínimo |
 
 ---
 
@@ -612,7 +614,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-62 a RF-66 | 8.2 |
 | RF-67 a RF-71 | 7.2, 8.1, 11 |
 | RF-72 a RF-78 | 9 |
-| RF-79 a RF-83 | 9, 13 |
+| RF-79 a RF-84 | 9, 13 |
 
 ---
 

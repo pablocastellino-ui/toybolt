@@ -6,9 +6,19 @@ const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const SHADER: Shader = preload("res://presentation/toy_vehicle.gdshader")
 const GLASS_SHADER: Shader = preload("res://presentation/toy_glass.gdshader")
 
+const MAX_DENTS: int = 8
+## Lado del volumen de ruido del daño.
+const NOISE_SIDE: int = 64
+
+## Compartido por todos los vehículos: se crea con el primero.
+static var _noise: ImageTexture3D
+
 var _meshes: Dictionary[StringName, Mesh] = {}
 var _material: ShaderMaterial
 var _glass_material: ShaderMaterial
+## Las piezas que giran usan las mismas texturas, pero no se deforman.
+var _moving_material: ShaderMaterial
+var _dent_points: PackedVector3Array = PackedVector3Array()
 
 
 func _setup(paint: ToyPalette.Paint, scene: PackedScene, albedo: Texture2D, orm: Texture2D,
@@ -35,6 +45,9 @@ func _setup(paint: ToyPalette.Paint, scene: PackedScene, albedo: Texture2D, orm:
 	_glass_material = ShaderMaterial.new()
 	_glass_material.shader = GLASS_SHADER
 	_glass_material.set_shader_parameter(&"orm_map", orm)
+	for material: ShaderMaterial in [_material, _glass_material]:
+		material.set_shader_parameter(&"noise_volume", _noise_volume())
+	_moving_material = _material.duplicate() as ShaderMaterial
 
 
 func body() -> MeshInstance3D:
@@ -52,3 +65,84 @@ func _instance(part: StringName, material: Material) -> MeshInstance3D:
 	instance.mesh = _meshes[part]
 	instance.material_override = material
 	return instance
+
+
+## Reparte los golpes de este vehículo (RF-82): la semilla decide cuáles aparecen primero.
+## Cada golpe es [punto aproximado, dirección hacia adentro, radio]. Uno de los traseros va
+## siempre primero: es lo que se ve desde la cámara de carrera.
+func setup_damage(seed_id: int, rear: Array[Array], dents: Array[Array],
+		glass_hits: Array[Array], soot: Vector4) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_id * 7919 + 17
+	var first_rear: int = random.randi_range(0, rear.size() - 1)
+	var order: Array[Array] = dents.duplicate()
+	for index: int in rear.size():
+		if index != first_rear:
+			order.append(rear[index])
+	for index: int in range(order.size() - 1, 0, -1):
+		var other: int = random.randi_range(0, index)
+		var held: Array = order[index]
+		order[index] = order[other]
+		order[other] = held
+	order.push_front(rear[first_rear])
+	var centers := PackedVector4Array()
+	var directions := PackedVector4Array()
+	var body_surface: TriangleMesh = _meshes[&"Body"].generate_triangle_mesh()
+	for index: int in mini(order.size(), MAX_DENTS):
+		var inward: Vector3 = (order[index][1] as Vector3).normalized()
+		var point: Vector3 = _on_surface(body_surface, order[index][0], inward)
+		var radius: float = (order[index][2] as float) * random.randf_range(0.9, 1.1)
+		_dent_points.append(point)
+		centers.append(Vector4(point.x, point.y, point.z, radius))
+		# Los primeros aparecen con poco daño; los últimos, casi destruido.
+		directions.append(Vector4(inward.x, inward.y, inward.z, 0.1 + index * 0.085))
+	var cracks := PackedVector4Array()
+	var glass_surface: TriangleMesh = _meshes[&"Glass"].generate_triangle_mesh()
+	var first: int = random.randi_range(0, glass_hits.size() - 1)
+	for index: int in 2:
+		var hit: Array = glass_hits[(first + index) % glass_hits.size()]
+		var point: Vector3 = _on_surface(glass_surface, hit[0], (hit[1] as Vector3).normalized())
+		cracks.append(Vector4(point.x, point.y, point.z, hit[2] as float))
+	# La carrocería y el vidrio comparten la semilla: se hunden igual.
+	var noise_seed: float = random.randf() * 40.0
+	for material: ShaderMaterial in [_material, _glass_material]:
+		material.set_shader_parameter(&"dent_center", centers)
+		material.set_shader_parameter(&"dent_dir", directions)
+		material.set_shader_parameter(&"dent_count", centers.size())
+		material.set_shader_parameter(&"seed", noise_seed)
+	_material.set_shader_parameter(&"soot_spot", soot)
+	_glass_material.set_shader_parameter(&"crack_spot", cracks)
+	_glass_material.set_shader_parameter(&"crack_count", cracks.size())
+
+
+## Daño visible, de 0 (intacto) a 1.
+func set_damage(value: float) -> void:
+	_material.set_shader_parameter(&"damage", value)
+	_glass_material.set_shader_parameter(&"damage", value)
+
+
+## Lugares golpeados, respecto del centro del vehículo.
+func dent_points() -> PackedVector3Array:
+	return _dent_points
+
+
+static func _noise_volume() -> ImageTexture3D:
+	if _noise == null:
+		var random := RandomNumberGenerator.new()
+		random.seed = 1
+		var layers: Array[Image] = []
+		for layer: int in NOISE_SIDE:
+			var bytes := PackedByteArray()
+			bytes.resize(NOISE_SIDE * NOISE_SIDE)
+			for index: int in bytes.size():
+				bytes[index] = random.randi() & 255
+			layers.append(Image.create_from_data(NOISE_SIDE, NOISE_SIDE, false, Image.FORMAT_L8,
+					bytes))
+		_noise = ImageTexture3D.new()
+		_noise.create(Image.FORMAT_L8, NOISE_SIDE, NOISE_SIDE, NOISE_SIDE, false, layers)
+	return _noise
+
+
+static func _on_surface(surface: TriangleMesh, near: Vector3, inward: Vector3) -> Vector3:
+	var hit: Dictionary = surface.intersect_ray(near - inward * 3.0, inward)
+	return hit["position"] if not hit.is_empty() else near

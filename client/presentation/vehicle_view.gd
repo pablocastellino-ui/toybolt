@@ -4,15 +4,37 @@ extends Node3D
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const HatchModel: GDScript = preload("res://presentation/hatch_model.gd")
 const PlaneModel: GDScript = preload("res://presentation/plane_model.gd")
+const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
+
+## Apoyo de la pila turbo: techo del auto y centro del ala del avión.
+const CAR_TURBO_MOUNT: Vector3 = Vector3(0.0, 0.5, 0.65)
+const PLANE_TURBO_MOUNT: Vector3 = Vector3(0.0, 0.75, 0.05)
+const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
+
+## Umbrales de las etapas de daño (dirección visual, sección 9).
+const DAMAGED_INTEGRITY: int = 60
+const CRITICAL_INTEGRITY: int = 30
+## Daño visible por segundo: el cambio no salta.
+const DAMAGE_RATE: float = 2.5
 
 var category: VehicleState.Category = VehicleState.Category.GROUND
 ## Color principal de la carrocería.
 var paint: ToyPalette.Paint = ToyPalette.Paint.RED
+## Fija dónde aparecen los golpes; en carrera es el id del vehículo.
+var seed_id: int = 0
 
 var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
 var _propeller: Node3D
-var _flame: MeshInstance3D
+var _turbo: TurboPack
+var _model: ToyModel
+var _glass: MeshInstance3D
+var _blades: MeshInstance3D
+var _damage: float = 0.0
+var _integrity: int = 100
+var _shake: float = 0.0
+## Rueda torcida de cada vehículo.
+var _bent_wheel: int = 0
 
 
 func _ready() -> void:
@@ -20,6 +42,33 @@ func _ready() -> void:
 		_build_plane()
 	else:
 		_build_car()
+	_bent_wheel = seed_id % 4
+
+
+## La integridad de la simulación; `snap` evita la transición, como al reaparecer.
+func set_integrity(integrity: int, delta: float, snap: bool = false) -> void:
+	_integrity = integrity
+	var target: float = damage_for(integrity)
+	var value: float = target if snap else move_toward(_damage, target, DAMAGE_RATE * delta)
+	if value == _damage:
+		return
+	_damage = value
+	_model.set_damage(value)
+
+
+static func damage_for(integrity: int) -> float:
+	if integrity > DAMAGED_INTEGRITY:
+		return 0.0
+	return lerpf(0.3, 1.0, 1.0 - clampf(integrity / float(DAMAGED_INTEGRITY), 0.0, 1.0))
+
+
+## Desde donde sale el humo, respecto del centro.
+func engine_point() -> Vector3:
+	return PlaneModel.ENGINE if category == VehicleState.Category.AIR else HatchModel.ENGINE
+
+
+func dent_points() -> PackedVector3Array:
+	return _model.dent_points()
 
 
 func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -> void:
@@ -30,14 +79,38 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 		pivot.rotation.y = clampf(yaw_rate * 0.2 * direction, -0.45, 0.45)
 	if _propeller != null:
 		_propeller.rotate_z(30.0 * delta)
-	if _flame != null:
-		_flame.visible = turbo
+	_turbo.set_active(turbo)
+	_rattle(delta)
+
+
+## Piezas flojas y torcidas según el daño.
+func _rattle(delta: float) -> void:
+	var loose: float = smoothstep(0.0, 0.35, _damage)
+	var bent: float = smoothstep(0.55, 0.9, _damage)
+	_shake += delta
+	# El vidrio suelto golpetea en su marco.
+	_glass.position = Vector3(sin(_shake * 71.0), sin(_shake * 93.0), 0.0) * 0.006 * loose
+	for index: int in _wheels.size():
+		var pivot: Node3D = _wheels[index].get_parent_node_3d()
+		var side: float = signf(pivot.position.x)
+		var camber: float = 0.0
+		if index == _bent_wheel:
+			# Se abre abajo y bailotea al girar.
+			camber = side * (0.2 * bent + sin(_wheels[index].rotation.x) * 0.07 * loose)
+		pivot.rotation.z = camber
+	if _blades != null:
+		_blades.position = Vector3(0.05 * bent + 0.012 * loose, 0.0, 0.0)
+		_blades.rotation = Vector3(0.1 * loose + 0.08 * bent, 0.14 * bent, 0.0)
 
 
 func _build_car() -> void:
 	var model: HatchModel = HatchModel.new(paint)
+	model.setup_damage(seed_id, HatchModel.REAR_DENTS, HatchModel.DENTS, HatchModel.GLASS_HITS,
+			HatchModel.SOOT)
+	_model = model
 	add_child(model.body())
-	add_child(model.glass())
+	_glass = model.glass()
+	add_child(_glass)
 	for side: float in [-HatchModel.WHEEL_OFFSET.x, HatchModel.WHEEL_OFFSET.x]:
 		for end: float in [-HatchModel.WHEEL_OFFSET.y, HatchModel.WHEEL_OFFSET.y]:
 			var pivot := Node3D.new()
@@ -50,28 +123,26 @@ func _build_car() -> void:
 			_wheels.append(wheel)
 			if end < 0.0:
 				_front_pivots.append(pivot)
-	_flame = _box(Vector3(0.7, 0.16, 0.8), Vector3(0, -0.8, 2.1),
-			ToyPalette.paint(ToyPalette.Paint.ORANGE))
-	_flame.visible = false
+	_add_turbo(CAR_TURBO_MOUNT)
 
 
 func _build_plane() -> void:
 	var model: PlaneModel = PlaneModel.new(paint)
+	model.setup_damage(seed_id, PlaneModel.REAR_DENTS, PlaneModel.DENTS, PlaneModel.GLASS_HITS,
+			PlaneModel.SOOT)
+	_model = model
 	add_child(model.body())
-	add_child(model.glass())
+	_glass = model.glass()
+	add_child(_glass)
 	_propeller = Node3D.new()
 	_propeller.position = PlaneModel.HUB
 	add_child(_propeller)
-	_propeller.add_child(model.propeller())
+	_blades = model.propeller()
+	_propeller.add_child(_blades)
+	_add_turbo(PLANE_TURBO_MOUNT)
 
 
-func _box(size: Vector3, offset: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = material
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = offset
-	add_child(instance)
-	return instance
-
+func _add_turbo(mount: Vector3) -> void:
+	_turbo = TurboPack.new()
+	_turbo.position = mount
+	add_child(_turbo)

@@ -26,6 +26,11 @@ func _ready() -> void:
 		capsule.position = spot.position
 		add_child(capsule)
 		_capsules.append(capsule)
+	# Ocultos: compilan sus sombreadores ahora y no con el primer disparo.
+	for model: Node3D in [_models.missile(), _models.puff(0.3), _models.glue(false),
+			_models.glue(true)]:
+		model.visible = false
+		add_child(model)
 
 
 func update(delta: float) -> void:

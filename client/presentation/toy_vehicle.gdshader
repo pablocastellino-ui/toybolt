@@ -14,11 +14,135 @@ uniform float flake : hint_range(0.0, 1.0) = 0.0;
 uniform float flake_metallic : hint_range(0.0, 1.0) = 0.3;
 // Escamas por lado de la textura: a 1:64 el grano se ve grande respecto del auto.
 uniform float flake_scale = 1800.0;
+// Hollín del motor: centro y alcance.
+uniform vec4 soot_spot = vec4(0.0, 0.0, -1.4, 0.9);
+
+#include "toy_damage.gdshaderinc"
 
 float hash(vec2 cell) {
 	vec3 p = fract(vec3(cell.xyx) * 0.1031);
 	p += dot(p, p.yzx + 33.33);
 	return fract((p.x + p.y) * p.z);
+}
+
+void vertex() {
+	local_position = VERTEX;
+	local_normal = NORMAL;
+	if (damage > 0.0) {
+		VERTEX += dent_offset(VERTEX);
+	}
+}
+
+// Rayones finos y cortos hasta el metal, casi rectos y a lo largo del golpe.
+float scratches(vec3 q, vec3 inward, float radius, float index, float pixel) {
+	vec3 along = normalize(cross(inward, vec3(0.05, 1.0, 0.02)));
+	vec3 across = cross(along, inward);
+	float u = dot(q, along);
+	float v = dot(q, across);
+	float result = 0.0;
+	for (int k = 0; k < 7; k++) {
+		vec3 key = vec3(float(k), index, seed);
+		float tilt = (hash13(key) - 0.5) * 0.45;
+		float from = (hash13(key + 1.7) - 0.5) * radius * 1.3;
+		float middle = (hash13(key + 3.1) - 0.5) * radius * 0.9;
+		float reach = radius * (0.18 + 0.55 * hash13(key + 5.9));
+		float along_part = 1.0 - abs(u - middle) / reach;
+		if (along_part <= 0.0) {
+			continue;
+		}
+		float gap = abs(v - from - (u - middle) * tilt);
+		float width = 0.0045 * sqrt(along_part) * (0.4 + hash13(key + 8.3));
+		float line = 1.0 - smoothstep(width - pixel * 0.6, width + pixel * 0.6, gap);
+		// Se corta en tramos, como una raya real sobre la laca.
+		if (line > 0.0) {
+			line *= smoothstep(0.15, 0.32, value_noise(vec3(u * 35.0, v * 35.0, float(k))));
+			result = max(result, line);
+		}
+	}
+	// De lejos son más finos que un píxel: se apagan en vez de titilar.
+	return result * (1.0 - smoothstep(0.008, 0.02, pixel));
+}
+
+// Pintura saltada, imprimación, rayones y hollín sobre el material intacto.
+void apply_damage(float painted_mask, inout vec3 albedo, inout float roughness,
+		inout float metallic, inout float coat) {
+	vec3 p = local_position;
+	float pixel = length(fwidth(p));
+	float bare = 0.0;
+	float primer = 0.0;
+	float scuff = 0.0;
+	// El ruido no depende del golpe: se calcula una vez, y solo si alguno alcanza el píxel.
+	float ragged = 0.0;
+	float grain = 0.0;
+	bool sampled = false;
+	for (int i = 0; i < dent_count; i++) {
+		float amount = dent_amount(i);
+		vec3 q = p - dent_center[i].xyz;
+		float radius = dent_center[i].w;
+		float t = length(q) / radius;
+		if (amount <= 0.0 || t >= 1.2) {
+			continue;
+		}
+		if (!sampled) {
+			ragged = (value_noise(p * 9.0 + seed) - 0.5) * 0.8
+					+ (value_noise(p * 27.0) - 0.5) * 0.4 + (value_noise(p * 71.0) - 0.5) * 0.18;
+			grain = value_noise(p * 30.0 + seed * 3.0);
+			sampled = true;
+		}
+		// El golpe arrastra: el salto es alargado, con unas pocas esquirlas alrededor.
+		vec3 across = normalize(cross(cross(dent_dir[i].xyz, vec3(0.05, 1.0, 0.02)),
+				dent_dir[i].xyz));
+		float dragged = length(q + across * dot(q, across) * 1.2) / radius;
+		// El primero es el trasero, que tiene que leerse desde la cámara de carrera.
+		float spread = i == 0 ? 1.2 : 1.95;
+		float core = (1.0 - dragged * spread + ragged) * amount;
+		float fleck = grain * (1.0 - smoothstep(0.3, 0.8, dragged));
+		core = max(core, (fleck - 0.45) * 1.7 * amount);
+		float edge = max(pixel * 3.0, 0.02);
+		bare = max(bare, smoothstep(0.46, 0.46 + edge, core));
+		float rim = i == 0 ? 0.08 : 0.32;
+		primer = max(primer, smoothstep(rim, rim + edge, core));
+		if (t < 0.95) {
+			bare = max(bare, scratches(q, dent_dir[i].xyz, radius, float(i), pixel) * amount);
+		}
+		scuff = max(scuff, (1.0 - smoothstep(0.2, 1.1, t + ragged * 0.6)) * amount);
+	}
+	primer *= painted_mask;
+	bare *= painted_mask;
+	// Roce y suciedad alrededor del golpe: apaga el brillo sin cambiar el color.
+	albedo *= 1.0 - 0.22 * scuff;
+	roughness = mix(roughness, 0.6, scuff * 0.7);
+	coat *= 1.0 - 0.7 * scuff;
+	albedo = mix(albedo, vec3(0.16, 0.15, 0.13), primer);
+	roughness = mix(roughness, 0.75, primer);
+	metallic *= 1.0 - primer;
+	albedo = mix(albedo, vec3(0.6, 0.62, 0.65), bare);
+	roughness = mix(roughness, 0.38 + 0.25 * value_noise(p * 60.0), bare);
+	metallic = mix(metallic, 0.9, bare);
+	coat *= 1.0 - max(primer, bare);
+
+	float burnt = smoothstep(0.6, 0.85, damage);
+	// Se estira hacia atrás, como lo arrastra el flujo de aire.
+	vec3 from = p - soot_spot.xyz;
+	from.z *= from.z > 0.0 ? 0.7 : 1.6;
+	float reach = length(from) / soot_spot.w;
+	// Más allá de 1.65 el ruido no alcanza a pintar: se ahorran las lecturas.
+	if (burnt > 0.0 && reach < 1.65) {
+		// Varias octavas, giradas para que no se note la grilla del ruido.
+		vec3 turned = mat3(vec3(0.80, 0.36, -0.48), vec3(-0.60, 0.48, -0.64),
+				vec3(0.0, 0.80, 0.60)) * p;
+		float cloud = value_noise(turned * 11.0 + seed) * 0.5 + value_noise(turned * 27.0) * 0.3
+				+ value_noise(turned * 63.0) * 0.2 - 0.5;
+		float streak = value_noise(vec3(p.x * 23.0 + cloud * 2.0, p.y * 23.0, p.z * 4.0 + seed)) - 0.5;
+		// Degradado ancho: el ruido solo lo desfleca, sin recortar manchas.
+		float soot = 1.0 - smoothstep(-0.1, 1.35, reach + cloud * 0.35 + streak * 0.22
+				* smoothstep(0.1, 0.8, reach));
+		soot = clamp(soot * 1.3, 0.0, 1.0) * burnt;
+		albedo = mix(albedo, vec3(0.008, 0.007, 0.006), soot * 0.96);
+		roughness = mix(roughness, 0.95, soot);
+		metallic *= 1.0 - soot;
+		coat *= 1.0 - min(soot * 1.6, 1.0);
+	}
 }
 
 void fragment() {
@@ -39,4 +163,17 @@ void fragment() {
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	CLEARCOAT = mask.b * clearcoat;
 	CLEARCOAT_ROUGHNESS = 0.08;
+	if (damage > 0.0) {
+		vec3 albedo = ALBEDO;
+		float roughness = ROUGHNESS;
+		float metallic = METALLIC;
+		float coat = CLEARCOAT;
+		apply_damage(mask.r, albedo, roughness, metallic, coat);
+		ALBEDO = albedo;
+		ROUGHNESS = roughness;
+		METALLIC = metallic;
+		CLEARCOAT = coat;
+		vec3 change = MODEL_NORMAL_MATRIX * dent_normal(local_position, normalize(local_normal));
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(change, 0.0)).xyz);
+	}
 }

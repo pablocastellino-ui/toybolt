@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Versión | 0.4 (borrador para revisión) |
+| Versión | 0.5 (borrador para revisión) |
 | Fecha | 27/12/2026 |
-| Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-83), [especificación técnica](especificacion-tecnica.md) (DT-08) |
+| Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-84), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
 Define la paleta y las referencias del acabado **juguete realista**. Los colores son puntos de partida: se confirman con la prueba P5.
 
@@ -56,7 +56,7 @@ Cada tipo tiene un color **y** una forma. El color nunca es el único dato (RF-7
 | Especial | `#F7F5F0` | Estrella |
 | Reparación | `#54BAA6` | Cruz |
 
-- La cápsula de powerup es transparente con borde crema, porque su contenido se decide al recogerla. La de reparación usa su color y su cruz.
+- La cápsula de powerup es de máquina expendedora: mitad superior transparente, mitad inferior tinta y aro crema. Adentro lleva un papel plegado, porque su contenido se decide al recogerla. La mitad tinta la recorta sobre los fondos claros (RF-81). La de reparación usa su color y su cruz.
 - Los iconos llevan contorno crema `#F6EFE0` sobre fondos oscuros y contorno tinta `#1B2430` sobre fondos claros. La trampa lo necesita siempre en el HUD.
 - Los peligros del escenario se anuncian con franjas amarillas `#F7C019` y tinta `#1B2430`.
 
@@ -158,13 +158,24 @@ Es un cálculo sobre colores planos. La luz y los reflejos de cada pista los mod
 | Integridad | Aspecto |
 |---|---|
 | 100 a 61 | Intacto |
-| 60 a 31 | Piezas flojas que vibran y chispas ocasionales |
-| 30 a 1 | Humo continuo y piezas torcidas |
-| 0 | Se desarma en piezas |
+| 60 a 31 | Abolladuras, rayones hasta el metal, piezas flojas que vibran y chispas ocasionales |
+| 30 a 1 | Humo continuo, marcas de quemado y piezas torcidas |
+| 0 | Explosión breve; se desarma en piezas |
 
 El daño visible no cambia la forma de colisión ni el manejo. El humo no debe tapar la vista de quien va detrás (RF-81).
 
-**Efectos.** Son físicos con un acento de color: chispas, humo, espuma y piezas que podrían existir en un juguete, más un toque exagerado con el color de su señal (sección 3) para leerse a alta velocidad. Los destellos respetan el ajuste de RF-75.
+**Efectos (RF-84).** Son de estilo realista: explosiones, fuego, chispas, humo, polvo, espuma y restos se ven, iluminan y mueven como los reales, a la escala de la miniatura. No se usan formas geométricas simples, contornos ni colores planos de caricatura. El color de señal (sección 3) queda en el objeto que causa el efecto, como el pegamento violeta, y no tiñe chispas, fuego ni humo. La legibilidad a alta velocidad se logra con contraste y duración (RF-81). Los destellos respetan el ajuste de RF-75.
+
+| Momento | Aspecto |
+|---|---|
+| Cápsula recogida | Cascos, aro y papelitos; en color de reparación si corresponde |
+| Choque e impacto | Chispas incandescentes finas, que pasan de blanco amarillento a naranja y rojo oscuro; si fue un misil, además explosión pequeña con fuego, humo y polvo |
+| Burbuja | Película de jabón con canto irisado y centro limpio, para ver el vehículo |
+| Burbuja rota | La película se rompe en retazos, gotitas y niebla breve |
+| Pegamento | Charco con borde claro, o gotas unidas por hilos en el aire; salpica gotas al pisarlo |
+| Misil roto | Migas de corcho |
+| Turbo | Pila sobre el techo o el ala, con chisporroteo corto |
+| Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas, tornillos y arandelas |
 
 **Personas.** No aparecen. Se sugieren con voces lejanas, sombras y objetos recién usados.
 

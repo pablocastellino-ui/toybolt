@@ -11,9 +11,13 @@ const MSAA: Dictionary[Level, Viewport.MSAA] = {
 	Level.LOW: Viewport.MSAA_DISABLED, Level.MEDIUM: Viewport.MSAA_2X, Level.HIGH: Viewport.MSAA_4X,
 }
 
+## Último nivel aplicado; los efectos ajustan su cantidad con él.
+static var current: Level = Level.HIGH
+
 
 ## El ambiente de la pista debe estar ya en el árbol.
 static func apply(viewport: Viewport, level: Level) -> void:
+	current = level
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZE[level], true)
 	viewport.msaa_3d = MSAA[level]
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if level == Level.LOW \

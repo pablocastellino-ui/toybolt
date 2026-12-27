@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.6 (borrador para revisión) |
-| Fecha | 26/12/2026 |
+| Versión | 0.7 (borrador para revisión) |
+| Fecha | 27/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
 
@@ -32,7 +32,7 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 
 ### Dirección visual
 
-**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz y escala; las formas y proporciones siguen siendo de juguete. No se busca imitar vehículos reales. La paleta y las referencias están en [dirección visual](direccion-visual.md).
+**Juguete realista.** Los vehículos parecen juguetes físicos fotografiados de cerca, en ambientes cotidianos creíbles. El realismo está en materiales, luz, escala y efectos especiales; las formas y proporciones siguen siendo de juguete. No se busca imitar vehículos reales. La paleta y las referencias están en [dirección visual](direccion-visual.md).
 
 | ID | Requisito | Prioridad |
 |---|---|---|
@@ -41,6 +41,7 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 | RF-81 | El detalle visual no dificulta distinguir la pista, los rivales, las cápsulas ni los peligros. | MVP |
 | RF-82 | El daño de un vehículo se ve por etapas en su modelo, sin alterar su manejo ni su colisión. | 1.0 |
 | RF-83 | El jugador elige calidad gráfica Baja, Media o Alta y puede ajustar por separado sombras, reflejos, antialiasing y escala de resolución. | 1.0 |
+| RF-84 | Los efectos especiales (explosiones, fuego, chispas, humo, polvo, salpicaduras, daño y desarme) tienen estilo realista: forma, luz, color y movimiento como los de su equivalente físico, a la escala de la miniatura. No se usan formas ni colores de caricatura. | 1.0 |
 
 ### Público
 

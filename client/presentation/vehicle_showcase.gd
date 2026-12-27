@@ -1,7 +1,7 @@
 extends Node3D
 ## Vitrina del auto o del avión como miniatura de metal sobre una mesa, vista con lente macro.
 ## Argumentos tras "--": --category=ground|air --paint=N --light=N --yaw=GRADOS --pitch=GRADOS --distance=N
-## --shot=RUTA.png (sin interfaz ni movimiento; guarda la imagen y termina).
+## --integrity=N (muestra el daño) --shot=RUTA.png (sin interfaz ni movimiento; guarda la imagen y termina).
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
@@ -13,6 +13,8 @@ const WOOD_ORM: Texture2D = preload("res://assets/kitchen/textures/wood_orm.png"
 
 const SHOT_SIZE: Vector2i = Vector2i(1600, 900)
 const SHOT_FRAMES: int = 40
+## Etapas de daño que recorre la tecla K.
+const INTEGRITY_STEPS: Array[int] = [100, 60, 45, 30, 10]
 
 ## Suelo del vehículo respecto de su centro.
 const TABLE_Y: float = -1.15
@@ -114,6 +116,7 @@ var _yaw: float = 140.0
 var _pitch: float = 18.0
 var _distance: float = 9.5
 var _shot: String = ""
+var _integrity: int = 100
 
 var _smooth_yaw: float
 var _smooth_pitch: float
@@ -173,6 +176,8 @@ func _process(delta: float) -> void:
 			_capture()
 		return
 	_time += delta
+	_vehicle.set_integrity(_integrity, delta)
+	_vehicle.animate(0.0, 0.0, false, delta)
 	if not _dragging:
 		_idle += delta
 		if _idle > IDLE_SECONDS:
@@ -220,6 +225,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_tree().quit()
 			KEY_TAB:
 				_toggle_category()
+			KEY_K:
+				_integrity = INTEGRITY_STEPS[(INTEGRITY_STEPS.find(_integrity) + 1)
+						% INTEGRITY_STEPS.size()]
+				_update_label()
 			KEY_L:
 				_next_light()
 			KEY_LEFT:
@@ -250,6 +259,8 @@ func _read_arguments() -> void:
 			_pitch = clampf(value.to_float(), PITCH_MIN, PITCH_MAX)
 		elif argument.begins_with("--distance="):
 			_distance = clampf(value.to_float(), DISTANCE_MIN, DISTANCE_MAX)
+		elif argument.begins_with("--integrity="):
+			_integrity = clampi(value.to_int(), 0, 100)
 		elif argument.begins_with("--shot="):
 			_shot = argument.trim_prefix("--shot=")
 		else:
@@ -378,8 +389,8 @@ func _build_label() -> void:
 func _update_label() -> void:
 	if _label != null:
 		_label.text = ("Arrastrar: girar   Rueda: zoom   L: luz (%s)   "
-				+ "Tab: auto o avión   "
-				+ "Izquierda/Derecha: color   Esc: salir") % PRESETS[_light]["name"]
+				+ "Tab: auto o avión   K: daño (integridad %d)   "
+				+ "Izquierda/Derecha: color   Esc: salir") % [PRESETS[_light]["name"], _integrity]
 
 
 func _spawn_vehicle() -> void:
@@ -392,6 +403,8 @@ func _spawn_vehicle() -> void:
 	_vehicle.category = _category
 	_vehicle.paint = _paint as ToyPalette.Paint
 	add_child(_vehicle)
+	_vehicle.set_integrity(_integrity, 0.0, true)
+	_vehicle.animate(0.0, 0.0, false, 0.0)
 	_target = TARGET
 	if _category == VehicleState.Category.AIR:
 		_vehicle.rotation_degrees = PLANE_TILT_DEGREES

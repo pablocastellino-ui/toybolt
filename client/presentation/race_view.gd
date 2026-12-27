@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_child(_props)
 	_effects = Effects.new()
 	add_child(_effects)
+	_vehicles.effects = _effects
 	_camera = ChaseCamera.new()
 	add_child(_camera)
 	_hud = RaceHud.new()

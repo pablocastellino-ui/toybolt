@@ -69,28 +69,50 @@ func _handle(event: RaceEvent) -> void:
 		RaceEvent.Type.RESPAWN_STARTED when mine:
 			_hud.announce("Reapareciendo...", 2.0)
 		RaceEvent.Type.CAPSULE_COLLECTED:
-			_effects.pop(event.position, ToyPalette.CREAM)
+			var spot: CapsuleSpot = _source.track.capsules[event.value]
+			_effects.capsule(event.position, spot.type == CapsuleSpot.Type.REPAIR,
+					_floor_below(event.position))
 			_play_near("pick", event.position, mine)
 		RaceEvent.Type.POWERUP_USED:
 			_play_near(_use_sound(event.powerup), event.position, mine)
 		RaceEvent.Type.HIT:
 			var glue: bool = event.value == 0
-			_effects.sparks(event.position, Color("#571F69") if glue else Color("#F7C019"))
-			if not glue:
-				_effects.smoke(event.position)
+			var struck: VehicleState = _source.state.vehicles[event.vehicle_id]
+			if glue:
+				_effects.glue(event.position, _floor_under(event))
+			elif struck.integrity > 0:
+				# Al desarmarse, la explosión la pone WRECKED.
+				if event.powerup == &"cork_missile":
+					_effects.missile_blast(event.position, _floor_under(event))
+				else:
+					_effects.sparks(event.position, 24, _floor_under(event))
+					_effects.smoke(event.position)
 			_play_near("glue" if glue else "hit", event.position, mine)
 		RaceEvent.Type.HIT_ABSORBED:
-			_effects.pop(event.position, Color(0.5, 0.8, 1.0))
+			_effects.shield_pop(event.position)
 			_play_near("bubble", event.position, mine)
 		RaceEvent.Type.MISSILE_DESTROYED:
-			_effects.sparks(event.position, Color("#C89B62"), 12)
+			_effects.cork(event.position, _floor_below(event.position))
 		RaceEvent.Type.WRECKED:
 			var paint: ToyPalette.Paint = _source.paint_of(event.vehicle_id) as ToyPalette.Paint
-			_effects.debris(event.position, ToyPalette.COLORS[paint])
+			_effects.debris(event.position, ToyPalette.COLORS[paint], _floor_under(event))
 			_play_near("hit", event.position, mine)
 		RaceEvent.Type.COLLISION:
-			_effects.sparks(event.position, ToyPalette.CREAM, 8)
+			_effects.sparks(event.position, 8, _floor_under(event))
 			_play_near("bump", event.position, mine or event.other_id == player)
+
+
+## Altura del suelo bajo el vehículo del evento; un avión en el aire no lo tiene.
+func _floor_under(event: RaceEvent) -> float:
+	if _source.state.vehicles[event.vehicle_id].category != VehicleState.Category.GROUND:
+		return -INF
+	return event.position.y - Effects.GROUND_OFFSET
+
+
+## Suelo real bajo un punto, para lo que se rompe a cualquier altura.
+func _floor_below(at: Vector3) -> float:
+	var hit: SimHit = _source.world.raycast(at, at + Vector3.DOWN * 30.0)
+	return hit.position.y if hit.hit else -INF
 
 
 static func _use_sound(powerup: StringName) -> String:

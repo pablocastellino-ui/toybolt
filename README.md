@@ -64,6 +64,8 @@ Los modelos y texturas se generan con Blender 5.3 (`blender` en el PATH o su rut
 blender --background --factory-startup --python art/vehicles/build_hatch.py
 blender --background --factory-startup --python art/vehicles/build_plane.py
 blender --background --factory-startup --python art/kitchen/build_props.py
+blender --background --factory-startup --python art/powerups/build_powerups.py
+blender --background --factory-startup --python art/effects/build_flipbooks.py
 blender --background --factory-startup --python art/kitchen/build_textures.py
 ```
 
@@ -73,7 +75,7 @@ Tras cambiar la geometría, los materiales o la luz de la Cocina hay que hornear
 tools/bake_track.ps1
 ```
 
-El flujo completo, con medidas y materiales, está en `docs/flujo-autos.md` y `docs/flujo-aviones.md`. Para inspeccionar los vehículos en una vitrina (`Tab` cambia entre auto y avión):
+El flujo completo, con medidas y materiales, está en `docs/flujo-autos.md` y `docs/flujo-aviones.md`. Para inspeccionar los vehículos en una vitrina (`Tab` cambia entre auto y avión; `K` recorre las etapas de daño):
 
 ```powershell
 godot --path client res://presentation/vehicle_showcase.tscn
