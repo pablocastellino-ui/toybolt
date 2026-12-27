@@ -18,4 +18,5 @@ static func step(vehicle: VehicleState, input: VehicleInput, config: RaceConfig,
 		AirProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
 	else:
 		GroundProfile.step(vehicle, input, tuning, stats, world, track, SimClock.TICK_DELTA)
+	Respawn.update_crash(vehicle, track)
 	Respawn.update_stuck(vehicle, input, track)

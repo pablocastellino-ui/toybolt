@@ -7,6 +7,8 @@ const STUCK_TICKS: int = 180
 const STUCK_DISTANCE: float = 3.0
 ## Distancia detrás de la meta si todavía no se cruzó ningún punto de control.
 const BEFORE_LINE: float = 12.0
+## Quien cae y ya no baja a esta velocidad golpeó algo, aunque no haya apoyado las ruedas.
+const CRASH_SPEED: float = 5.0
 const LANE_SPACING: float = 2.8
 ## Los aviones necesitan más separación por las alas.
 const AIR_LANE_SPACING: float = 4.8
@@ -21,18 +23,30 @@ static func update(state: VehicleState, input: VehicleInput, tuning: VehicleTuni
 		if state.respawn_ticks == 0:
 			_finish(state, tuning, stats, world, track)
 		return true
-	if input.respawn or state.position.y < track.fall_height \
-			or state.position.y < track.point_at(state.track_offset).y - track.fall_depth:
+	if input.respawn or state.position.y < track.fall_height:
 		begin(state, VehicleState.RespawnCause.MANUAL if input.respawn
 				else VehicleState.RespawnCause.FALL, track)
 		return true
+	if state.position.y < track.point_at(state.track_offset).y - track.fall_depth:
+		state.falling = true
 	return false
+
+
+## Tras mover el vehículo: quien venía cayendo se destruye al golpear el suelo u otra cosa.
+static func update_crash(state: VehicleState, track: TrackDefinition) -> void:
+	if not state.falling or not (state.grounded or state.linear_velocity.y > -CRASH_SPEED):
+		return
+	state.integrity = 0
+	state.grounded = false
+	state.bounce_ticks = 0
+	begin(state, VehicleState.RespawnCause.FALL, track)
 
 
 static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
 		track: TrackDefinition) -> void:
 	state.respawn_ticks = TICKS
 	state.respawn_cause = cause
+	state.falling = false
 	if cause == VehicleState.RespawnCause.WRECK:
 		state.respawn_offset = state.track_offset
 	elif state.checkpoints_passed > 0:
@@ -76,7 +90,8 @@ static func update_stuck(state: VehicleState, input: VehicleInput,
 
 static func _finish(state: VehicleState, tuning: VehicleTuning, stats: VehicleStats,
 		world: SimWorld, track: TrackDefinition) -> void:
-	if state.respawn_cause == VehicleState.RespawnCause.WRECK:
+	# Desarmado o destruido al caer: vuelve sin daño.
+	if state.respawn_cause == VehicleState.RespawnCause.WRECK or state.integrity <= 0:
 		state.integrity = VehicleState.MAX_INTEGRITY
 	var air: bool = tuning.category == VehicleState.Category.AIR
 	var height: float = tuning.level_height(state.flight_level) if air else 0.0

@@ -5,6 +5,9 @@ extends RefCounted
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const SHADER: Shader = preload("res://presentation/toy_vehicle.gdshader")
 const GLASS_SHADER: Shader = preload("res://presentation/toy_glass.gdshader")
+const LAMP_SHADER: Shader = preload("res://presentation/toy_lamp.gdshader")
+## Nombre del material de Blender de la superficie de faros y balizas.
+const LAMP_SURFACE: String = "Lamp"
 
 const MAX_DENTS: int = 8
 ## Lado del volumen de ruido del daño.
@@ -16,6 +19,7 @@ static var _noise: ImageTexture3D
 var _meshes: Dictionary[StringName, Mesh] = {}
 var _material: ShaderMaterial
 var _glass_material: ShaderMaterial
+var _lamp_material: ShaderMaterial
 ## Las piezas que giran usan las mismas texturas, pero no se deforman.
 var _moving_material: ShaderMaterial
 var _dent_points: PackedVector3Array = PackedVector3Array()
@@ -59,13 +63,25 @@ func _setup(paint: ToyPalette.Paint, name: String) -> void:
 	_glass_material = ShaderMaterial.new()
 	_glass_material.shader = GLASS_SHADER
 	_glass_material.set_shader_parameter(&"orm_map", load(base + "_orm.png"))
-	for material: ShaderMaterial in [_material, _glass_material]:
+	_lamp_material = ShaderMaterial.new()
+	_lamp_material.shader = LAMP_SHADER
+	for map: String in ["albedo", "orm", "normal"]:
+		_lamp_material.set_shader_parameter(map + "_map", load(base + "_%s.png" % map))
+	for material: ShaderMaterial in [_material, _glass_material, _lamp_material]:
 		material.set_shader_parameter(&"noise_volume", _noise_volume())
 	_moving_material = _material.duplicate() as ShaderMaterial
 
 
+## La carrocería lleva un material por superficie: las luces, si las hay, tienen el suyo.
 func body() -> MeshInstance3D:
-	return _instance(&"Body", _material)
+	var instance := MeshInstance3D.new()
+	var mesh: Mesh = _meshes[&"Body"]
+	instance.mesh = mesh
+	for surface: int in mesh.get_surface_count():
+		var source: Material = mesh.surface_get_material(surface)
+		var lamp: bool = source != null and source.resource_name == LAMP_SURFACE
+		instance.set_surface_override_material(surface, _lamp_material if lamp else _material)
+	return instance
 
 
 func glass() -> MeshInstance3D:
@@ -116,7 +132,7 @@ func setup_damage(seed_id: int) -> void:
 		cracks.append(Vector4(point.x, point.y, point.z, hit[2] as float))
 	# La carrocería y el vidrio comparten la semilla: se hunden igual.
 	var noise_seed: float = random.randf() * 40.0
-	for material: ShaderMaterial in [_material, _glass_material]:
+	for material: ShaderMaterial in [_material, _glass_material, _lamp_material]:
 		material.set_shader_parameter(&"dent_center", centers)
 		material.set_shader_parameter(&"dent_dir", directions)
 		material.set_shader_parameter(&"dent_count", centers.size())
@@ -130,6 +146,7 @@ func setup_damage(seed_id: int) -> void:
 func set_damage(value: float) -> void:
 	_material.set_shader_parameter(&"damage", value)
 	_glass_material.set_shader_parameter(&"damage", value)
+	_lamp_material.set_shader_parameter(&"damage", value)
 
 
 ## Lugares golpeados, respecto del centro del vehículo.

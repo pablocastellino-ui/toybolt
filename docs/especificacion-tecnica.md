@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.23 (borrador para revisión) |
+| Versión | 0.24 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -165,6 +165,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 - Un choque daña a partir de cierta velocidad de cierre, más al más liviano y con una espera entre golpes de la misma víctima (RF-87).
 - El avión suma al cuerpo un volumen a lo largo de las alas, que gira con el alabeo (RF-89).
 - El nivel de vuelo es parte del estado. Cambia por pulsación de subir o bajar, no por mantener la tecla (RF-88).
+- Rodando, las ruedas buscan suelo hasta 0,6 u más abajo de lo normal (`ground_stick_reach`), para no despegarse en los cambios de pendiente. Debe ser menor que el escalón de cualquier salto: con 1 u, el auto se pegaba al repasador tras el labio y chocaba con la recepción (de 5 a 11 u/s menos en 29 de 32 pasadas de carrera; con 0,6 u, ninguna de 96).
 - Al apoyar tras un salto, parte de la velocidad de caída se devuelve como rebote, una sola vez y con tope. La compresión de la suspensión es visual (RF-90).
 - Marcha en dos ruedas (`Tilt`, RF-96): las rampas llevan la superficie `ramp.tres`. Si las ruedas de un solo lado pisan la rampa y el centro no, o si el cuerpo roza su costado a menos de unos 37°, empiezan 120 pasos en dos ruedas. Las ruedas del lado de la rampa dejan de apoyar, el auto se aparta del borde y conserva la velocidad. La inclinación (30° ± 6°) la dibuja la vista a partir de `tilt_ticks`; no entra en la orientación simulada ni mueve la cámara. El contador viaja en red (protocolo 9).
 - Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
@@ -187,7 +188,7 @@ Cada pista es una escena con estos elementos obligatorios:
 La posición en carrera se ordena por vueltas, puntos de control y distancia hasta el siguiente. Una herramienta de validación rechaza pistas con elementos faltantes, controles inalcanzables o reapariciones dentro de geometría.
 
 - La búsqueda del avance en la curva es local, a partir del valor anterior. Así un recorrido que pasa sobre sí mismo no confunde niveles.
-- Un vehículo reaparece por caída si baja de una altura absoluta (`fall_height`) o si queda cierta distancia por debajo de la curva (`fall_depth`; 9 u en Cocina).
+- Un auto que queda cierta distancia por debajo de la curva (`fall_depth`; 9 u en Cocina) pasa a `falling`: sigue cayendo, sin contar puntos de control. Al golpear algo, `Respawn.update_crash` lo destruye (integridad 0, hechos `WRECKED` y `RESPAWN_STARTED` con causa `FALL`) y vuelve sin daño. Bajar de una altura absoluta (`fall_height`) lo hace reaparecer enseguida, por si no hubiera suelo. `falling` viaja en el estado propio (protocolo 11).
 - Por caída, atasco o pedido manual se vuelve al último punto de control. Al desarmarse, se reaparece en el punto más cercano de la pista.
 - Las pistas heredan de `track_builder.gd` y se inscriben en `track_registry.gd`.
 
@@ -439,12 +440,14 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 |---|---|
 | Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
-| Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Flujo completo en [flujo-autos.md](flujo-autos.md) y [flujo-aviones.md](flujo-aviones.md) |
+| Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Los que tienen luces suman una superficie `Lamp` (`toy_lamp.gdshader`), con las mismas texturas. Flujo completo en [flujo-autos.md](flujo-autos.md) y [flujo-aviones.md](flujo-aviones.md) |
 | Powerups y efectos | Cápsulas, misil, pegamento y pila en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
 | Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
 | Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. Las rampas de salto y los objetos grandes salen de `jumps.glb`. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
+| Ajustes de imagen | `render_pipeline_fixer.gd` los aplica al cargar la pista, solo en el cliente: ACES, resplandor, niebla volumétrica, sombras del sol, agua y oclusión de los materiales. Asigna valores fijos: aplicarlo dos veces da lo mismo. La vitrina conserva su propio ambiente (AgX) |
+| Agua y reflejo plano | `planar_reflection.gd` dibuja la escena desde una cámara espejo en un `SubViewport` HDR, solo mientras el agua está en pantalla. La capa de dibujo 18 excluye el agua y lo que está debajo. Las cáusticas (`caustics.gdshader`) comparten su reloj. Detalle en [flujo-pistas.md](flujo-pistas.md) |
 | Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81). La vitrina `vehicle_showcase.tscn` ya la usa |
 | Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState`; la simulación no cambia. Un valor de daño por vehículo controla abolladuras, pintura saltada, hollín y vidrio rajado en el sombreador (`toy_damage.gdshaderinc`), con golpes distintos según el vehículo. Las chispas y el humo del motor son partículas |
 
@@ -452,7 +455,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 
 Medidos en P5 en el equipo recomendado; falta confirmarlos en el equipo mínimo. El juego empieza en Alta.
 
-La pantalla de opciones se abre desde la preparación y desde la pausa, donde los cambios se ven al momento. Elegir un nivel fija sombras, reflejos, antialiasing y escala de resolución; después cada uno se cambia por separado. La oclusión de contacto y la cantidad de partículas siguen al nivel. Los destellos (RF-75) se ajustan aparte: 0, 50 o 100 %, y atenúan la luz de las explosiones; en Baja no hay esa luz. Todo se guarda en `user://options.json`; un archivo dañado o de otra versión da los valores iniciales.
+La pantalla de opciones se abre desde la preparación y desde la pausa, donde los cambios se ven al momento. Elegir un nivel fija sombras, reflejos, antialiasing y escala de resolución; después cada uno se cambia por separado. La oclusión de contacto, la cantidad de partículas, la niebla, el reflejo del agua, el filtro de sombras y la dispersión bajo la superficie siguen al nivel. Los destellos (RF-75) se ajustan aparte: 0, 50 o 100 %, y atenúan la luz de las explosiones; en Baja no hay esa luz. Todo se guarda en `user://options.json`; un archivo dañado o de otra versión da los valores iniciales.
 
 | Ajuste | Baja | Media | Alta |
 |---|---|---|---|
@@ -461,8 +464,14 @@ La pantalla de opciones se abre desde la preparación y desde la pausa, donde lo
 | Antialiasing | FXAA | MSAA 2x | MSAA 4x |
 | Escala de resolución | 75 % | 100 % | 100 % |
 | Oclusión de contacto (SSAO) | No | Sí | Sí |
-| GPU por fotograma a 1080p, salida de Cocina con 8 autos (mediana) | 1,2 ms | 2,4 ms | 3,4 ms |
-| Memoria de video | 918 MB | 1.034 MB | 1.168 MB |
+| Filtro de sombras suaves | Bajo | Medio | Alto |
+| Niebla volumétrica | No | No | Sí |
+| Reflejo plano del agua | No (sondas) | 50 % de la resolución | 100 % |
+| Dispersión bajo la superficie | No | Media | Alta |
+| GPU por fotograma a 1080p, salida de Cocina con 8 autos (mediana) | 2,0 ms | 4,3 ms | 7,0 ms |
+| Memoria de video | 1.054 MB | 1.232 MB | 1.419 MB |
+
+Antes de las correcciones visuales, la misma medición de 8 segundos daba 1,5, 2,8 y 3,8 ms de GPU, y 1.009, 1.129 y 1.262 MB.
 
 El equipo mínimo apunta a Baja y el recomendado a Alta. La iluminación horneada es la misma en los tres niveles. Ningún nivel oculta rivales, cápsulas ni peligros.
 
@@ -624,7 +633,7 @@ Los autos tardan un 8 % más que los aviones, en carreras de una sola categoría
 
 Con los ocho modelos distintos (cuatro por categoría) el dibujo no cambió: 4,1 ms de GPU antes y después en la misma medición de autos, con 1,26 GB de video. El volumen de choque tampoco, así que estos resultados siguen valiendo.
 
-Dibujo en calidad Alta a 1080p en el equipo recomendado, carrera normal: fotograma de 4,6 ms en autos (p99 5,0 ms) y 4,2 ms en aviones (p99 5,0 ms), con 1,2 GB de video. Paso del servidor: 2,2 ms de media y 4,1 ms en el p99.
+Dibujo en calidad Alta a 1080p en el equipo recomendado, carrera normal, con las correcciones visuales: fotograma de 6,7 ms en autos (p99 9,1 ms) y 6,3 ms en aviones (p99 7,6 ms), con hasta 1,6 GB de video. Son mediciones tomadas justo antes del último ajuste de exposición y energía de los faros, que no agrega trabajo a la GPU. Paso del servidor: 2,2 ms de media y 4,1 ms en el p99.
 
 ---
 

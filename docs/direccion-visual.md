@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.7 (borrador para revisión) |
+| Versión | 0.8 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-84), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
@@ -82,6 +82,10 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 
 **Luz de la Cocina.** A la mañana por la ventana se suman lámparas cálidas: tiras bajo las alacenas (2.700 K) y la colgante de la mesa (3.000 K).
 
+**Imagen de carrera.** Tonos ACES con exposición 0,85 y blanco 6: con más exposición, la mesada al sol lava la guía (RF-85). El resplandor queda reservado para lo que emite luz (ventana, lámparas, faros, fuego): una carrocería o una mesa iluminada no debe brillar. La niebla es apenas visible y cálida, y nunca tapa rivales ni curvas (RF-81).
+
+**Agua de la fuente.** Mirada de frente deja ver el fondo de acero con cáusticas suaves que se mueven; mirada de canto refleja la cocina y a los autos que saltan. Las cáusticas son curvas y tenues: si las líneas son rectas o muy marcadas, parece vidrio rajado.
+
 ---
 
 ## 5. Interfaz
@@ -113,6 +117,10 @@ Valores iniciales de `StandardMaterial3D`.
 | Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
 
 Los autos rojo, azul, violeta y blanco llevan escamas de metal muy sutiles, como una miniatura de colección; los valores están en [flujo-autos.md](flujo-autos.md). El resto del metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste es de **uso leve**, sin cubrir más del 10 % del vehículo. El auto actual es de colección: tiene pelos de lustrado, polvo en las uniones y huellas en los vidrios, casi sin pintura saltada.
+
+- **Luz de borde:** 0,25, teñida al 60 % con el color de la pintura. Separa la silueta del fondo sin dibujar un contorno.
+- **Faros, luces traseras y baliza:** plástico translúcido encendido, con emisión 1,3 y dispersión bajo la superficie. Más energía quema el rojo y el ámbar hacia el blanco. Se apagan con daño alto.
+- **Dispersión bajo la superficie:** solo en esas luces, la naranja y el terrón de azúcar. Nunca en carrocerías, fuselajes, metal ni madera.
 
 ---
 

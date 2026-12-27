@@ -8,7 +8,7 @@ Cómo se hizo el auto "hatch" y cómo repetirlo con otro modelo. Los nombres de 
 | Los otros tres autos (`bpy`) | `build_buggy.py`, `build_roadster.py`, `build_pickup.py` y sus piezas comunes en `car_kit.py` (sección 5) |
 | Funciones comunes de los vehículos (`bpy`) | `art/vehicles/toy_kit.py` |
 | Modelo y texturas | `client/assets/vehicles/hatch/` |
-| Pintura y cristal | `client/presentation/toy_vehicle.gdshader`, `toy_glass.gdshader` |
+| Pintura, cristal y luces | `client/presentation/toy_vehicle.gdshader`, `toy_glass.gdshader`, `toy_lamp.gdshader` |
 | Montaje en el juego | `client/presentation/hatch_model.gd`, `car_model.gd`, `toy_model.gd`, `vehicle_models.gd`, `vehicle_view.gd` |
 | Vitrina con lente macro | `client/presentation/vehicle_showcase.tscn` y `.gd`, `studio_sky.gdshader` |
 
@@ -58,7 +58,9 @@ Se modela en unidades del juego, con **Unit Scale** 1, y no se escala en Godot: 
 - **Ruedas:** neumático de goma mate (`Roughness` 0,82) con surcos simples y llanta de plástico duro brillante, con cinco agujeros reales. Un neumático de plástico brillante se lee como juguete económico, no como miniatura de colección.
 - **Cristales:** una pieza de plástico detrás de la chapa, apenas curva. En Cycles lleva `Transmission Weight` 1 e `IOR` 1,49 (acrílico). En Godot es un tinte transparente con el reflejo de ese índice, sin refracción: desviar el fondo exige leer la pantalla y apenas se nota en una pieza tan fina.
 
-Presupuesto: 13.762 triángulos con cuatro ruedas (máximo 15.000) y 2 materiales.
+- **Luces:** faros, luces traseras y ámbar son una segunda superficie de `Body`, con el material `Lamp`. `split_lamps()` de `toy_kit.py` la separa después de hornear, así que comparte UV y texturas.
+
+Presupuesto: 13.762 triángulos con cuatro ruedas (máximo 15.000) y 2 materiales, más el de las luces.
 
 ---
 
@@ -100,8 +102,18 @@ El script ya hace estos pasos; la lista sirve para un modelo hecho a mano.
 - [ ] Frente hacia +Y en Blender: con **+Y Up** queda en -Z, el frente de Godot.
 - [ ] Objetos `Body`, `Wheel` y `Glass`; un solo mapa UV, sin superposiciones.
 - [ ] Pivotes: carrocería en el centro del vehículo y rueda en su eje, con la cara exterior hacia +X.
-- [ ] Materiales en **Placeholder**: los de Godot los asigna `toy_model.gd`.
+- [ ] Materiales en **Export**, sin texturas, con los nombres `Opaque`, `Glass` y `Lamp`: los de Godot los asigna `toy_model.gd` por superficie. En Blender 5.3, **Placeholder** no escribe los nombres.
 - [ ] Texturas: albedo en sRGB; ORM (oclusión, rugosidad, metálico), normales (OpenGL, +Y) y máscara en **Non-Color**.
+
+### Desgaste, borde y luces en Godot
+
+| Parámetro | Archivo | Valor | Efecto |
+|---|---|---:|---|
+| `grain_strength` | `toy_vehicle.gdshader` | 0,15 | Micrograno en rugosidad y color; se apaga de lejos para no titilar |
+| `grime_strength` | `toy_vehicle.gdshader` | 0,2 | Motas mates en menos del 10 % de la superficie |
+| `rim_amount`, `rim_tint` | `toy_vehicle.gdshader` | 0,25 y 0,6 | Luz de borde |
+| `lamp_energy` | `toy_lamp.gdshader` | 1,3 | Emisión de las luces |
+| `scattering` | `toy_lamp.gdshader` | 0,35 | Dispersión bajo la superficie |
 
 ---
 

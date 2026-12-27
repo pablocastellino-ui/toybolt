@@ -64,7 +64,7 @@ Se modela en unidades del juego, con **Unit Scale** 1, y no se escala en Godot, 
 
 **Ventanillas:** de acrílico ahumado detrás de la chapa, con el habitáculo hueco. En un avión comercial 1:400 convendría pintarlas: miden menos de 1 mm y el acrílico no se distingue. En uno de este tamaño, el espesor de la chapa es lo que delata la miniatura.
 
-Presupuesto: 9.883 triángulos (máximo 15.000) y 2 materiales.
+Presupuesto: 9.883 triángulos (máximo 15.000) y 2 materiales, más el de la baliza.
 
 ---
 
@@ -90,6 +90,7 @@ Vale la lista de [flujo-autos.md](flujo-autos.md), con estos cambios:
 
 - [ ] Objetos `Body`, `Propeller` y `Glass`, sin jerarquía: `vehicle_view.gd` monta la hélice en su eje.
 - [ ] Pivote de la carrocería en el centro de gravedad y de la hélice en su eje.
+- [ ] Superficie `Lamp` solo si hay una luz: hoy la tiene la baliza de `plane`. `fighter`, `biplane` y `seaplane` no llevan luces.
 - [ ] Encastre del soporte en la panza (`socket` en `plane_model.gd`); si se mueve, cambiar los dos.
 
 ---

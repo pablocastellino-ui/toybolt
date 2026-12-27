@@ -19,7 +19,8 @@ var corridor_max_height: float = 18.0
 var spawns: Array[Transform3D] = []
 ## Por debajo de esta altura el vehículo reaparece.
 var fall_height: float = -15.0
-## También reaparece quien cae esta distancia por debajo de la curva (pistas en varios niveles).
+## Quien cae esta distancia por debajo de la curva ya no vuelve: sigue hasta el suelo, se
+## destruye y reaparece (pistas en varios niveles).
 var fall_depth: float = INF
 ## Distancias sobre la curva, en orden creciente; la primera es la meta.
 var checkpoints: PackedFloat32Array = PackedFloat32Array([0.0])

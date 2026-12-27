@@ -41,12 +41,14 @@ const LOOSE_ZONES: Array[Dictionary] = [
 ## Sin barandas, un vehículo puede alejarse bastante y seguir contando controles.
 const GATE_HALF_WIDTH: float = 28.0
 const CORRIDOR_HALF_WIDTH: float = 28.0
-## Una caída mayor que esta por debajo de la pista hace reaparecer.
+## Una caída mayor que esta por debajo de la pista termina en choque contra el suelo.
 const FALL_DEPTH: float = 9.0
 ## Escena visual con la luz horneada (tools/bake_track.ps1). Se carga con load() y solo en
 ## el cliente: el servidor no lleva arte.
 const AMBIENCE: String = "res://presentation/kitchen_ambience.gd"
 const BAKED_SCENE: String = "res://content/tracks/kitchen/kitchen_baked.tscn"
+## Ajustes de dibujo (tonos, resplandor, niebla, sombras y agua); también solo en el cliente.
+const RENDER_FIXER: String = "res://presentation/render_pipeline_fixer.gd"
 
 
 func _populate() -> void:
@@ -85,6 +87,7 @@ func add_lighting() -> void:
 	if not ResourceLoader.exists(BAKED_SCENE):
 		add_lights(self)
 		_add_guide()
+		_fix_rendering()
 		return
 	for child: Node in get_children():
 		if child is GeometryInstance3D:
@@ -94,6 +97,14 @@ func add_lighting() -> void:
 	add_child(baked)
 	_add_guide()
 	_add_ambience(baked)
+	_fix_rendering()
+
+
+func _fix_rendering() -> void:
+	var fixer: Node = (load(RENDER_FIXER) as GDScript).new()
+	fixer.name = "RenderFixer"
+	add_child(fixer)
+	fixer.call(&"apply", self)
 
 
 # Luz de ventana que varía, sensores en los labios y recorrido de cámara. Con load(): el
@@ -145,10 +156,6 @@ func add_lights(parent: Node3D) -> void:
 	environment.sky = Sky.new()
 	environment.sky.sky_material = sky_material
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	# Conserva la saturación de los autos sin quemar las paredes al sol.
-	environment.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
-	environment.tonemap_white = 1.6
-	environment.tonemap_exposure = 1.45
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	parent.add_child(world_environment)

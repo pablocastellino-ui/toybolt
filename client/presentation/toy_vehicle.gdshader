@@ -16,6 +16,12 @@ uniform float flake_metallic : hint_range(0.0, 1.0) = 0.3;
 uniform float flake_scale = 1800.0;
 // Hollín del motor: centro y alcance.
 uniform vec4 soot_spot = vec4(0.0, 0.0, -1.4, 0.9);
+// Luz de borde que separa la silueta del fondo.
+uniform float rim_amount : hint_range(0.0, 1.0) = 0.25;
+uniform float rim_tint : hint_range(0.0, 1.0) = 0.6;
+// Micrograno de la pintura y motas de suciedad.
+uniform float grain_strength : hint_range(0.0, 1.0) = 0.15;
+uniform float grime_strength : hint_range(0.0, 1.0) = 0.2;
 
 #include "toy_damage.gdshaderinc"
 
@@ -61,6 +67,25 @@ float scratches(vec3 q, vec3 inward, float radius, float index, float pixel) {
 	}
 	// De lejos son más finos que un píxel: se apagan en vez de titilar.
 	return result * (1.0 - smoothstep(0.008, 0.02, pixel));
+}
+
+// Uso: solo aclara u oscurece, sin cambiar el color que identifica al vehículo. Las motas
+// cubren menos del 10 % y todo se apaga de lejos para no titilar.
+void apply_wear(vec3 p, inout vec3 albedo, inout float roughness, inout float coat) {
+	float pixel = length(fwidth(p));
+	float fine = 1.0 - smoothstep(0.006, 0.016, pixel);
+	if (grain_strength > 0.0 && fine > 0.0) {
+		float grain = (value_noise(p * 55.0) - 0.5) * fine * grain_strength;
+		roughness = clamp(roughness + grain * 0.5, 0.04, 1.0);
+		albedo *= 1.0 + grain * 0.12;
+	}
+	float near = 1.0 - smoothstep(0.04, 0.12, pixel);
+	if (grime_strength > 0.0 && near > 0.0) {
+		float grime = smoothstep(0.76, 0.9, value_noise(p * 3.3 + 17.0)) * near * grime_strength;
+		albedo *= 1.0 - grime * 0.6;
+		roughness = mix(roughness, 0.8, grime);
+		coat *= 1.0 - grime;
+	}
 }
 
 // Pintura saltada, imprimación, rayones y hollín sobre el material intacto.
@@ -163,6 +188,18 @@ void fragment() {
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	CLEARCOAT = mask.b * clearcoat;
 	CLEARCOAT_ROUGHNESS = 0.08;
+	AO_LIGHT_AFFECT = 0.2;
+	RIM = rim_amount;
+	RIM_TINT = rim_tint;
+	{
+		vec3 albedo = ALBEDO;
+		float roughness = ROUGHNESS;
+		float coat = CLEARCOAT;
+		apply_wear(local_position, albedo, roughness, coat);
+		ALBEDO = albedo;
+		ROUGHNESS = roughness;
+		CLEARCOAT = coat;
+	}
 	if (damage > 0.0) {
 		vec3 albedo = ALBEDO;
 		float roughness = ROUGHNESS;

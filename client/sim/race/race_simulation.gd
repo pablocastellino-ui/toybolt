@@ -145,6 +145,9 @@ func _move(vehicle: VehicleState, input: VehicleInput, events: Array[RaceEvent])
 		events.append(RaceEvent.new(state.tick, RaceEvent.Type.LANDED, vehicle.id,
 				vehicle.position, roundi(vehicle.landing_speed)))
 	if was_waiting != (vehicle.respawn_ticks > 0):
+		if not was_waiting and vehicle.integrity <= 0:
+			events.append(RaceEvent.new(state.tick, RaceEvent.Type.WRECKED, vehicle.id,
+					vehicle.position))
 		events.append(RaceEvent.new(state.tick,
 				RaceEvent.Type.RESPAWNED if was_waiting else RaceEvent.Type.RESPAWN_STARTED,
 				vehicle.id, vehicle.position, vehicle.respawn_cause))

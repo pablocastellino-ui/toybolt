@@ -12,6 +12,8 @@ Cómo están hechos los saltos de la Cocina y cómo agregar otro. Los nombres de
 | Lugar y colisión de los objetos grandes | `GIANTS` en `kitchen_props.gd` |
 | Guía virtual sobre las rampas | `track_guide.gd` |
 | Luz y horneado | `add_lights()` en `kitchen_track.gd`, `client/tools/bake_track.gd` |
+| Tonos, resplandor, niebla, sombras, agua y cáusticas | `client/presentation/render_pipeline_fixer.gd` |
+| Reflejo del agua | `planar_reflection.gd` y `.gdshader`; cáusticas en `caustics.gdshader` |
 | Luz que varía, detección de saltos y recorrido | `client/presentation/kitchen_ambience.gd` |
 
 ## Decisiones
@@ -45,9 +47,9 @@ Distancia del labio al apoyo, medida con la simulación del juego y el auto equi
 
 | Salto | A 60 u/s | Con turbo (90 u/s) |
 |---|---:|---:|
-| `repasador` | 22 | 39 |
+| `repasador` | 28 | 52 |
 | `fuente` | 39 | 73 |
-| `tabla` | 32 | 64 |
+| `tabla` | 34 | 64 |
 
 ### Reglas de la rampa
 
@@ -57,6 +59,7 @@ Distancia del labio al apoyo, medida con la simulación del juego y el auto equi
 - **Recepción espejada,** desde la altura del labio hasta quedar tangente al mueble.
 - **Altura máxima de 4 unidades** donde pasan aviones.
 - **80 unidades rectas antes y después,** sin obstáculos sueltos (`LOOSE_ZONES`).
+- **Escalón del labio al objeto de más de 0,6 unidades** (`height` menos `bottom`). Con menos, el auto se pega al objeto y choca con la recepción.
 - **Ningún punto de control sobre el salto.**
 
 En 5 de 329 pasadas simuladas el auto se frenaba cerca del labio. Se corrigió en `SimWorld.sweep_sphere`; lo cubre `test_grazing_a_curved_ramp_never_stops_the_car`.
@@ -69,7 +72,7 @@ En 5 de 329 pasadas simuladas el auto se frenaba cerca del labio. Se corrigió e
 blender --background --factory-startup --python art/kitchen/build_jumps.py -- --render C:/temp/kit.png
 ```
 
-Escribe `jumps.glb` y, con `--render`, una vista de control. No hornea texturas: cada material lleva el nombre de una familia de `bake_track.gd` (`plastic`, `wood`, `steel`, `cloth`, `ceramic`, `painted`, `water`), que pone las texturas. El color va por vértice y las UV están en unidades.
+Escribe `jumps.glb` y, con `--render`, una vista de control. No hornea texturas: cada material lleva el nombre de una familia de `bake_track.gd` (`plastic`, `wood`, `steel`, `cloth`, `ceramic`, `painted`, `water`), que pone las texturas. La fuente se exporta en tres mallas con el mismo origen: `jump_fuente` (rampas), `WaterBasin_fuente` (recipiente) y `ReflectionPlane_fuente` (lámina de agua plana, normales hacia +Y en Godot). El color va por vértice y las UV están en unidades.
 
 | Efecto | Dónde | Cómo |
 |---|---|---|
@@ -95,7 +98,7 @@ Los objetos grandes (taza, jarra, frasco, tostadora, pava, cuchara, pote de uten
 
 - Las lámparas cálidas solo se hornean: no cuestan nada por fotograma y los autos las reciben por las sondas. De día se notan bajo las alacenas y en la pantalla de la lámpara; más energía sobre la mesa lava la madera.
 - **`LightmapGI`, no `SDFGI` ni `VoxelGI`.** El escenario no se mueve y el horneado da rebote de calidad. `SDFGI` filtra luz por láminas finas y `VoxelGI` cubriría 680 unidades con vóxeles demasiado grandes.
-- `Tonemap Mode` sigue en `Reinhard`, que conserva los colores que distinguen a los autos.
+- `Tonemap Mode` es `ACES`, con `Exposure` 0,85 y `White` 6. No se hornea: lo asigna `render_pipeline_fixer.gd`.
 - En carrera no hay desenfoque ni corte lateral: tapan rivales y quitan el control (RF-81).
 
 `kitchen_ambience.gd` solo existe en el cliente y no toca la simulación. La pista lo crea junto con la escena horneada y la vista de carrera lo encuentra por el grupo `track_ambience`.
@@ -108,6 +111,36 @@ Los objetos grandes (taza, jarra, frasco, tostadora, pava, cuchara, pote de uten
 | Recorrido | `start_tour()` recorre el trazado; `ui_accept` pausa y `ui_cancel` sale. Para verlo: `tools/visual_bench.tscn -- --tour --no-hud --seconds=60` |
 
 El tiempo en el aire es para efectos y cámara. Si algún día da puntos o turbo, debe salir de `VehicleState.air_ticks` en el servidor.
+
+### Ajustes de `render_pipeline_fixer.gd`
+
+`kitchen_track.gd` lo crea al mostrar la escena horneada y llama a `apply(root)`. No existe en el servidor.
+
+| Ajuste | Valor |
+|---|---|
+| Sombras del sol | 4 divisiones con `blend_splits`, distancia 220, `shadow_bias` 0,03, `shadow_normal_bias` 1,5, `light_angular_distance` 0,5, `shadow_blur` 1 |
+| Resplandor | Umbral 1,2, intensidad 0,25, mezcla `Screen` |
+| Niebla volumétrica | Densidad 0,0008, anisotropía 0,5, largo 260, solo en Alta |
+| Fondo | `BG_SKY` con el cielo del ambiente y `volumetric_fog_sky_affect` 0: con niebla, Godot 4.7.2 oscurece un fondo `BG_COLOR` |
+| Oclusión en la luz directa | `ao_light_affect` 0,2 |
+
+### Agua, reflejo y cáusticas
+
+El fixer reconoce las mallas por el comienzo del nombre:
+
+| Nombre | Qué recibe |
+|---|---|
+| `ReflectionPlane…` | Material de agua y un hijo `PlanarReflection` |
+| `WaterBasin…` | Cáusticas como `material_overlay`. Toma la altura del agua del `ReflectionPlane` con el mismo final de nombre |
+
+- **Cámara espejo:** copia la cámara activa en cada fotograma. Godot no tiene plano cercano oblicuo, así que se corta a la profundidad de la esquina más cercana del agua. Lo que queda debajo del agua va en la capa 18, que la cámara espejo no dibuja; `bake_track.gd` la asigna.
+- **Resolución:** `resolution_scale`, de 0,5 a 1, sobre la de la vista principal. Se ajusta sola al cambiar la ventana. La calidad gráfica la fija al cargar y al cambiar de nivel.
+- **Actualización:** `UPDATE_ALWAYS` mientras el agua está en pantalla y `UPDATE_DISABLED` fuera de ella.
+- **Costo:** es un segundo dibujo de la escena. Con el agua a la vista en Alta, el fotograma mide 10,4 ms a 1080p en el equipo recomendado (en Media, 5,9 ms). Conviene una sola superficie reflectante a la vista.
+
+**Agregar otra superficie:** exportar una lámina horizontal `ReflectionPlane_nombre` y, si tiene fondo, `WaterBasin_nombre`; y hornear. Si `nombre` es el `model` de un salto, `bake_track.gd` las encuentra solo; para otro objeto hay que agregarlas allí con `_add_water()` y `_add_basin()`.
+
+La validación en pantalla está en [checklist-visual.md](checklist-visual.md).
 
 ---
 

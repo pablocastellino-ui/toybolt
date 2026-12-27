@@ -327,23 +327,76 @@ func test_kitchen_jumps_land_on_the_road() -> void:
 					"rampa %.0f a %.0f: no aterriza" % [start, speed])
 
 
-func test_kitchen_fall_from_table_respawns() -> void:
+## Pegado al objeto del hueco, el auto bajaba tras el labio y chocaba con la recepción.
+func test_kitchen_jumps_do_not_hit_the_far_side() -> void:
 	_load("kitchen")
+	for ramp: Dictionary in Road.RAMPS:
+		if not ramp.has("gap"):
+			continue
+		var start: float = _track.closest_offset(ramp["at"])
+		var forward: Vector3 = _track.direction_at(start)
+		var lip: float = float(ramp["length"])
+		for speed: float in [55.0, 60.0, 70.0, 90.0]:
+			var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
+			var vehicle: VehicleState = simulation.state.vehicles[0]
+			VehicleMotion.place(vehicle, _track.point_at(start - 4.0), forward,
+					_config.ground_tuning, simulation.config.participants[0].stats, _world)
+			vehicle.track_offset = start - 4.0
+			var input := VehicleInput.new()
+			var hardest: float = 0.0
+			for tick: int in 120:
+				var along: float = (vehicle.position - _track.point_at(start)).dot(forward)
+				if along < lip:
+					vehicle.linear_velocity = forward * speed if tick == 0 \
+							else vehicle.linear_velocity.normalized() * speed
+				var before: float = vehicle.linear_velocity.dot(forward)
+				simulation.step({0: input} as Dictionary[int, VehicleInput])
+				if along > lip and along < lip + float(ramp["gap"]) + 4.0:
+					hardest = maxf(hardest, before - vehicle.linear_velocity.dot(forward))
+			assert_true(hardest < 1.5, "%s a %.0f: pierde %.1f u/s de golpe"
+					% [ramp["model"], speed, hardest])
+
+
+## Quien cae de un mueble llega al suelo, se destruye ahí y vuelve sano a su último control.
+func test_kitchen_fall_ends_on_the_floor() -> void:
+	_load("kitchen")
+	for from: Vector3 in [Vector3(-30, 30, 223), Vector3(-90, 30, -80), Vector3(200, 33, 183)]:
+		for side: float in [-1.0, 1.0]:
+			_check_fall(_track.closest_offset(from), side)
+
+
+func _check_fall(offset: float, side: float) -> void:
 	var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 	var vehicle: VehicleState = simulation.state.vehicles[0]
-	var offset: float = _track.closest_offset(Vector3(-30, 30, 223))
-	VehicleMotion.place(vehicle, _track.point_at(offset), _track.side_at(offset),
+	VehicleMotion.place(vehicle, _track.point_at(offset), _track.side_at(offset) * side,
 			_config.ground_tuning, simulation.config.participants[0].stats, _world)
 	vehicle.track_offset = offset
+	vehicle.linear_velocity = _track.side_at(offset) * side * 40.0
 	var input := VehicleInput.new()
 	input.throttle = 1.0
-	var inputs: Dictionary[int, VehicleInput] = {0: input}
-	var cause: int = -1
-	for tick: int in 180:
-		for event: RaceEvent in simulation.step(inputs):
-			if event.type == RaceEvent.Type.RESPAWN_STARTED and cause < 0:
-				cause = event.value
-	assert_equal(cause, VehicleState.RespawnCause.FALL, "caída desde la mesa")
+	var name: String = "caída en %.0f, lado %+.0f" % [offset, side]
+	var seen: Array[int] = []
+	for tick: int in 400:
+		var fell: bool = vehicle.falling
+		for event: RaceEvent in simulation.step({0: input} as Dictionary[int, VehicleInput]):
+			if event.type in [RaceEvent.Type.WRECKED, RaceEvent.Type.RESPAWN_STARTED,
+					RaceEvent.Type.RESPAWNED]:
+				seen.append(event.type)
+			if event.type == RaceEvent.Type.RESPAWN_STARTED:
+				assert_true(fell, name + ": venía cayendo")
+				assert_equal(event.value, VehicleState.RespawnCause.FALL, name + ": causa")
+				assert_equal(vehicle.integrity, 0, name + ": destruido")
+				var below: SimHit = _world.raycast(event.position,
+						event.position + Vector3.DOWN * 3.0)
+				assert_true(below.hit, "%s: a %.1f de altura no hay suelo debajo"
+						% [name, event.position.y])
+			if event.type == RaceEvent.Type.RESPAWNED:
+				assert_equal(vehicle.integrity, VehicleState.MAX_INTEGRITY, name + ": sano")
+				assert_true(not vehicle.falling, name + ": ya no cae")
+		if RaceEvent.Type.RESPAWNED in seen:
+			break
+	assert_equal(seen, [RaceEvent.Type.WRECKED, RaceEvent.Type.RESPAWN_STARTED,
+			RaceEvent.Type.RESPAWNED] as Array[int], name)
 
 
 func test_kitchen_plan_and_slopes_are_drivable() -> void:

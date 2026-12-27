@@ -50,9 +50,14 @@ func test_jump_models_match_their_collision() -> void:
 			continue
 		jumps += 1
 		var mesh: Mesh = models["jump_%s" % ramp["model"]]
+		# El salto con agua se compone de las rampas, la lámina y la fuente, con un mismo origen.
 		var vertices := PackedVector3Array()
-		for surface: int in mesh.get_surface_count():
-			vertices.append_array(mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX])
+		for prefix: String in ["jump_%s", "ReflectionPlane_%s", "WaterBasin_%s"]:
+			var part: Mesh = models.get(prefix % ramp["model"])
+			if part == null:
+				continue
+			for surface: int in part.get_surface_count():
+				vertices.append_array(part.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX])
 		assert_near(mesh.get_aabb().end.x, TrackBuilder.ramp_span(ramp), 0.1,
 				"largo de %s" % ramp["model"])
 		var parts: Array[PackedVector2Array] = TrackBuilder.jump_profile(ramp)

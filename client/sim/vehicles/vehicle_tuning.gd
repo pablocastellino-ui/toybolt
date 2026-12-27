@@ -63,7 +63,9 @@ extends Resource
 @export var air_align_rate: float = 2.0
 @export var air_turn_factor: float = 0.35
 ## Margen de apoyo extra mientras ya se rodaba, para no despegarse en cambios de pendiente.
-@export var ground_stick_reach: float = 1.0
+## Menor que el escalón de cualquier salto: si no, tras el labio el auto baja al hueco y choca
+## con la recepción.
+@export var ground_stick_reach: float = 0.6
 ## Aceleración extra hacia el suelo dentro de ese margen.
 @export var ground_stick_acceleration: float = 150.0
 

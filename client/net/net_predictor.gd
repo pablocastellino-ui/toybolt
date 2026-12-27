@@ -19,7 +19,7 @@ const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"bubble_ti
 	&"slow_ticks", &"respawn_ticks", &"immunity_ticks", &"integrity", &"inventory",
 	&"finish_tick", &"checkpoints_passed", &"use_held", &"bump_ticks", &"air_ticks",
 	&"bounce_ticks", &"flight_level", &"pitch_held", &"must_return", &"stagger_ticks", &"smoke_ticks",
-	&"burst_ticks", &"tilt_ticks"]
+	&"burst_ticks", &"tilt_ticks", &"falling"]
 
 var config: RaceConfig
 var world: SimWorld
@@ -321,6 +321,8 @@ func _step() -> void:
 			_show(RaceEvent.new(tick, RaceEvent.Type.LANDED, own_id, own.position,
 					roundi(own.landing_speed)))
 		if was_waiting != (own.respawn_ticks > 0):
+			if not was_waiting and own.integrity <= 0:
+				_show(RaceEvent.new(tick, RaceEvent.Type.WRECKED, own_id, own.position))
 			_show(RaceEvent.new(tick, RaceEvent.Type.RESPAWNED if was_waiting
 					else RaceEvent.Type.RESPAWN_STARTED, own_id, own.position,
 					own.respawn_cause))

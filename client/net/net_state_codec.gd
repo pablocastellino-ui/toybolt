@@ -410,11 +410,11 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 			| (OWN_FLIGHT if vehicle.flight_level != 0 or vehicle.pitch_held != 0 else 0) \
 			| (OWN_EXIT if vehicle.exit_offset >= 0.0 else 0)
 	writer.u16(mask)
-	writer.u8((1 if vehicle.grounded else 0) | (2 if vehicle.checkpoint_missed else 0)
+	writer.u16((1 if vehicle.grounded else 0) | (2 if vehicle.checkpoint_missed else 0)
 			| (4 if vehicle.use_held else 0) | (8 if vehicle.must_return else 0)
 			| (16 if vehicle.stagger_ticks != 0 else 0)
 			| (32 if vehicle.smoke_ticks != 0 else 0) | (64 if vehicle.burst_ticks != 0 else 0)
-			| (128 if vehicle.tilt_ticks != 0 else 0))
+			| (128 if vehicle.tilt_ticks != 0 else 0) | (256 if vehicle.falling else 0))
 	writer.vector3(vehicle.position)
 	var rotation: Quaternion = vehicle.rotation
 	writer.f32(rotation.x)
@@ -479,7 +479,8 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 
 static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 	var mask: int = reader.u16()
-	var flags: int = reader.u8()
+	var flags: int = reader.ranged(reader.u16(), 0, 511)
+	vehicle.falling = flags & 256 != 0
 	vehicle.grounded = flags & 1 != 0
 	vehicle.checkpoint_missed = flags & 2 != 0
 	vehicle.use_held = flags & 4 != 0

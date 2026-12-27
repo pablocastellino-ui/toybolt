@@ -28,7 +28,7 @@ static func update(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		vehicle: VehicleState, events: Array[RaceEvent]) -> void:
 	var old: float = vehicle.track_offset
 	vehicle.track_offset = track.closest_offset_near(vehicle.position, old)
-	if vehicle.is_finished() or vehicle.respawn_ticks > 0:
+	if vehicle.is_finished() or vehicle.respawn_ticks > 0 or vehicle.falling:
 		vehicle.wrong_way_ticks = 0
 		return
 	var relocated: bool = (state.tick + vehicle.id) % RELOCATE_TICKS == 0 \

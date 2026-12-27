@@ -45,6 +45,8 @@ var stuck_ticks: int = 0
 var stuck_anchor: Vector3 = Vector3.ZERO
 var respawn_cause: RespawnCause = RespawnCause.NONE
 var respawn_offset: float = 0.0
+## Cayó de la pista: sigue cayendo hasta golpear algo y se destruye.
+var falling: bool = false
 
 var immunity_ticks: int = 0
 var bubble_ticks: int = 0

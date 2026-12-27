@@ -626,6 +626,21 @@ def preview(body, moving, glass, places, image, blend):
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend))
 
 
+def split_lamps(ob, lamp):
+    """Faros, pilotos y balizas pasan a un segundo material, con las mismas UV y texturas.
+    Se llama después de hornear: bake() deja un solo material."""
+    part = ob.data.attributes.get("part")
+    assert part and part.domain == "FACE" and len(part.data) == len(ob.data.polygons), \
+        "falta el atributo por cara \"part\""
+    values = np.empty(len(part.data), np.int32)
+    part.data.foreach_get("value", values)
+    lit = np.isin(values, (HEADLIGHT, TAILLIGHT, AMBER))
+    if lit.any():
+        ob.data.materials.append(lamp)
+        ob.data.polygons.foreach_set("material_index", lit.astype(np.int32))
+        ob.data.update()
+
+
 def run(build, paint_maps, places):
     """build() devuelve carrocería, pieza móvil (rueda o hélice) y vidrio."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -663,17 +678,22 @@ def run(build, paint_maps, places):
             np.savez(CACHE, **maps)
     write_textures(maps, paint_maps)
 
-    # Dos materiales: el opaco, compartido por carrocería y ruedas, y el del vidrio.
-    opaque, clear = bpy.data.materials.new("Opaque"), bpy.data.materials.new("Glass")
+    # Materiales: el opaco, compartido por carrocería y ruedas, el de las lámparas de la
+    # carrocería y el del vidrio.
+    # Van sin texturas: el juego pone las suyas y reconoce cada superficie por el nombre.
+    opaque, clear, lamp = (bpy.data.materials.new(name) for name in ("Opaque", "Glass", "Lamp"))
+    for material in (opaque, clear, lamp):
+        material.use_backface_culling = True
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objects:
         ob.data.materials.clear()
         ob.data.materials.append(clear if ob == glass else opaque)
         ob.select_set(True)
+    split_lamps(body, lamp)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NAME + ".glb"), export_format="GLB",
                               use_selection=True, export_apply=True, export_yup=True,
                               export_normals=True, export_tangents=True,
-                              export_materials="PLACEHOLDER", export_animations=False)
+                              export_materials="EXPORT", export_animations=False)
     if image or blend:
         preview(body, moving, glass, places, image, blend)
         log("vista previa")

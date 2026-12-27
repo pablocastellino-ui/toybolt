@@ -10,6 +10,10 @@ const SEGMENT: float = 2.0
 ## La escena horneada reemplaza esta malla por un modelo de Blender.
 const MODELED: StringName = &"modeled"
 const SPAWN_COUNT: int = 8
+## Capa visual 18: el agua y lo que queda debajo. La cámara del reflejo no la ve.
+const NO_REFLECTION_LAYER: int = 1 << 17
+## Energía de las lámparas encendidas (supera el umbral del resplandor).
+const GLOW_ENERGY: float = 3.0
 ## Alturas de las cápsulas sobre la curva: la primera para autos y el resto para los
 ## niveles de vuelo.
 const CAPSULE_HEIGHTS: Array[float] = [1.2, 6.0, 11.5, 17.0]
@@ -245,14 +249,23 @@ func add_mesh(mesh: PrimitiveMesh, placement: Transform3D, color: Color) -> Mesh
 	return instance
 
 
-## Superficie encendida: se ve de su color sin recibir luz. No ilumina ni da sombra.
+## Superficie encendida: emite su color sin reflejar luz. No ilumina ni da sombra.
 func add_glow(mesh: PrimitiveMesh, placement: Transform3D, color: Color) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var instance: MeshInstance3D = add_mesh(mesh, placement, color)
-	instance.material_override = material
+	instance.material_override = emissive(color, GLOW_ENERGY)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Material que solo emite: lo que no recibe sombreado no cuenta para el resplandor.
+static func emissive(color: Color, energy: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.BLACK
+	material.roughness = 1.0
+	material.metallic_specular = 0.0
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = energy
+	return material
 
 
 ## Geometría repetida en una sola llamada de dibujo; cada copia con su color.

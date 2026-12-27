@@ -11,6 +11,8 @@ const NORTH: float = -240.0
 const SOUTH: float = 260.0
 const HEIGHT: float = 110.0
 const TILE_SIZE: float = 12.0
+## El vidrio de la ventana apenas supera el umbral del resplandor.
+const WINDOW_ENERGY: float = 1.3
 
 
 static func build(builder: TrackBuilder) -> void:
@@ -96,9 +98,7 @@ static func _add_walls(builder: TrackBuilder) -> void:
 
 
 static func _add_window(builder: TrackBuilder) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.8, 0.9, 1.0)
-	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var glass: StandardMaterial3D = TrackBuilder.emissive(Color(0.8, 0.9, 1.0), WINDOW_ENERGY)
 	var pane: MeshInstance3D = builder.add_box(Transform3D(Basis.IDENTITY,
 			Vector3(EAST - 0.2, 70.0, -40.0)), Vector3(0.4, 44.0, 90.0), Color.WHITE, false)
 	pane.material_override = glass

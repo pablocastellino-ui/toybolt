@@ -55,7 +55,9 @@ func _build(id: StringName, size: Vector3) -> Mesh:
 					Vector2(r * 0.78, -h * 0.5), Vector2(r * 0.5, -h * 0.84), Vector2(0, -h * 0.86)],
 					_plain(Colors.CERAMIC, 0.2, 0.0))
 		&"orange":
-			_ball(mesh, r, _grainy(Color("#D9801F"), 0.45, 0.25, 0.35), 0.0)
+			var peel: StandardMaterial3D = _grainy(Color("#D9801F"), 0.45, 0.25, 0.35)
+			_scatter(peel, 0.3)
+			_ball(mesh, r, peel, 0.0)
 			_lathe(mesh, [Vector2(0.09 * r, r * 0.985), Vector2(0.07 * r, r * 1.02),
 					Vector2(0, r * 1.02)], _plain(Color("#5C6B35"), 0.9, 0.0))
 		&"walnut":
@@ -75,7 +77,9 @@ func _build(id: StringName, size: Vector3) -> Mesh:
 			_disc(mesh, Vector3(0, -size.y * 0.17, 0), size.x * 0.21, size.z + 0.06,
 					_plain(Color("#F1E8D2"), 0.55, 0.0))
 		&"sugar":
-			_box(mesh, Vector3.ZERO, size, _grainy(Color("#F4F1EA"), 0.7, 0.6, 0.05))
+			var cube: StandardMaterial3D = _grainy(Color("#F4F1EA"), 0.7, 0.6, 0.05)
+			_scatter(cube, 0.4)
+			_box(mesh, Vector3.ZERO, size, cube)
 		&"matchbox":
 			_box(mesh, Vector3.ZERO, Vector3(size.x, size.y, size.z * 0.99),
 					_plain(Color("#8C2F25"), 0.6, 0.0))
@@ -119,6 +123,12 @@ static func _grainy(color: Color, roughness: float, depth: float,
 	material.normal_scale = depth
 	material.uv1_scale = Vector3(3.0, 2.0, 1.0)
 	return material
+
+
+# La luz penetra un poco antes de salir. Sin transmitancia: pediría otro pase.
+static func _scatter(material: StandardMaterial3D, strength: float) -> void:
+	material.subsurf_scatter_enabled = true
+	material.subsurf_scatter_strength = strength
 
 
 # Etiqueta impresa: franja clara al medio y un dibujo simple repetido.

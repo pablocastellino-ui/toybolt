@@ -252,6 +252,7 @@ func test_new_fields_and_long_offset_travel_over_the_network() -> void:
 	car.air_ticks = 4
 	car.bounce_ticks = 12
 	car.landing_speed = 19.0
+	car.falling = true
 	var writer := NetWriter.new()
 	NetStateCodec.write_own(writer, car)
 	var copy := VehicleState.new()
@@ -259,6 +260,7 @@ func test_new_fields_and_long_offset_travel_over_the_network() -> void:
 	NetStateCodec.read_own(reader, copy)
 	assert_true(reader.finished(), "longitud exacta")
 	assert_equal([copy.air_ticks, copy.bounce_ticks, copy.landing_speed], [4, 12, 19.0], "rebote")
+	assert_true(copy.falling, "caída")
 
 
 func test_two_wheels_rise_wobble_and_settle() -> void:

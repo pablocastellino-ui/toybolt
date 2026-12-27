@@ -52,6 +52,7 @@ static func place(state: VehicleState, point: Vector3, forward: Vector3, tuning:
 	state.drift_ticks = 0
 	state.turbo_ticks = 0
 	state.respawn_ticks = 0
+	state.falling = false
 	state.cruise_speed = 0.0
 	state.knock_velocity = Vector3.ZERO
 	state.slow_ticks = 0

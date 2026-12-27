@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.12 (borrador para revisión) |
+| Versión | 0.13 (borrador para revisión) |
 | Fecha | 27/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
@@ -114,7 +114,7 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 | RF-03 | Los tres vehículos equilibrados, uno por categoría, están disponibles desde el inicio. | 1.0 |
 | RF-04 | Los demás vehículos se desbloquean jugando, nunca pagando. | 1.0 |
 | RF-05 | Los cosméticos no modifican estadísticas, volumen de colisión ni visibilidad competitiva. | 1.0 |
-| RF-06 | Un vehículo atascado o que cae de un tramo elevado reaparece en el último punto de control en 2 segundos; también puede pedirse manualmente. Salirse del recorrido sin caer no hace reaparecer. | MVP |
+| RF-06 | Un vehículo que cae de un tramo elevado sigue cayendo hasta golpear el piso u otro objeto, se destruye ahí y reaparece sin daño en el último punto de control, 2 segundos después. Un vehículo atascado también reaparece allí en 2 segundos, y puede pedirse manualmente. Salirse del recorrido sin caer no hace reaparecer. | MVP |
 | RF-88 | Los aviones vuelan en tres niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | MVP |
 | RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
 | RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. | MVP |

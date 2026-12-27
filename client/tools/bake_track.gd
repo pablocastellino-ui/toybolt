@@ -67,6 +67,8 @@ class Block:
 	var family: String
 	var shadow: bool
 	var texel: float
+	## Rampas de un salto con agua: nunca se quitan del reflejo.
+	var dry: bool = false
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var uvs: PackedVector2Array = PackedVector2Array()
@@ -78,6 +80,8 @@ var _track: Kitchen
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _blocks: Dictionary[String, Block] = {}
 var _materials: Dictionary[String, StandardMaterial3D] = {}
+## Huellas del agua: paso al espacio de la lámina, rectángulo en planta y altura.
+var _water: Array[Dictionary] = []
 
 
 func _initialize() -> void:
@@ -94,7 +98,7 @@ func _initialize() -> void:
 	_prepare_mesh_dir()
 	_convert_geometry(baked)
 	var props: Dictionary[String, Mesh] = Dressing.load_meshes()
-	_add_models()
+	_add_models(baked)
 	_add_floor(baked)
 	_save_blocks(baked)
 	_add_dressing(baked, props)
@@ -182,7 +186,7 @@ func _add_caps() -> void:
 
 # Saltos y objetos grandes, de art/kitchen/build_jumps.py: se funden con los bloques. Cada
 # material lleva el nombre de su familia; las UV vienen en unidades y el color por vértice.
-func _add_models() -> void:
+func _add_models(baked: Node3D) -> void:
 	var models: Dictionary[String, Mesh] = Dressing.load_meshes(Dressing.MODELS)
 	for ramp: Dictionary in Road.RAMPS:
 		if not ramp.has("gap"):
@@ -190,14 +194,21 @@ func _add_models() -> void:
 		var start: float = Road.ramp_start(_track.definition, ramp)
 		var forward: Vector3 = _track.definition.direction_at(start)
 		var side: Vector3 = _track.definition.side_at(start)
-		_add_model(models["jump_%s" % ramp["model"]], Transform3D(
-				Basis(forward, side.cross(forward), side), _track.at(start, 0.0, 0.0)))
+		var placement := Transform3D(
+				Basis(forward, side.cross(forward), side), _track.at(start, 0.0, 0.0))
+		var water: String = "ReflectionPlane_%s" % ramp["model"]
+		var basin: String = "WaterBasin_%s" % ramp["model"]
+		_add_model(models["jump_%s" % ramp["model"]], placement, models.has(water))
+		if models.has(water):
+			_add_water(baked, models[water], placement, water)
+		if models.has(basin):
+			_add_basin(baked, models[basin], placement, basin)
 	for data: Array in Props.GIANTS:
 		_add_model(models["big_%s" % data[0]],
 				Transform3D(Basis(Vector3.UP, data[2]), data[1]))
 
 
-func _add_model(mesh: Mesh, placement: Transform3D) -> void:
+func _add_model(mesh: Mesh, placement: Transform3D, dry: bool = false) -> void:
 	for surface: int in mesh.get_surface_count():
 		var family: String = mesh.surface_get_material(surface).resource_name
 		if not FAMILIES.has(family):
@@ -216,7 +227,84 @@ func _add_model(mesh: Mesh, placement: Transform3D) -> void:
 			# Blender lo escribe en lineal y el material de la familia lo espera en sRGB.
 			colors.append((arrays[Mesh.ARRAY_COLOR][index] as Color).linear_to_srgb())
 		_append(family, true, TEXEL_REST, placement.origin, vertices, normals, uvs, Color.WHITE,
-				arrays[Mesh.ARRAY_INDEX], colors)
+				arrays[Mesh.ARRAY_INDEX], colors, dry)
+
+
+# Lámina de agua: nodo propio sin sombra ni luz horneada; su material lo pone el fixer.
+func _add_water(baked: Node3D, mesh: Mesh, placement: Transform3D, label: String) -> void:
+	var box: AABB = mesh.get_aabb()
+	_water.append({
+		"inverse": placement.affine_inverse(),
+		"area": Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(1.0),
+		"height": box.end.y,
+	})
+	var node: MeshInstance3D = _model_node(mesh, placement, label)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	baked.add_child(node)
+
+
+# La fuente: horneada, con su UV2 y el material de familia de cada superficie.
+func _add_basin(baked: Node3D, mesh: Mesh, placement: Transform3D, label: String) -> void:
+	var node: MeshInstance3D = _model_node(mesh, placement, label)
+	var error: Error = (node.mesh as ArrayMesh).lightmap_unwrap(placement, TEXEL_REST)
+	if error != OK:
+		printerr("Sin UV2 para %s: %s" % [label, error_string(error)])
+	baked.add_child(node)
+
+
+# Copia un modelo con las UV y colores que esperan los materiales de familia.
+func _model_node(source: Mesh, placement: Transform3D, label: String) -> MeshInstance3D:
+	var mesh := ArrayMesh.new()
+	for surface: int in source.get_surface_count():
+		var family: String = source.surface_get_material(surface).resource_name
+		if not FAMILIES.has(family):
+			printerr("Familia desconocida: %s" % family)
+			continue
+		var arrays: Array = source.surface_get_arrays(surface)
+		var uvs := PackedVector2Array()
+		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
+			uvs.append(uv / float(FAMILIES[family]["units"]))
+		var colors := PackedColorArray()
+		for color: Color in arrays[Mesh.ARRAY_COLOR]:
+			colors.append(color.linear_to_srgb())
+		var copy: Array = _arrays(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL],
+				arrays[Mesh.ARRAY_INDEX])
+		copy[Mesh.ARRAY_TEX_UV] = uvs
+		copy[Mesh.ARRAY_COLOR] = colors
+		var tool := SurfaceTool.new()
+		tool.create_from(_array_mesh(copy), 0)
+		tool.generate_tangents()
+		tool.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(family))
+	var path: String = MESH_DIR.path_join(label.to_lower() + ".res")
+	ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(path)
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = mesh
+	node.transform = placement
+	node.layers = Kitchen.NO_REFLECTION_LAYER
+	return node
+
+
+# Si algún triángulo queda bajo el agua y dentro de su huella en planta.
+func _under_water(block: Block) -> bool:
+	for water: Dictionary in _water:
+		var inverse: Transform3D = water["inverse"]
+		var area: Rect2 = water["area"]
+		var height: float = water["height"]
+		for first: int in range(0, block.indices.size(), 3):
+			var a: Vector3 = inverse * block.vertices[block.indices[first]]
+			var b: Vector3 = inverse * block.vertices[block.indices[first + 1]]
+			var c: Vector3 = inverse * block.vertices[block.indices[first + 2]]
+			if minf(a.y, minf(b.y, c.y)) >= height - 0.05:
+				continue
+			var bounds := Rect2(a.x, a.z, 0.0, 0.0).expand(Vector2(b.x, b.z)) \
+					.expand(Vector2(c.x, c.z))
+			if area.intersects(bounds, true):
+				return true
+	return false
 
 
 # Del piso y las migas se encargan _add_floor y _add_dressing: solo quedan los azulejos.
@@ -336,14 +424,17 @@ func _add_piece(arrays: Array, placement: Transform3D, family: String, color: Co
 func _append(family: String, shadow: bool, texel: float, center: Vector3,
 		vertices: PackedVector3Array, normals: PackedVector3Array, uvs: PackedVector2Array,
 		color: Color, indices: PackedInt32Array,
-		colors: PackedColorArray = PackedColorArray()) -> void:
+		colors: PackedColorArray = PackedColorArray(), dry: bool = false) -> void:
 	var key: String = "%s_%d_%d_%d_%d" % [family, int(shadow), roundi(texel * 10.0),
 			floori(center.x / CHUNK), floori(center.z / CHUNK)]
+	if dry:
+		key += "_rampa"
 	if not _blocks.has(key):
 		var created := Block.new()
 		created.family = family
 		created.shadow = shadow
 		created.texel = texel
+		created.dry = dry
 		_blocks[key] = created
 	var block: Block = _blocks[key]
 	var base: int = block.vertices.size()
@@ -608,11 +699,14 @@ func _save_blocks(baked: Node3D) -> void:
 		var error: Error = mesh.lightmap_unwrap(Transform3D.IDENTITY, block.texel)
 		if error != OK:
 			printerr("Sin UV2 para %s: %s" % [key, error_string(error)])
-		_add_instance(baked, mesh, block.family, key.replace("-", "m"), block.shadow)
+		var node: MeshInstance3D = _add_instance(baked, mesh, block.family, key.replace("-", "m"),
+				block.shadow)
+		if not block.dry and _under_water(block):
+			node.layers = Kitchen.NO_REFLECTION_LAYER
 
 
 func _add_instance(baked: Node3D, mesh: ArrayMesh, family: String, label: String,
-		shadow: bool) -> void:
+		shadow: bool) -> MeshInstance3D:
 	mesh.surface_set_material(0, _material(family))
 	var path: String = MESH_DIR.path_join(label + ".res")
 	ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
@@ -623,6 +717,7 @@ func _add_instance(baked: Node3D, mesh: ArrayMesh, family: String, label: String
 	if not shadow:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	baked.add_child(node)
+	return node
 
 
 # Un material por familia: el color de la paleta va en los vértices.

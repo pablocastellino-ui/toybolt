@@ -123,9 +123,9 @@ class Model:
         return ob
 
 
-def grid(rows):
-    """Superficie entre filas de puntos de igual largo."""
-    bm = bmesh.new()
+def grid(rows, bm=None):
+    """Superficie entre filas de puntos de igual largo; bm: malla a la que sumarla."""
+    bm = bm or bmesh.new()
     verts = [[bm.verts.new(p) for p in row] for row in rows]
     for a, b in zip(verts, verts[1:]):
         for i in range(len(a) - 1):
@@ -302,32 +302,40 @@ def add_board(model, x0, x1, top):
 
 
 def add_dish(model, x0, x1, top):
-    """Fuente de horno con agua al ras: el borde apenas asoma."""
+    """Fuente de horno con agua al ras: el borde apenas asoma. La fuente y el agua salen como
+    mallas aparte, con el origen del salto, para el reflejo y las cáusticas."""
     x1 += .4
     middle, length, width = (x0 + x1) / 2, x1 - x0, 2 * HALF - .3
 
-    def ring(inset, z, corner=1.6, count=6):
+    def sheet(inset, z, corner=1.6, count=6, across=8, along=12):
+        """Filas de un rectángulo de esquinas redondeadas."""
         a, b = length / 2 - inset, width / 2 - inset
         r = max(.2, corner - inset)
-        points = []
-        for quarter, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
-            for i in range(count + 1):
-                t = math.pi / 2 * (quarter + i / count)
-                points.append((middle + sx * (a - r) + r * math.cos(t),
-                               sy * (b - r) + r * math.sin(t), z))
-        return points + points[:1]
+        turns = [math.pi / 2 * i / count for i in range(count + 1)]
+        # (y, medio ancho) de cada fila.
+        lines = [(-(b - r) - r * math.sin(t), a - r + r * math.cos(t)) for t in reversed(turns)]
+        lines += [(-(b - r) + 2 * (b - r) * i / along, a) for i in range(1, along)]
+        lines += [(b - r + r * math.sin(t), a - r + r * math.cos(t)) for t in turns]
+        return [[(middle - h + 2 * h * k / across, y, z) for k in range(across + 1)]
+                for y, h in lines]
 
-    model.add(grid([ring(.75, 0), ring(.6, .1), ring(.12, top - .1), ring(0, top - .02),
-                    ring(.06, top + .05), ring(.3, top + .05), ring(.4, top - .02),
-                    ring(.55, top - .35)]), "steel", STEEL, angle=30)
-    # Agua: ondas suaves, con las puntas de abajo de la ola a la altura de la colisión.
-    rows = []
-    for i in range(49):
-        y = -width / 2 + .44 + (width - .88) * i / 48
-        rows.append([(x, y, top - .05 + .04 * math.sin(x * 1.1 + 2 * noise.noise((x * .2, y * .2, 0)))
-                      * math.sin(y * .8)) for x in
-                     (x0 + .44 + (length - .88) * k / 24 for k in range(25))])
-    model.add(grid(rows), "water", WATER, sheet=True)
+    def ring(inset, z):
+        """Contorno cerrado de sheet(), con sus mismos puntos."""
+        rows = sheet(inset, z)
+        return (rows[0] + [row[-1] for row in rows[1:]] + rows[-1][::-1][1:]
+                + [row[0] for row in rows[::-1][1:]])
+
+    basin = Model("WaterBasin_fuente")
+    # Por fuera y el borde; por dentro, la pared baja y se redondea hasta el fondo.
+    bm = grid([ring(.75, 0), ring(.6, .1), ring(.12, top - .1), ring(0, top - .02),
+               ring(.06, top + .05), ring(.3, top + .05), ring(.4, top - .02),
+               ring(.55, top - .35), ring(.65, .45), ring(.75, .27), ring(.9, .18),
+               ring(1.1, .15)])
+    basin.add(grid(sheet(1.1, .15), bm), "steel", STEEL, angle=30)
+    # Agua: lámina plana; las ondas las pone el sombreador.
+    water = Model("ReflectionPlane_fuente")
+    water.add(grid(sheet(.39, top - .03)), "water", WATER, sheet=True)
+    return [basin.finish(), water.finish()]
 
 
 def build_jump(name, data):
@@ -339,9 +347,9 @@ def build_jump(name, data):
     model = Model("jump_" + name)
     shell(model, launch, (length - 17, length + 1), 0.0)
     shell(model, landing, (length + gap - 1, length + gap + 26), 2.0)
-    {"repasador": add_towel, "tabla": add_board, "fuente": add_dish}[name](
+    extras = {"repasador": add_towel, "tabla": add_board, "fuente": add_dish}[name](
         model, length, nose, data["bottom"])
-    return model.finish()
+    return [model.finish()] + (extras or [])
 
 
 # --- Objetos grandes --------------------------------------------------------
@@ -464,7 +472,9 @@ def render(objects):
         if big:
             y += 15
     for index, name in enumerate(JUMPS):
-        bpy.data.objects["jump_" + name].location = (0, -28 * index, 0)
+        for ob in objects:
+            if ob.name.endswith("_" + name):
+                ob.location = (0, -28 * index, 0)
     bpy.ops.mesh.primitive_plane_add(size=600, location=(40, 0, -.06))
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
     sun.data.energy, sun.data.angle = 3.0, .05
@@ -487,7 +497,7 @@ def render(objects):
 def main():
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob)
-    objects = [build_jump(name, data) for name, data in JUMPS.items()]
+    objects = [ob for name, data in JUMPS.items() for ob in build_jump(name, data)]
     objects += [build() for build in (build_mug, build_pitcher, build_jar, build_toaster,
                                       build_kettle, build_spoon, build_crock, build_shaker)]
     for ob in objects:

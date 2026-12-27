@@ -107,8 +107,7 @@ func update(weight: float, delta: float) -> void:
 			view.global_transform *= view.on_two_wheels(
 					Tilt.angle(from.tilt_ticks, weight))
 		# Al desarmarse el modelo desaparece: quedan las piezas.
-		view.visible = not (current.respawn_ticks > 0
-				and current.respawn_cause == VehicleState.RespawnCause.WRECK)
+		view.visible = not (current.respawn_ticks > 0 and current.integrity <= 0)
 		view.set_integrity(current.integrity, delta, teleported or not view.visible)
 		_emit_damage(current, view, delta)
 		var basis := Basis(current.rotation)

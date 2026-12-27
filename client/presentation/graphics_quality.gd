@@ -25,6 +25,27 @@ const MSAA: Dictionary[Antialiasing, Viewport.MSAA] = {
 	Antialiasing.MSAA_4X: Viewport.MSAA_4X,
 }
 
+## Niebla volumétrica, solo en el ambiente que calibró `render_pipeline_fixer.gd`.
+const VOLUMETRIC_FOG: Dictionary[Level, bool] = {
+	Level.LOW: false, Level.MEDIUM: false, Level.HIGH: true,
+}
+## Resolución del reflejo del agua respecto de la vista; 0 lo apaga.
+const PLANAR_SCALE: Dictionary[Level, float] = {
+	Level.LOW: 0.0, Level.MEDIUM: 0.5, Level.HIGH: 1.0,
+}
+const SHADOW_FILTER: Dictionary[Level, RenderingServer.ShadowQuality] = {
+	Level.LOW: RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+	Level.MEDIUM: RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
+	Level.HIGH: RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
+}
+const SUBSURFACE: Dictionary[Level, RenderingServer.SubSurfaceScatteringQuality] = {
+	Level.LOW: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED,
+	Level.MEDIUM: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM,
+	Level.HIGH: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_HIGH,
+}
+## Marca el Environment que calibró el fixer.
+const CALIBRATED_META: StringName = &"render_calibrated"
+
 ## Último nivel aplicado; los efectos ajustan su cantidad con él.
 static var current: Level = Level.HIGH
 
@@ -44,6 +65,10 @@ static func apply_custom(viewport: Viewport, level: Level, shadows: Level,
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA \
 			if antialiasing == Antialiasing.FXAA else Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.scaling_3d_scale = scale_percent / 100.0
+	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTER[level])
+	RenderingServer.sub_surface_scattering_set_quality(SUBSURFACE[level])
+	if viewport.is_inside_tree():
+		viewport.get_tree().call_group(&"planar_reflection", &"set_quality", PLANAR_SCALE[level])
 	var environment: Environment = viewport.find_world_3d().environment
 	if environment == null:
 		return
@@ -54,3 +79,5 @@ static func apply_custom(viewport: Viewport, level: Level, shadows: Level,
 	environment.ssao_light_affect = 0.25
 	environment.ssr_enabled = screen_reflections
 	environment.ssr_max_steps = 48
+	environment.volumetric_fog_enabled = VOLUMETRIC_FOG[level] \
+			and environment.has_meta(CALIBRATED_META)
