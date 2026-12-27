@@ -16,6 +16,7 @@ const Effects: GDScript = preload("res://presentation/effects.gd")
 const ChaseCamera: GDScript = preload("res://presentation/chase_camera.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
+const GraphicsQuality: GDScript = preload("res://presentation/graphics_quality.gd")
 const RaceHud: GDScript = preload("res://ui/race_hud.gd")
 const PauseMenu: GDScript = preload("res://ui/pause_menu.gd")
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 		node.add_lighting()
 		source = LocalSource.new(options, world, definition)
 
+	GraphicsQuality.apply(get_viewport(), GraphicsQuality.Level.HIGH)
 	_vehicles = RaceVehicles.new()
 	_vehicles.setup(source)
 	add_child(_vehicles)

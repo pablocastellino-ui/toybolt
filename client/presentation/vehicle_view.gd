@@ -1,7 +1,8 @@
 extends Node3D
-## Modelo con primitivas. El origen es el centro del vehículo; el frente es -Z.
+## Auto con acabado de juguete y avión con primitivas. El origen es el centro del vehículo; el frente es -Z.
 
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
+const CoupeModel: GDScript = preload("res://presentation/coupe_model.gd")
 
 const WHEEL_RADIUS: float = 0.45
 
@@ -35,17 +36,8 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 
 
 func _build_car() -> void:
-	var body: StandardMaterial3D = ToyPalette.paint(paint)
-	_box(Vector3(1.5, 0.45, 2.8), Vector3(0, -0.45, 0), body)
-	_box(Vector3(1.2, 0.5, 1.2), Vector3(0, 0.0, 0.2), ToyPalette.plastic(ToyPalette.INK))
-	_box(Vector3(1.25, 0.12, 0.9), Vector3(0, 0.3, 0.3), body)
-	_box(Vector3(0.3, 0.02, 2.82), Vector3(0, -0.21, 0), ToyPalette.paint(ToyPalette.Paint.WHITE))
-	_box(Vector3(1.8, 0.1, 0.45), Vector3(0, 0.15, 1.3),
-			ToyPalette.paint(ToyPalette.Paint.YELLOW))
-	for side: float in [-0.6, 0.6]:
-		_box(Vector3(0.1, 0.35, 0.2), Vector3(side, -0.08, 1.3), body)
-		_box(Vector3(0.3, 0.18, 0.05), Vector3(side * 0.8, -0.42, -1.42),
-				ToyPalette.plastic(ToyPalette.CREAM))
+	var model: CoupeModel = CoupeModel.new(paint)
+	add_child(model.body())
 	for side: float in [-0.85, 0.85]:
 		for end: float in [-0.95, 0.95]:
 			var pivot := Node3D.new()
@@ -54,14 +46,11 @@ func _build_car() -> void:
 			add_child(pivot)
 			var wheel := Node3D.new()
 			pivot.add_child(wheel)
-			_cylinder(wheel, WHEEL_RADIUS, 0.4, ToyPalette.rubber())
-			_cylinder(wheel, 0.2, 0.44, ToyPalette.chrome())
-			var spoke := _box(Vector3(0.46, 0.1, 0.6), Vector3.ZERO, ToyPalette.chrome())
-			spoke.reparent(wheel, false)
+			wheel.add_child(model.wheel(side < 0.0))
 			_wheels.append(wheel)
 			if end < 0.0:
 				_front_pivots.append(pivot)
-	_flame = _box(Vector3(0.5, 0.3, 1.0), Vector3(0, -0.45, 1.9),
+	_flame = _box(Vector3(0.7, 0.16, 0.8), Vector3(0, -0.8, 2.1),
 			ToyPalette.paint(ToyPalette.Paint.ORANGE))
 	_flame.visible = false
 
@@ -99,17 +88,3 @@ func _box(size: Vector3, offset: Vector3, material: StandardMaterial3D) -> MeshI
 	add_child(instance)
 	return instance
 
-
-# Cilindro acostado sobre el eje X.
-func _cylinder(parent: Node3D, radius: float, width: float,
-		material: StandardMaterial3D) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = width
-	mesh.radial_segments = 20
-	mesh.material = material
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.rotation.z = PI / 2.0
-	parent.add_child(instance)

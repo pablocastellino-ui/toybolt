@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.3 (borrador para revisión) |
-| Fecha | 26/12/2026 |
+| Versión | 0.4 (borrador para revisión) |
+| Fecha | 27/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-83), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
 Define la paleta y las referencias del acabado **juguete realista**. Los colores son puntos de partida: se confirman con la prueba P5.
@@ -39,7 +39,7 @@ Un objeto del escenario puede superar el 50 % si es pequeño y no está junto a 
 | Turquesa | `#30C0C7` | Plástico brillante |
 | Blanco | `#F5F3ED` | Metal pintado |
 
-Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1` y plástico gris `#6E747C`.
+Son también los 8 colores de participante en el minimapa y la tabla de posiciones, siempre acompañados del número (RF-74). El alerón lleva el color de la carrocería, para reconocer al rival desde atrás. Las franjas son crema, o tinta en los autos blanco y amarillo. Las piezas comunes usan goma `#1C1C1E`, cromo `#C9CCD1` y plástico gris `#6E747C`.
 
 ---
 
@@ -183,7 +183,7 @@ Los modelos base se generan con ayuda de IA y se corrigen en Blender antes de en
 1. Generar el modelo base, sin nombrar marcas, juguetes ni vehículos reales en el pedido.
 2. Corregir en Blender: escala, topología, UV, materiales de la sección 6 y presupuesto de triángulos.
 3. Revisar que no se parezca a un producto o marca reconocible.
-4. Registrar el origen: herramienta, fecha, pedido, licencia y cambios hechos.
+4. Registrar el origen en [registro-arte.md](registro-arte.md): herramienta, fecha, pedido, licencia y cambios hechos.
 
 El registro es necesario porque Steam pide declarar el uso de IA en el contenido del juego.
 

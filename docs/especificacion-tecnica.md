@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.10 (borrador para revisión) |
-| Fecha | 26/12/2026 |
+| Versión | 0.11 (borrador para revisión) |
+| Fecha | 27/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
 
@@ -389,13 +389,15 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 |---|---|
 | Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
-| Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales |
+| Vehículos | Un solo material (`toy_vehicle.gdshader`): una máscara separa pintura, franjas y barniz, y cada participante cambia solo el color |
+| Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
+| Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
 | Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81) |
 | Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState` y activa piezas y partículas; la simulación no cambia |
 
 ### Calidad gráfica (RF-83)
 
-Valores iniciales, a confirmar con mediciones en P5 y en el equipo mínimo.
+Medidos en P5 en el equipo recomendado; falta confirmarlos en el equipo mínimo. Hasta que exista la pantalla de opciones, el juego usa Alta.
 
 | Ajuste | Baja | Media | Alta |
 |---|---|---|---|
@@ -403,6 +405,9 @@ Valores iniciales, a confirmar con mediciones en P5 y en el equipo mínimo.
 | Reflejos | Una sonda por pista | Sondas por zona | Sondas por zona y reflejos en pantalla |
 | Antialiasing | FXAA | MSAA 2x | MSAA 4x |
 | Escala de resolución | 75 % | 100 % | 100 % |
+| Oclusión de contacto (SSAO) | No | Sí | Sí |
+| GPU por fotograma a 1080p, salida de Cocina con 8 autos (mediana) | 1,2 ms | 2,4 ms | 3,4 ms |
+| Memoria de video | 918 MB | 1.034 MB | 1.168 MB |
 
 El equipo mínimo apunta a Baja y el recomendado a Alta. La iluminación horneada es la misma en los tres niveles. Ningún nivel oculta rivales, cápsulas ni peligros.
 
@@ -568,7 +573,7 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 | P2 | Aprobada el 26/12/2026 por el responsable del proyecto: con 120 ms simulados, los choques se sienten bien. Falta repetirla con otros participantes, y en especial con aviones, antes del cierre del MVP. Mediciones: con 120 ms y 2 % de pérdida casi no hay saltos (0,02 por minuto y vehículo como máximo). En contacto continuo hay unas 2,5 correcciones visibles por segundo, de menos de 1 u. En carrera normal, los aviones tuvieron de 8 a 57 por minuto según la corrida, siempre con un rival a menos de 5 u; el objetivo era menos de 5 |
 | P3 | Pendiente |
 | P4 | Aprobada el 26/12/2026 en un contenedor Linux local: 9 % de un núcleo y 49 MB con una carrera de 8 clientes; 13,5 % con cuatro carreras a la vez. Falta repetirla en el servidor contratado |
-| P5 | Pendiente |
+| P5 | Aprobada el 27/12/2026 por el responsable del proyecto. Un auto (14.622 triángulos, 1 material) y la recta de salida de Cocina terminados; el resto de la pista usa los mismos materiales y luz horneada. En una vuelta completa a 1080p en calidad Alta, en el equipo recomendado: fotograma de 3,5 ms (p99 4,6 ms) frente al objetivo de 16,6 ms, y 1,2 GB de video frente a 3 GB. Falta medir en el equipo mínimo, y terminar cápsulas, powerups y efectos, que siguen con primitivas (RF-79) |
 
 ---
 

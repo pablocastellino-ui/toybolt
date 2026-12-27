@@ -56,6 +56,32 @@ tools/check.ps1 -Godot "ruta/al/ejecutable_console.exe"
 
 Importa el proyecto, corre las pruebas, simula cuatro carreras (sin entradas, con piloto automático para autos y aviones, y entre bots) y corre una carrera corta en red. La ruta también puede definirse en la variable `GODOT`.
 
+## Regenerar el arte y la luz
+
+Los modelos y texturas se generan con Blender 5.3 (`blender` en el PATH o su ruta completa):
+
+```powershell
+blender --background --factory-startup --python art/vehicles/build_coupe.py
+blender --background --factory-startup --python art/kitchen/build_props.py
+blender --background --factory-startup --python art/kitchen/build_textures.py
+```
+
+Tras cambiar la geometría, los materiales o la luz de la Cocina hay que hornear de nuevo (cerca de un minuto; abre el editor de Godot con ventana y necesita GPU):
+
+```powershell
+tools/bake_track.ps1
+```
+
+## Medir el dibujo
+
+Corre una carrera fija a 1080p e imprime una línea JSON con tiempos de GPU y CPU, llamadas de dibujo y memoria. `--shots` guarda capturas en esos pasos de la simulación; `--no-hud` oculta la interfaz.
+
+```powershell
+godot --path client res://tools/visual_bench.tscn -- --quality=high --seconds=14 --shots=100,330 --out=C:/temp/capturas
+```
+
+`--quality` admite `low`, `medium` y `high`.
+
 ## Carrera headless
 
 Requiere haber importado el proyecto (`godot --headless --path client --import`).
