@@ -34,7 +34,7 @@ func _load(id: String) -> void:
 
 
 func test_curve_is_closed_and_checkpoints_ordered() -> void:
-	for id: String in TrackRegistry.SCENES:
+	for id: String in shard(TrackRegistry.ids()):
 		_load(id)
 		var curve: Curve3D = _track.curve
 		assert_true(curve.get_point_position(0).is_equal_approx(
@@ -49,7 +49,7 @@ func test_curve_is_closed_and_checkpoints_ordered() -> void:
 
 
 func test_spawns_and_respawns_are_on_ground_and_free() -> void:
-	for id: String in TrackRegistry.SCENES:
+	for id: String in shard(TrackRegistry.ids()):
 		_load(id)
 		for category: VehicleState.Category in CATEGORIES:
 			var tuning: VehicleTuning = _config.tuning_for(category)
@@ -103,7 +103,7 @@ func _check_place(tuning: VehicleTuning, point: Vector3, where: String) -> void:
 
 
 func test_capsules_are_reachable_and_free() -> void:
-	for id: String in TrackRegistry.SCENES:
+	for id: String in shard(TrackRegistry.ids()):
 		_load(id)
 		assert_true(not _track.capsules.is_empty(), "%s: sin cápsulas" % id)
 		for spot: CapsuleSpot in _track.capsules:
@@ -152,7 +152,7 @@ func test_kitchen_capsules_are_scattered() -> void:
 ## La línea que sigue PathFollower (la central) no puede tener obstáculos. La rampa es
 ## parte del suelo: solo cuentan los contactos que no lo sean.
 func test_race_lines_are_clear() -> void:
-	for id: String in TrackRegistry.SCENES:
+	for id: String in shard(TrackRegistry.ids()):
 		_load(id)
 		for category: VehicleState.Category in CATEGORIES:
 			var tuning: VehicleTuning = _config.tuning_for(category)
@@ -232,7 +232,7 @@ func test_kitchen_lap_time() -> void:
 ## Un equilibrado solo completa una vuelta sin reaparecer, a un ritmo que deja 3 vueltas en
 ## 3 a 5 minutos de carrera.
 func test_themed_lap_time() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		if id == "kitchen":
 			continue
 		_load(id)
@@ -252,7 +252,7 @@ func test_themed_lap_time() -> void:
 
 
 func test_slow_car_gets_past_the_ramps() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		_load(id)
 		_check_slow_car(id)
 
@@ -274,7 +274,7 @@ func _check_slow_car(id: String) -> void:
 
 ## Quien no alcanza a tomar la rampa sigue a su lado en dos ruedas, sin chocar ni subir.
 func test_missing_a_ramp_goes_on_two_wheels() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		_load(id)
 		_check_two_wheels(id)
 
@@ -321,7 +321,7 @@ func _check_two_wheels(id: String) -> void:
 
 ## A velocidad normal y con turbo, el salto cae sobre la calzada.
 func test_jumps_land_on_the_road() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		_load(id)
 		_check_landing(id)
 
@@ -366,7 +366,7 @@ func _check_landing(id: String) -> void:
 
 ## Pegado al objeto del hueco, el auto bajaba tras el labio y chocaba con la recepción.
 func test_jumps_do_not_hit_the_far_side() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		_load(id)
 		_check_far_side(id)
 
@@ -405,7 +405,7 @@ func test_fall_ends_on_the_floor() -> void:
 	for from: Vector3 in [Vector3(-30, 30, 223), Vector3(-90, 30, -80), Vector3(200, 33, 183)]:
 		for side: float in [-1.0, 1.0]:
 			_check_fall(_track.closest_offset(from), side)
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		if id == "kitchen":
 			continue
 		_load(id)
@@ -470,7 +470,7 @@ func _check_fall(offset: float, side: float) -> void:
 
 
 func test_plan_and_slopes_are_drivable() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		_load(id)
 		_check_plan(id)
 
@@ -496,7 +496,7 @@ func _check_plan(id: String) -> void:
 
 ## Sin barandas: desde el eje hasta fuera de la calzada no hay nada que choque.
 func test_road_edges_are_open() -> void:
-	for id: String in TrackRegistry.playable():
+	for id: String in shard(TrackRegistry.playable()):
 		_load(id)
 		var offsets: Array[float] = []
 		if id == "kitchen":

@@ -35,7 +35,7 @@ func _initialize() -> void:
 			id = argument.trim_prefix("--track=")
 		elif argument.begins_with("--out="):
 			out = argument.trim_prefix("--out=")
-	if not TrackRegistry.SCENES.has(id):
+	if not TrackRegistry.has(id):
 		printerr("Uso: -- --track=ID [--out=plano.png]")
 		quit(2)
 		return

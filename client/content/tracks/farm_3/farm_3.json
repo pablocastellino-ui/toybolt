@@ -1,0 +1,28 @@
+{
+	"base": "farm",
+	"vertices": [
+		[250, 0, 330, 0],
+		[-400, 0, 330, 60],
+		[-400, 0, 170, 55],
+		[120, 0, 170, 55],
+		[120, 0, 40, 55],
+		[-400, 0, 40, 55],
+		[-400, 0, -330, 60],
+		[55, 0, -330, 0],
+		[205, 30, -330, 0],
+		[400, 30, -330, 60],
+		[400, 30, -19, 0],
+		[400, 0, 130, 0],
+		[400, 0, 330, 60]
+	],
+	"jumps": [
+		{"model": "haybale", "at": [-261.22, 0.0, 170.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "corncobs", "at": [-400.0, 0.0, -99.88], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "ladder", "at": [76.11, 0.0, 330.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[16, 190]
+	],
+	"capsules": {"seed": 395, "cells": 38},
+	"loose": {"seed": 463, "kinds": {"field": ["corncob", "apple", "carrot", "pebble", "horseshoe"], "yard": ["egg", "horseshoe", "apple", "carrot", "bucket"], "high": ["corncob", "egg", "apple", "carrot"]}, "zones": [{"from": 356, "to": 673, "zone": "field"}, {"from": 692, "to": 846, "zone": "yard"}, {"from": 1081, "to": 1398, "zone": "field"}, {"from": 1417, "to": 1734, "zone": "yard"}, {"from": 1753, "to": 1947, "zone": "field"}, {"from": 2182, "to": 2498, "zone": "yard"}, {"from": 2517, "to": 2624, "zone": "field"}, {"from": 2862, "to": 3179, "zone": "high"}, {"from": 3477, "to": 3686, "zone": "field"}]}
+}

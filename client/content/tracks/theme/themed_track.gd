@@ -20,7 +20,6 @@ const BRIDGE_GAP: float = 0.06
 const SHOULDER: float = 12.5
 ## Franjas a lo ancho: cada una toma la superficie de la zona que pisa.
 const BANDS: int = 4
-const CHECKPOINT_SPACING: float = 180.0
 const CAPSULE_OUTSIDE: float = 0.4
 const REPAIRS_PER_LAP: int = 2
 const SUPPORT_SEGMENT: float = 3.0
@@ -34,8 +33,29 @@ var jumps: Array[Dictionary] = []
 var supports: Array[Dictionary] = []
 
 
+## Ambiente de un recorrido: "bedroom_2" usa los modelos de "bedroom".
+static func environment(id: String) -> String:
+	return id.trim_suffix("_2").trim_suffix("_3")
+
+
 static func data_path(id: String) -> String:
 	return "res://content/tracks/%s/%s.json" % [id, id]
+
+
+## Datos completos de un recorrido. Los alternativos traen "base": toman todo lo del
+## ambiente, reemplazan lo que definen y quitan los objetos de "omit" (x, z).
+static func load_data(id: String) -> Dictionary:
+	var own: Dictionary = (load(data_path(id)) as JSON).data
+	if not own.has("base"):
+		return own
+	var result: Dictionary = (load(data_path(own["base"])) as JSON).data.duplicate()
+	result.merge(own, true)
+	var omitted: Array[Vector2] = []
+	for spot: Array in own.get("omit", []):
+		omitted.append(Vector2(spot[0], spot[1]))
+	result["objects"] = (result["objects"] as Array).filter(func(item: Dictionary) -> bool:
+		return not omitted.has(Vector2(item["at"][0], item["at"][2])))
+	return result
 
 
 static func baked_path(id: String) -> String:
@@ -43,7 +63,7 @@ static func baked_path(id: String) -> String:
 
 
 static func model_path(id: String) -> String:
-	return "res://assets/tracks/%s/%s.glb" % [id, id]
+	return "res://assets/tracks/%s/%s.glb" % [environment(id), environment(id)]
 
 
 static func vector(values: Array) -> Vector3:
@@ -55,7 +75,7 @@ func ramps() -> Array[Dictionary]:
 
 
 func _populate() -> void:
-	data = (load(data_path(track_id)) as JSON).data
+	data = load_data(track_id)
 	var vertices: Array[Vector4] = []
 	for item: Array in data["vertices"]:
 		vertices.append(Vector4(item[0], item[1], item[2], item[3]))
@@ -80,7 +100,7 @@ func _populate() -> void:
 	_add_objects()
 	for jump: Dictionary in jumps:
 		add_jump(jump_start(jump), jump, Color("#B9683F"))
-	_add_checkpoints()
+	spread_checkpoints(float(data.get("checkpoint_spacing", CHECKPOINT_SPACING)))
 	place_spawns()
 	var world: SimWorld = create_world()
 	var capsules: Dictionary = data.get("capsules", {})
@@ -287,21 +307,6 @@ func _add_objects() -> void:
 			shape.height = float(cylinder[4]) * scale
 			_add_static(shape, Transform3D(turn, origin
 					+ turn * Vector3(cylinder[0], cylinder[1], cylinder[2]) * scale), HARD)
-
-
-# Cada CHECKPOINT_SPACING unidades, sin caer sobre un salto ni en su recepción.
-func _add_checkpoints() -> void:
-	var length: float = definition.length()
-	var count: int = roundi(length / float(data.get("checkpoint_spacing", CHECKPOINT_SPACING)))
-	var fractions: Array[float] = []
-	for index: int in count:
-		var offset: float = length * index / count
-		for jump: Dictionary in jumps:
-			var past: float = definition.offset_delta(jump_start(jump), offset)
-			if past > -12.0 and past < ramp_span(jump) + 30.0:
-				offset = fposmod(jump_start(jump) + ramp_span(jump) + 30.0, length)
-		fractions.append(offset / length)
-	place_checkpoints(fractions)
 
 
 func _add_loose(world: SimWorld) -> void:

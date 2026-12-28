@@ -68,7 +68,7 @@ func _ready() -> void:
 		elif argument == "--category=space":
 			_options.category = VehicleState.Category.SPACE
 		elif argument.begins_with("--track=") \
-				and TrackRegistry.SCENES.has(argument.trim_prefix("--track=")):
+				and TrackRegistry.has(argument.trim_prefix("--track=")):
 			_options.track_id = argument.trim_prefix("--track=")
 		elif argument == "--ready":
 			_auto_ready = true

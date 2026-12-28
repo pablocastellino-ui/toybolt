@@ -20,7 +20,7 @@ func after_each() -> void:
 
 func _themed() -> Array[String]:
 	var result: Array[String] = []
-	for id: String in TrackRegistry.ids():
+	for id: String in shard(TrackRegistry.ids()):
 		if FileAccess.file_exists(ThemedTrack.data_path(id)):
 			result.append(id)
 	return result

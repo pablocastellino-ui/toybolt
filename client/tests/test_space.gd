@@ -230,7 +230,7 @@ func test_bot_dashes_from_a_missile_and_stays_on_the_road() -> void:
 
 
 func test_bots_finish_a_lap_of_each_track() -> void:
-	for id: String in TrackRegistry.SCENES:
+	for id: String in shard(TrackRegistry.ids()):
 		var node: Node3D = TrackRegistry.scene(id).instantiate()
 		(Engine.get_main_loop() as SceneTree).root.add_child(node)
 		var definition: TrackDefinition = node.call("build")

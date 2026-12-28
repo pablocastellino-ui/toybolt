@@ -182,7 +182,7 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 		var value: String = parts[1] if parts.size() == 2 else ""
 		if key == "--bind" and (value == "*" or value.is_valid_ip_address()):
 			_bind = value
-		elif key == "--track" and TrackRegistry.SCENES.has(value):
+		elif key == "--track" and TrackRegistry.has(value):
 			_track_id = value
 		elif key == "--category" and value in CATEGORIES:
 			_category = CATEGORIES[value]

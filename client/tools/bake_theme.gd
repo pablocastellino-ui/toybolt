@@ -65,7 +65,7 @@ func _initialize() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--track="):
 			id = argument.trim_prefix("--track=")
-	if not TrackRegistry.SCENES.has(id) or not FileAccess.file_exists(ThemedTrack.data_path(id)):
+	if not TrackRegistry.has(id) or not FileAccess.file_exists(ThemedTrack.data_path(id)):
 		printerr("Uso: -- --track=ID de una pista temática")
 		quit(2)
 		return

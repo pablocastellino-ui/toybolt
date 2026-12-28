@@ -28,7 +28,7 @@ func _initialize() -> void:
 			quit(2)
 			return
 		options[parts[0]] = parts[1]
-	if not TrackRegistry.SCENES.has(options["track"]) \
+	if not TrackRegistry.has(options["track"]) \
 			or options["category"] not in CATEGORIES:
 		printerr("Pista o categoría desconocida")
 		quit(2)

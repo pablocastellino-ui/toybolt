@@ -31,11 +31,22 @@ El servidor no lleva arte: `themed_track.gd` arma las colisiones con los mismos 
 | `art/tracks/<id>/build_props.py` | Modelos propios |
 | `client/content/movables/<tipo>.tres` | Solo los sueltos nuevos |
 
-Y en `client/content/tracks/track_registry.gd` se agrega el id a `SCENES` (escena) y a `NAMES` (nombre visible). El menú «Un jugador», la sala, la pantalla de carga, el grupo y el minimapa salen de ahí. No comparar ids en la interfaz.
+Y en `client/content/tracks/track_registry.gd` se agrega el id con su nombre visible a `ENVIRONMENTS`; los ids `_2` y `_3` se agregan solos (si el ambiente tiene un único recorrido, va también en `SINGLE`). El menú «Un jugador», la sala, la pantalla de carga, el grupo y el minimapa salen de ahí. No comparar ids en la interfaz.
 
-**Backend:** agregar también el id a `GroupService.Tracks` y a `backend/SOCIAL.md`. Sin eso, elegir la pista en un grupo en línea es rechazado.
+**Backend:** agregar también el id a `GroupService.Environments` y a `backend/SOCIAL.md`. Sin eso, elegir la pista en un grupo en línea es rechazado.
 
 Se generan solos, y van con Git LFS donde corresponde: `client/assets/tracks/<id>/<id>.glb` y cuatro archivos junto al JSON: `<id>_baked.scn` (escena binaria con todas las mallas y siembras dentro), `.lmbake`, `.exr` y `.exr.import`. No guardar mallas como recursos sueltos: dio 369 archivos por pista.
+
+### Recorridos alternativos de un ambiente
+
+Cada ambiente tiene tres recorridos: `<id>`, `<id>_2` y `<id>_3`. Los dos últimos comparten modelos, muebles, luces y superficies, y cada uno tiene su carpeta con JSON, `.tscn` y horneado:
+
+1. Crear `client/content/tracks/<id>_2/<id>_2.json` con `"base": "<id>"` y sus `vertices`. Todo lo que no se define se toma del JSON del ambiente.
+2. Ejecutar `python tools/fill_layout.py client/content/tracks/<id>_2/<id>_2.json`. Valida el trazado, ubica los saltos fuera de las superficies lentas, reparte los tramos de sueltos y escribe en `omit` (x, z) los objetos del ambiente que estorban. En `drop` se anotan a mano otros objetos que haya que quitar.
+3. Copiar la escena del ambiente con el `track_id` nuevo.
+4. Revisar con `track_check.gd` y hornear con `tools/bake_track.ps1 -Track <id>_2`.
+
+Un cambio en los muebles, los modelos o las luces del ambiente obliga a hornear otra vez sus tres recorridos.
 
 ## 3. Reglas de trazado
 

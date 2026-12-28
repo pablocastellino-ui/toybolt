@@ -197,7 +197,7 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - Un auto que queda cierta distancia por debajo de la curva (`fall_depth`; 9 u en Cocina) pasa a `falling`: sigue cayendo, sin contar puntos de control. Al golpear algo, `Respawn.update_crash` lo destruye (integridad 0, hechos `WRECKED` y `RESPAWN_STARTED` con causa `FALL`) y vuelve sin daño. Bajar de una altura absoluta (`fall_height`) lo hace reaparecer enseguida, por si no hubiera suelo. `falling` viaja en el estado propio (protocolo 11).
 - Por caída, atasco o pedido manual se vuelve al último punto de control. Al desarmarse, se reaparece en el punto más cercano de la pista.
 - Las pistas heredan de `track_builder.gd` y se inscriben en `track_registry.gd`, que también da su nombre a los menús. El backend tiene su propia lista (`GroupService.Tracks`): hay que agregarlas en los dos lugares.
-- Las pistas temáticas usan `theme/themed_track.gd` y se definen con datos en `<id>.json`: trazado, muebles, superficies, saltos, sueltos, objetos y luces. El servidor arma las colisiones con esos datos y no carga arte. `tools/track_check.gd` valida el trazado. Procedimiento en [flujo-escenarios.md](flujo-escenarios.md).
+- Las pistas temáticas usan `theme/themed_track.gd` y se definen con datos en `<id>.json`: trazado, muebles, superficies, saltos, sueltos, objetos y luces. El servidor arma las colisiones con esos datos y no carga arte. `tools/track_check.gd` valida el trazado. Los recorridos alternativos (`<id>_2`, `<id>_3`) solo definen su trazado y toman el resto del ambiente. Procedimiento en [flujo-escenarios.md](flujo-escenarios.md).
 
 - Sin barandas (RF-85), un auto puede alejarse de la curva. Si queda lejos de su tramo, el avance se vuelve a ubicar en el tramo más cercano de su altura. Eso nunca cuenta puntos de control.
 - Acortar camino (RF-91): fuera de la pista (4 u más allá del borde) `RaceProgress` suma lo que avanza el vehículo sobre la curva y resta lo que recorre. Si gana más de 100 u (`MAX_SAVED`), o pasa un control a más de 100 u de costado (`MAX_STRAY`), queda en `must_return`: no cuenta controles y su puesto se calcula desde `exit_offset`. Se libera al volver a ese punto. Reaparecer, también tras desarmarse, nunca lo deja más adelante. El servidor decide y el cliente lo predice.
@@ -712,7 +712,7 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 
 **Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos, los cuatro aviones y las cuatro naves, uno por arquetipo, los doce powerups y los ataques hacia atrás (RF-17). Faltan:
 
-- Segundos recorridos. Los doce escenarios ya tienen su pista: Cocina, Patio con jardín, Habitación, Hospital, Escuela, Sala de juguetes, Camping, Parque, Vereda, Plaza, Finca y Barco.
+- Dos recorridos más en la Cocina, que se arma por código. Los otros once escenarios ya tienen tres: Patio con jardín, Habitación, Hospital, Escuela, Sala de juguetes, Camping, Parque, Vereda, Plaza, Finca y Barco.
 - Atajos y rutas alternativas (RF-08) y peligros ambientales (RF-09), en todas las pistas.
 - Desbloqueo de los vehículos no equilibrados (RF-04), que depende de la progresión de la etapa 8. Hoy están todos disponibles.
 

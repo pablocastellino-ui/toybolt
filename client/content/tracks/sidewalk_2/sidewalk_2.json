@@ -1,0 +1,40 @@
+{
+	"base": "sidewalk",
+	"vertices": [
+		[-200, 0, -335, 0],
+		[400, 0, -335, 60],
+		[400, 0, -135, 0],
+		[400, 6, -68, 0],
+		[400, 6, 335, 60],
+		[20, 6, 335, 55],
+		[20, 6, 210, 50],
+		[290, 6, 210, 50],
+		[290, 6, 90, 50],
+		[105, 6, 90, 0],
+		[-15, 28, 90, 0],
+		[-205, 28, 90, 50],
+		[-205, 28, 191, 0],
+		[-205, 6, 288, 0],
+		[-205, 6, 335, 47],
+		[-400, 6, 335, 60],
+		[-400, 6, -45, 0],
+		[-400, 0, -105, 0],
+		[-400, 0, -335, 60]
+	],
+	"jumps": [
+		{"model": "newspaper", "at": [400.0, 6.0, 35.59], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "pizzabox", "at": [-400.0, 6.0, 192.63], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "lumber", "at": [-26.03, 0.0, -335.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-250, 272],
+		[118, 66],
+		[-190, 272],
+		[200, 200],
+		[165, 205],
+		[235, 192],
+		[200, 200]
+	],
+	"capsules": {"seed": 272, "cells": 38},
+	"loose": {"seed": 331, "tall": ["sodacan", "coffeecup"], "kinds": {"walk": ["bottlecap", "coffeecup", "key", "sodacan", "tennisball", "chestnut"], "street": ["cone", "sodacan", "pebble", "tennisball", "bottlecap"], "high": ["chestnut", "bottlecap", "pebble", "tennisball"]}, "zones": [{"from": 356, "to": 673, "zone": "street"}, {"from": 1127, "to": 1444, "zone": "walk"}, {"from": 1463, "to": 1780, "zone": "walk"}, {"from": 1799, "to": 2116, "zone": "walk"}, {"from": 2384, "to": 2548, "zone": "high"}, {"from": 2735, "to": 2982, "zone": "walk"}, {"from": 3370, "to": 3660, "zone": "street"}]}
+}

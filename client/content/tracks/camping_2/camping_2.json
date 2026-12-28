@@ -1,0 +1,33 @@
+{
+	"base": "camping",
+	"vertices": [
+		[150, 0, 330, 0],
+		[-437, 0, 330, 60],
+		[-437, 0, -180, 55],
+		[-215, 0, -180, 55],
+		[-215, 0, 90, 55],
+		[-60, 0, 90, 55],
+		[-60, 0, -62, 0],
+		[-60, 30, -215, 0],
+		[-60, 30, -323, 58],
+		[175, 30, -323, 0],
+		[330, 0, -323, 0],
+		[400, 0, -323, 60],
+		[400, 0, -90, 50],
+		[20, 0, -90, 50],
+		[20, 0, 90, 50],
+		[400, 0, 90, 50],
+		[400, 0, 330, 60]
+	],
+	"jumps": [
+		{"model": "firewood", "at": [-437.0, 0.0, 30.55], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "map", "at": [265.71, 0.0, -90.0], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "sleepingbag", "at": [-23.94, 0.0, 330.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-240, -130],
+		[-430, 110]
+	],
+	"capsules": {"seed": 251, "cells": 38},
+	"loose": {"seed": 301, "tall": ["battery"], "kinds": {"camp": ["pinecone", "marshmallow", "mug", "acorn", "pebble", "tentpeg"], "deck": ["acorn", "marshmallow", "pinecone", "battery"]}, "zones": [{"from": 356, "to": 673, "zone": "camp"}, {"from": 692, "to": 808, "zone": "camp"}, {"from": 1043, "to": 1360, "zone": "camp"}, {"from": 1379, "to": 1695, "zone": "camp"}, {"from": 1984, "to": 2196, "zone": "deck"}, {"from": 2440, "to": 2739, "zone": "camp"}, {"from": 2974, "to": 3291, "zone": "camp"}, {"from": 3310, "to": 3627, "zone": "camp"}, {"from": 3646, "to": 3921, "zone": "camp"}]}
+}

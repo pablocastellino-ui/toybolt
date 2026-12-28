@@ -1,0 +1,37 @@
+{
+	"base": "square",
+	"vertices": [
+		[-150, 0, 330, 0],
+		[400, 0, 330, 60],
+		[400, 0, 105, 0],
+		[400, 26, -20, 0],
+		[400, 26, -330, 60],
+		[250, 26, -330, 55],
+		[250, 26, -150, 55],
+		[170, 26, -150, 0],
+		[45, 0, -150, 0],
+		[-400, 0, -150, 55],
+		[-400, 0, 20, 55],
+		[-165, 0, 20, 45],
+		[-165, 0, 110, 45],
+		[165, 0, 110, 42],
+		[165, 0, 194, 42],
+		[-400, 0, 194, 55],
+		[-400, 0, 330, 55]
+	],
+	"jumps": [
+		{"model": "awning", "at": [185.93, 0.0, 330.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "instrument", "at": [-189.3, 0.0, -150.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-300, 215],
+		[418, -230],
+		[-10, 180],
+		[30, 118],
+		[14, 128],
+		[48, 128],
+		[-28, 122]
+	],
+	"capsules": {"seed": 288, "cells": 38},
+	"loose": {"seed": 351, "tall": ["coffeecup"], "kinds": {"market": ["apple", "orange", "lemon", "coffeecup", "coin"], "fountain": ["coin", "pebble", "bottlecap", "chestnut"], "high": ["coin", "chestnut", "pebble", "bottlecap"]}, "zones": [{"from": 101, "to": 283, "zone": "market"}, {"from": 518, "to": 715, "zone": "fountain"}, {"from": 929, "to": 1246, "zone": "high"}, {"from": 1265, "to": 1471, "zone": "high"}, {"from": 1685, "to": 1828, "zone": "market"}, {"from": 2063, "to": 2379, "zone": "fountain"}, {"from": 2398, "to": 2715, "zone": "market"}, {"from": 2734, "to": 3051, "zone": "fountain"}, {"from": 3070, "to": 3387, "zone": "market"}, {"from": 3406, "to": 3705, "zone": "fountain"}]}
+}

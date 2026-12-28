@@ -10,6 +10,7 @@ const SEGMENT: float = 2.0
 ## La escena horneada reemplaza esta malla por un modelo de Blender.
 const MODELED: StringName = &"modeled"
 const SPAWN_COUNT: int = 8
+const CHECKPOINT_SPACING: float = 180.0
 ## Capa visual 18: el agua y lo que queda debajo. La cámara del reflejo no la ve.
 const NO_REFLECTION_LAYER: int = 1 << 17
 ## Energía de las lámparas encendidas (supera el umbral del resplandor).
@@ -82,6 +83,22 @@ func place_checkpoints(checkpoints: Array[float]) -> void:
 	definition.checkpoints = PackedFloat32Array()
 	for fraction: float in checkpoints:
 		definition.checkpoints.append(fraction * definition.length())
+
+
+## Puntos de control cada tantas unidades, sin caer sobre un salto ni en su recepción.
+func spread_checkpoints(spacing: float = CHECKPOINT_SPACING) -> void:
+	var length: float = definition.length()
+	var count: int = roundi(length / spacing)
+	var fractions: Array[float] = []
+	for index: int in count:
+		var offset: float = length * index / count
+		for jump: Dictionary in ramps():
+			var start: float = definition.closest_offset(jump["at"])
+			var past: float = definition.offset_delta(start, offset)
+			if past > -12.0 and past < ramp_span(jump) + 30.0:
+				offset = fposmod(start + ramp_span(jump) + 30.0, length)
+		fractions.append(offset / length)
+	place_checkpoints(fractions)
 
 
 ## Grilla de dos columnas detrás de la línea de salida.

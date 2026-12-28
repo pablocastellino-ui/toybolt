@@ -1,0 +1,27 @@
+{
+	"base": "ship",
+	"vertices": [
+		[300, 0, 330, 0],
+		[-400, 0, 330, 60],
+		[-400, 0, 65, 55],
+		[185, 0, 65, 55],
+		[185, 0, -75, 55],
+		[115, 0, -75, 0],
+		[-27, 28, -75, 0],
+		[-395, 28, -75, 45],
+		[-395, 28, -330, 60],
+		[-27, 28, -330, 0],
+		[115, 0, -330, 0],
+		[400, 0, -330, 60],
+		[400, 0, 330, 60]
+	],
+	"jumps": [
+		{"model": "sail", "at": [-262.95, 0.0, 65.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "chains", "at": [-194.99, 28.0, -75.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-265, -72]
+	],
+	"capsules": {"seed": 404, "cells": 40},
+	"loose": {"seed": 477, "tall": ["cork"], "kinds": {"deck": ["lifering", "rope", "cork", "shackle", "bottlecap"], "engine": ["bolt", "shackle", "rope", "battery"], "roof": ["cork", "lifering", "rope", "tennisball"]}, "zones": [{"from": 101, "to": 418, "zone": "deck"}, {"from": 437, "to": 754, "zone": "engine"}, {"from": 773, "to": 1000, "zone": "deck"}, {"from": 1235, "to": 1552, "zone": "engine"}, {"from": 1571, "to": 1630, "zone": "deck"}, {"from": 1858, "to": 1920, "zone": "roof"}, {"from": 2155, "to": 2472, "zone": "roof"}, {"from": 2491, "to": 2700, "zone": "roof"}, {"from": 2932, "to": 3249, "zone": "deck"}, {"from": 3268, "to": 3585, "zone": "engine"}, {"from": 3604, "to": 3810, "zone": "deck"}]}
+}

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Ejecutor de pruebas: corre los métodos test_* de res://tests/test_*.gd.
-## La variable de entorno TEST_ONLY=net,social limita a los archivos cuyo nombre contiene alguno de
-## esos textos y TEST_SKIP los excluye. Sirven para repartir las pruebas entre procesos.
+## La variable de entorno TEST_ONLY=net,social limita a los archivos cuyo nombre contiene alguno
+## de esos textos y TEST_SKIP los excluye; TEST_SHARD=2/6 reparte las pistas (base_test.gd).
+## Sirven para repartir las pruebas entre procesos.
 
 const TESTS_DIR: String = "res://tests"
 

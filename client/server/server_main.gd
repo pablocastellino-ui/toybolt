@@ -112,7 +112,7 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 		var key: String = parts[0]
 		if key == "--category" or key == "--track":
 			var known: bool = parts.size() == 2 and (CATEGORIES.has(parts[1])
-					if key == "--category" else TrackRegistry.SCENES.has(parts[1]))
+					if key == "--category" else TrackRegistry.has(parts[1]))
 			if not known:
 				errors.append("Valor inválido: %s" % argument)
 			elif key == "--category":

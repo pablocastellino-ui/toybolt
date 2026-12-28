@@ -1,0 +1,32 @@
+{
+	"base": "park",
+	"vertices": [
+		[400, 0, 200, 0],
+		[400, 0, -330, 60],
+		[-400, 0, -330, 60],
+		[-400, 0, 330, 60],
+		[-40, 0, 330, 55],
+		[-40, 0, 60, 50],
+		[-230, 0, 60, 50],
+		[-230, 0, -90, 50],
+		[-178, 0, -90, 0],
+		[-35, 30, -90, 0],
+		[120, 30, -90, 55],
+		[120, 30, 147, 0],
+		[120, 0, 280, 0],
+		[120, 0, 330, 50],
+		[400, 0, 330, 60]
+	],
+	"jumps": [
+		{"model": "branches", "at": [49.7, 0.0, -330.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "kite", "at": [-249.84, 0.0, 330.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.4, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-20, 130],
+		[-40, 60],
+		[-20, 235],
+		[-60, 290]
+	],
+	"capsules": {"seed": 363, "cells": 38},
+	"loose": {"seed": 417, "tall": [], "kinds": {"lawn": ["chestnut", "tennisball", "twig", "frisbee", "pebble", "paperboat"], "high": ["chestnut", "tennisball", "twig", "paperboat"]}, "zones": [{"from": 101, "to": 418, "zone": "lawn"}, {"from": 437, "to": 754, "zone": "lawn"}, {"from": 1036, "to": 1353, "zone": "lawn"}, {"from": 1372, "to": 1689, "zone": "lawn"}, {"from": 1708, "to": 2010, "zone": "lawn"}, {"from": 2245, "to": 2562, "zone": "lawn"}, {"from": 2581, "to": 2811, "zone": "lawn"}, {"from": 3045, "to": 3305, "zone": "high"}, {"from": 3528, "to": 3827, "zone": "lawn"}]}
+}

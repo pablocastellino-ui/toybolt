@@ -1,0 +1,34 @@
+{
+	"base": "ship",
+	"vertices": [
+		[270, 0, -330, 0],
+		[115, 0, -330, 0],
+		[-27, 28, -330, 0],
+		[-395, 28, -330, 60],
+		[-395, 28, -75, 45],
+		[-27, 28, -75, 0],
+		[115, 0, -75, 0],
+		[410, 0, -75, 55],
+		[410, 0, 330, 60],
+		[-400, 0, 330, 60],
+		[-400, 0, 60, 55],
+		[-20, 0, 60, 55],
+		[-20, 0, -160, 50],
+		[400, 0, -160, 50],
+		[400, 0, -330, 60]
+	],
+	"jumps": [
+		{"model": "sail", "at": [-265.42, 28.0, -75.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "chains", "at": [163.67, 0.0, 330.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-265, -72],
+		[130, -170],
+		[330, -130],
+		[-30, -40],
+		[-4, -170],
+		[430, 230]
+	],
+	"capsules": {"seed": 304, "cells": 40},
+	"loose": {"seed": 377, "tall": ["cork"], "kinds": {"deck": ["lifering", "rope", "cork", "shackle", "bottlecap"], "engine": ["bolt", "shackle", "rope", "battery"], "roof": ["cork", "lifering", "rope", "tennisball"]}, "zones": [{"from": 353, "to": 670, "zone": "roof"}, {"from": 689, "to": 952, "zone": "roof"}, {"from": 1423, "to": 1740, "zone": "deck"}, {"from": 1759, "to": 2076, "zone": "engine"}, {"from": 2095, "to": 2229, "zone": "deck"}, {"from": 2464, "to": 2781, "zone": "engine"}, {"from": 2800, "to": 3116, "zone": "deck"}, {"from": 3135, "to": 3452, "zone": "engine"}, {"from": 3471, "to": 3788, "zone": "deck"}, {"from": 3807, "to": 4124, "zone": "engine"}, {"from": 4143, "to": 4217, "zone": "deck"}]}
+}

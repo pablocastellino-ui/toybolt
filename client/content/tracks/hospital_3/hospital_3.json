@@ -1,0 +1,38 @@
+{
+	"base": "hospital",
+	"vertices": [
+		[270, 0, 330, 0],
+		[-380, 0, 330, 56],
+		[-380, 0, 218, 56],
+		[-100, 0, 218, 52],
+		[-100, 0, -172, 55],
+		[-400, 0, -172, 55],
+		[-400, 0, -112, 0],
+		[-400, 30, 33, 0],
+		[-400, 30, 123, 45],
+		[-90, 30, 123, 0],
+		[60, 0, 123, 0],
+		[250, 0, 123, 55],
+		[250, 0, -335, 58],
+		[410, 0, -335, 60],
+		[410, 0, 330, 60]
+	],
+	"jumps": [
+		{"model": "tubing", "at": [-100.0, 0.0, 61.88], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.5, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "towels", "at": [410.0, 0.0, -191.6], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "tray", "at": [-253.57, 30.0, 123.0], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[105, -225],
+		[-65, -30],
+		[310, -30],
+		[240, -190],
+		[230, 10],
+		[250, -76],
+		[-120, 230],
+		[-90, -20],
+		[-300, 146]
+	],
+	"capsules": {"seed": 333, "cells": 36},
+	"loose": {"seed": 364, "tall": ["pillbottle"], "kinds": {"hall": ["pill", "gauze", "cotton", "bandage", "medbox", "pillbottle"], "counter": ["pill", "cotton", "gauze", "bandage"]}, "zones": [{"from": 101, "to": 418, "zone": "hall"}, {"from": 437, "to": 754, "zone": "hall"}, {"from": 773, "to": 1075, "zone": "hall"}, {"from": 1310, "to": 1627, "zone": "hall"}, {"from": 1874, "to": 1984, "zone": "counter"}, {"from": 2389, "to": 2706, "zone": "hall"}, {"from": 2725, "to": 3042, "zone": "hall"}, {"from": 3061, "to": 3174, "zone": "hall"}, {"from": 3409, "to": 3726, "zone": "hall"}]}
+}

@@ -1,0 +1,37 @@
+{
+	"base": "backyard",
+	"vertices": [
+		[-200, 0, 300, 0],
+		[400, 0, 300, 60],
+		[400, 0, 150, 55],
+		[-10, 0, 150, 55],
+		[-10, 0, -255, 58],
+		[320, 0, -255, 58],
+		[320, 0, 40, 45],
+		[410, 0, 40, 45],
+		[410, 0, -5, 0],
+		[410, 30, -145, 0],
+		[410, 30, -255, 60],
+		[-20, 30, -255, 0],
+		[-120, 36, -255, 0],
+		[-400, 36, -255, 55],
+		[-400, 36, 48, 0],
+		[-400, 0, 212, 0],
+		[-400, 0, 300, 55]
+	],
+	"jumps": [
+		{"model": "hose", "at": [245.72, 0.0, 150.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.4, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "tray", "at": [-400.0, 36.0, -117.55], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 0.9, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "soilbag", "at": [-26.02, 0.0, 300.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[90, -236],
+		[220, -240],
+		[44, -250],
+		[330, -232],
+		[-411, -100],
+		[-411, -30]
+	],
+	"capsules": {"seed": 214, "cells": 36},
+	"loose": {"seed": 286, "tall": ["brick"], "kinds": {"path": ["pebble", "bucket", "twig", "lemon", "shovel"], "lawn": ["pebble", "pot", "shovel", "lemon", "twig", "bucket", "ball"], "table": ["lemon", "pot", "ball", "pebble"], "wall": ["brick", "pot", "pebble", "shovel"]}, "zones": [{"from": 356, "to": 673, "zone": "path"}, {"from": 692, "to": 802, "zone": "lawn"}, {"from": 1037, "to": 1354, "zone": "path"}, {"from": 1373, "to": 1690, "zone": "lawn"}, {"from": 1709, "to": 2026, "zone": "path"}, {"from": 2045, "to": 2128, "zone": "lawn"}, {"from": 2357, "to": 2674, "zone": "table"}, {"from": 2693, "to": 2785, "zone": "table"}, {"from": 2978, "to": 3259, "zone": "wall"}, {"from": 3680, "to": 3829, "zone": "lawn"}]}
+}

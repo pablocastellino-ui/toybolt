@@ -1,0 +1,32 @@
+{
+	"base": "school",
+	"vertices": [
+		[130, 0, 190, 0],
+		[-400, 0, 190, 58],
+		[-400, 0, -335, 60],
+		[400, 0, -335, 60],
+		[400, 0, -235, 0],
+		[400, 30, -85, 0],
+		[400, 30, 190, 58],
+		[135, 30, 190, 55],
+		[135, 30, -70, 0],
+		[135, 0, -215, 0],
+		[135, 0, -268, 50],
+		[10, 0, -268, 50],
+		[10, 0, 36, 50],
+		[270, 0, 36, 50],
+		[270, 0, 190, 55]
+	],
+	"jumps": [
+		{"model": "notebooks", "at": [-400.0, 0.0, -120.82], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "pencilcase", "at": [194.5, 0.0, -335.0], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "markers", "at": [-43.98, 0.0, 190.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[20, -130],
+		[205, -330],
+		[150, 142]
+	],
+	"capsules": {"seed": 245, "cells": 38},
+	"loose": {"seed": 271, "tall": ["gluestick"], "kinds": {"floor": ["eraser", "chalk", "paperball", "sharpener", "gluestick", "orange"], "desk": ["eraser", "sharpener", "chalk", "paperball"]}, "zones": [{"from": 356, "to": 673, "zone": "floor"}, {"from": 692, "to": 763, "zone": "floor"}, {"from": 998, "to": 1315, "zone": "floor"}, {"from": 1334, "to": 1546, "zone": "floor"}, {"from": 1781, "to": 1843, "zone": "floor"}, {"from": 2084, "to": 2206, "zone": "desk"}, {"from": 2246, "to": 2350, "zone": "desk"}, {"from": 2474, "to": 2581, "zone": "desk"}, {"from": 2621, "to": 2728, "zone": "desk"}, {"from": 2963, "to": 3280, "zone": "floor"}, {"from": 3299, "to": 3616, "zone": "floor"}, {"from": 3635, "to": 3775, "zone": "floor"}]}
+}

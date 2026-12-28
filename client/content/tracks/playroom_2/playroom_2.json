@@ -1,0 +1,33 @@
+{
+	"base": "playroom",
+	"vertices": [
+		[-100, 0, -330, 0],
+		[400, 0, -330, 60],
+		[400, 0, 335, 58],
+		[-400, 0, 335, 60],
+		[-400, 0, 200, 55],
+		[-135, 0, 200, 0],
+		[13, 30, 200, 0],
+		[120, 30, 200, 58],
+		[120, 30, 0, 0],
+		[120, 0, -150, 0],
+		[120, 0, -225, 50],
+		[-60, 0, -225, 50],
+		[-60, 0, 70, 50],
+		[-400, 0, 70, 50],
+		[-400, 0, -330, 60]
+	],
+	"jumps": [
+		{"model": "rails", "at": [400.0, 0.0, 122.22], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "xylophone", "at": [-192.28, 0.0, 70.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "puzzle", "at": [73.9, 0.0, -330.0], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"omit": [
+		[-60, 300],
+		[-45, 210],
+		[-175, 195],
+		[80, 200]
+	],
+	"capsules": {"seed": 227, "cells": 36},
+	"loose": {"seed": 293, "tall": ["pawn"], "kinds": {"floor": ["block", "duck", "stackring", "pawn", "spinningtop", "marble"], "table": ["block", "marble", "stackring", "spinningtop"]}, "zones": [{"from": 356, "to": 673, "zone": "floor"}, {"from": 692, "to": 873, "zone": "floor"}, {"from": 1108, "to": 1425, "zone": "floor"}, {"from": 1444, "to": 1761, "zone": "floor"}, {"from": 1780, "to": 2097, "zone": "floor"}, {"from": 2116, "to": 2229, "zone": "floor"}, {"from": 2467, "to": 2642, "zone": "table"}, {"from": 2883, "to": 3200, "zone": "floor"}, {"from": 3219, "to": 3410, "zone": "floor"}, {"from": 3645, "to": 3962, "zone": "floor"}, {"from": 3981, "to": 4247, "zone": "floor"}]}
+}

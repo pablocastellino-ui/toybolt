@@ -248,7 +248,7 @@ static func _write_track(writer: NetWriter, track: String) -> void:
 # Solo una pista conocida: se compara sin convertir bytes arbitrarios a texto.
 static func _read_track(reader: NetReader) -> String:
 	var name: PackedByteArray = reader.bytes(reader.ranged(reader.u8(), 1, 32))
-	for id: String in TrackRegistry.SCENES:
+	for id: String in TrackRegistry.ids():
 		if id.to_ascii_buffer() == name:
 			return id
 	return ""
