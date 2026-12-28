@@ -6,6 +6,8 @@ extends RefCounted
 const SAMPLE_SPACING: float = 1.0
 ## Ventana de búsqueda por paso: con turbo un vehículo avanza hasta 1,6 u en un paso.
 const SEARCH_WINDOW: float = 10.0
+## Tramo en el que se mide cuánto gira la pista.
+const BEND_WINDOW: float = 20.0
 
 ## Curva central cerrada: el último punto repite el primero.
 var curve: Curve3D
@@ -31,6 +33,7 @@ var movables: Array[MovableSpot] = []
 var _length: float = 0.0
 var _spacing: float = 0.0
 var _samples: PackedVector3Array = PackedVector3Array()
+var _bends: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Precalcula puntos equidistantes. Llamar de nuevo si cambia la curva.
@@ -41,6 +44,11 @@ func prepare() -> void:
 	_samples.resize(count)
 	for index: int in count:
 		_samples[index] = curve.sample_baked(index * _spacing)
+	_bends.resize(count)
+	for index: int in count:
+		var from: Vector3 = direction_at(index * _spacing)
+		var to: Vector3 = direction_at(index * _spacing + BEND_WINDOW)
+		_bends[index] = absf(Vector2(from.x, from.z).angle_to(Vector2(to.x, to.z)))
 
 
 func length() -> float:
@@ -103,6 +111,14 @@ func closest_offset_between(position: Vector3, min_height: float, max_height: fl
 			best_distance = distance
 			best = index
 	return -1.0 if best < 0 else best * _spacing
+
+
+## Cuánto gira la pista, en planta, en los BEND_WINDOW siguientes. Está precalculado: los
+## bots lo consultan muchas veces por paso.
+func bend_at(offset: float) -> float:
+	if _bends.is_empty():
+		prepare()
+	return _bends[posmod(roundi(offset / _spacing), _bends.size())]
 
 
 func point_at(offset: float) -> Vector3:

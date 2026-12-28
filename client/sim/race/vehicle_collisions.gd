@@ -11,6 +11,8 @@ const SWEEP_STEP: float = 0.8
 const LEVEL_GAP: float = 2.0
 ## Giro del rumbo por cada u/s de cierre en un golpe de ala (rad).
 const WING_YAW_PER_SPEED: float = 0.004
+## Más lejos que esto dos vehículos no pueden tocarse en un paso, ni gigantes ni con turbo.
+const FAR: float = 20.0
 ## Cuánto pesa de más un gigante.
 const GIANT_MASS: float = 4.0
 
@@ -46,6 +48,8 @@ static func resolve(state: RaceState, config: RaceConfig, world: SimWorld,
 			continue
 		for j: int in range(i + 1, count):
 			var b: VehicleState = state.vehicles[j]
+			if a.position.distance_squared_to(b.position) > FAR * FAR:
+				continue
 			if not b.is_active() or not near(a, b, config):
 				continue
 			var found: Contact = _sweep(a, b, config)

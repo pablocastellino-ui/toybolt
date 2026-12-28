@@ -20,7 +20,7 @@ public static class PublicRace
     public const string Mode = "public";
     public const string Track = "kitchen";
     public const int Laps = 3;
-    public const int Participants = 8;
+    public const int Participants = Party.MaxParticipants;
 }
 
 /// <summary>Arma las vistas de grupos e invitaciones y las avisa. Llamar después de confirmar.</summary>

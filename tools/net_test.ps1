@@ -9,8 +9,8 @@
 # Codigo 1 si algun cliente no termina la carrera con su vehiculo o si falla un proceso
 # (con -Match, tambien si falta el resultado para el GameHost).
 param(
-    [ValidateRange(1, 8)][int]$Clients = 8,
-    [ValidateRange(2, 8)][int]$Participants = 8,
+    [ValidateRange(1, 16)][int]$Clients = 8,
+    [ValidateRange(2, 16)][int]$Participants = 8,
     [double]$DelayMs = 0,
     [double]$JitterMs = 0,
     [ValidateRange(0, 100)][double]$Loss = 0,

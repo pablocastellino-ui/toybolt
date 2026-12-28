@@ -1,6 +1,6 @@
 extends Node
 ## Servidor de carrera en red. Argumentos tras "--":
-## --port=N --bind=DIRECCIÓN|* --track=ID --category=ground|air|space --participants=2..8
+## --port=N --bind=DIRECCIÓN|* --track=ID --category=ground|air|space --participants=2..16
 ## --laps=N --min-players=N --once --seed=N
 ## Modo partida: --match --players=N, con TOYBOLT_MATCH_ID, TOYBOLT_TICKET_KEY,
 ## TOYBOLT_TLS_KEY y TOYBOLT_TLS_CERT en el entorno (ver backend/SOCIAL.md).
@@ -203,7 +203,7 @@ func _parse_arguments(arguments: PackedStringArray) -> PackedStringArray:
 	if _port < 1 or _port > 65535:
 		errors.append("--port debe estar entre 1 y 65535")
 	if _participants < 2 or _participants > RaceConfig.MAX_PARTICIPANTS:
-		errors.append("--participants debe estar entre 2 y 8")
+		errors.append("--participants debe estar entre 2 y %d" % RaceConfig.MAX_PARTICIPANTS)
 	if _laps < 1 or _laps > NetMessages.MAX_LAPS:
 		errors.append("--laps debe estar entre 1 y %d" % NetMessages.MAX_LAPS)
 	if _min_players < 1 or _min_players > _participants:

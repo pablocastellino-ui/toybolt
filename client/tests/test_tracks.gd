@@ -30,7 +30,7 @@ func _load(id: String) -> void:
 	_track = _node.build()
 	_track.prepare()
 	_world = _node.create_world()
-	_config = RaceSetup.create(8, VehicleState.Category.GROUND)
+	_config = RaceSetup.create(RaceConfig.MAX_PARTICIPANTS, VehicleState.Category.GROUND)
 
 
 func test_curve_is_closed_and_checkpoints_ordered() -> void:
@@ -45,7 +45,7 @@ func test_curve_is_closed_and_checkpoints_ordered() -> void:
 			assert_true(_track.checkpoints[index] > _track.checkpoints[index - 1],
 					"%s: controles desordenados" % id)
 		assert_true(_track.checkpoints[-1] < _track.length(), "%s: control fuera" % id)
-		assert_equal(_track.spawns.size(), 8, "%s: salidas" % id)
+		assert_equal(_track.spawns.size(), RaceConfig.MAX_PARTICIPANTS, "%s: salidas" % id)
 
 
 func test_spawns_and_respawns_are_on_ground_and_free() -> void:
@@ -53,7 +53,7 @@ func test_spawns_and_respawns_are_on_ground_and_free() -> void:
 		_load(id)
 		for category: VehicleState.Category in CATEGORIES:
 			var tuning: VehicleTuning = _config.tuning_for(category)
-			for index: int in 8:
+			for index: int in RaceConfig.MAX_PARTICIPANTS:
 				var point: Vector3 = _track.spawns[index].origin
 				_check_place(tuning, point, "%s: salida %d" % [id, index])
 				var vehicle := VehicleState.new()

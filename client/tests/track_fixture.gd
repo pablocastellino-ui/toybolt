@@ -24,7 +24,7 @@ static func create_flat(surface: SurfaceProperties = HARD) -> RefCounted:
 	for point: Vector3 in [Vector3(0, 0, 0), Vector3(0, 0, -400), Vector3(400, 0, -400),
 			Vector3(400, 0, 400), Vector3(0, 0, 400), Vector3(0, 0, 0)]:
 		definition.curve.add_point(point)
-	for index: int in 8:
+	for index: int in 16:
 		definition.spawns.append(Transform3D(Basis.IDENTITY,
 				Vector3(-2.5 if index % 2 == 0 else 2.5, 0.0, 4.0 + floori(index / 2.0) * 5.0)))
 	fixture.set("track", definition)

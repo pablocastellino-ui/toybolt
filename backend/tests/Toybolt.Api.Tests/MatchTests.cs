@@ -9,11 +9,11 @@ namespace Toybolt.Api.Tests;
 public sealed class MatchmakingTests
 {
     [Fact]
-    public async Task EightPlayersStartAtOnceWithoutSplittingGroups()
+    public async Task SixteenPlayersStartAtOnceWithoutSplittingGroups()
     {
         await using var app = await TestApp.StartAsync();
-        var gamers = await app.GamersAsync(10);
-        var groups = new[] { gamers[..3], gamers[3..6], gamers[6..10] };
+        var gamers = await app.GamersAsync(18);
+        var groups = new[] { gamers[..4], gamers[4..8], gamers[8..11], gamers[11..14], gamers[14..18] };
         foreach (var group in groups)
         {
             await Gaming.ReadyGroupAsync(group);
@@ -22,7 +22,7 @@ public sealed class MatchmakingTests
         }
 
         await app.TickAsync();
-        // 3 + 3 no llegan a 8 y los 4 no caben enteros.
+        // 4 + 4 + 3 + 3 no llegan a 16 y los 4 últimos no caben enteros.
         Assert.Empty(app.GameHost.Requests);
 
         var two = await app.GamersAsync(2);
@@ -31,14 +31,14 @@ public sealed class MatchmakingTests
         await app.TickAsync();
 
         var request = Assert.Single(app.GameHost.Requests);
-        Assert.Equal((8, 8, 3, "kitchen", "ground"),
+        Assert.Equal((16, 16, 3, "kitchen", "ground"),
             (request.Players, request.Participants, request.Laps, request.Track, request.Category));
         Assert.Equal(64, request.TicketKey.Length);
-        foreach (var gamer in gamers[..6].Concat(two))
+        foreach (var gamer in gamers[..14].Concat(two))
             Assert.NotEqual(JsonValueKind.Null, (await MatchAsync(gamer)).ValueKind);
-        foreach (var gamer in gamers[6..])
+        foreach (var gamer in gamers[14..])
             Assert.Equal(JsonValueKind.Null, (await MatchAsync(gamer)).ValueKind);
-        Assert.Equal("searching", (await gamers[6].GroupAsync()).Status());
+        Assert.Equal("searching", (await gamers[14].GroupAsync()).Status());
         var racing = await gamers[0].GroupAsync();
         Assert.Equal("racing", racing.Status());
         Assert.All(racing.GetProperty("members").EnumerateArray(), m =>
@@ -179,7 +179,7 @@ public sealed class MatchmakingTests
             await gamer.ReadyAsync();
         (await gamers[0].PostAsync("groups/start")).Expect(HttpStatusCode.Accepted);
         await app.LaunchesAsync();
-        Assert.Equal((5, 8), (app.GameHost.Requests.Single().Players, app.GameHost.Requests.Single().Participants));
+        Assert.Equal((5, 16), (app.GameHost.Requests.Single().Players, app.GameHost.Requests.Single().Participants));
     }
 
     [Fact]

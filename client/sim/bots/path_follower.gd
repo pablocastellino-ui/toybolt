@@ -2,7 +2,6 @@ class_name PathFollower
 extends RefCounted
 ## Conduce siguiendo la curva central: anticipa y frena antes de las curvas.
 
-const CURVE_WINDOW: float = 20.0
 ## Puntos, delante del vehículo, donde empieza cada ventana de curva revisada.
 const BRAKE_PROBES: int = 9
 const BRAKE_SPACING: float = 15.0
@@ -39,11 +38,10 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 	var turn_rate: float = tuning.turn_rate_for(stats)
 	for probe: int in BRAKE_PROBES:
 		var start: float = probe * BRAKE_SPACING
-		var bend: float = _flat_angle(track.direction_at(offset + start),
-				track.direction_at(offset + start + CURVE_WINDOW))
+		var bend: float = track.bend_at(offset + start)
 		if bend < 0.05:
 			continue
-		var corner: float = turn_rate * (CURVE_WINDOW / bend) * 0.75
+		var corner: float = turn_rate * (TrackDefinition.BEND_WINDOW / bend) * 0.75
 		# Se puede llegar más rápido cuanto más lejos esté la curva.
 		if ship:
 			start = maxf(0.0, start - SHIP_BRAKE_LEAD)
@@ -57,7 +55,3 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 	if state.category != VehicleState.Category.GROUND and level >= 0 and state.pitch_held == 0:
 		input.pitch = signf(level - state.flight_level)
 	return input
-
-
-static func _flat_angle(from: Vector3, to: Vector3) -> float:
-	return absf(Vector2(from.x, from.z).angle_to(Vector2(to.x, to.z)))

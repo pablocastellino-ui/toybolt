@@ -259,7 +259,7 @@ Los seis de la etapa 7 (protocolo 12):
 | Canal | Frecuencia | Contenido |
 |---|---|---|
 | Entradas, no confiable | 30 paquetes/s | Las últimas 4 entradas, para tolerar pérdidas |
-| Estado, no confiable | 30 paquetes/s | Los 8 vehículos, última entrada procesada y parte de los obstáculos sueltos; hasta 1.100 bytes |
+| Estado, no confiable | 30 paquetes/s | Los 16 vehículos, última entrada procesada y parte de los obstáculos sueltos; hasta 1.100 bytes |
 | Eventos, confiable | Al ocurrir | Powerups, impactos, vueltas, votación y resultado |
 
 El protocolo es binario, con número de versión. Una versión distinta se rechaza antes de entrar.
@@ -268,12 +268,12 @@ El protocolo es binario, con número de versión. Una versión distinta se recha
 
 | Dirección | Cálculo | Total |
 |---|---|---:|
-| Descarga | (8 vehículos × 22 bytes + 14 de cabecera + 40 de transporte) × 30 | 6,9 kB/s, unos 55 kbit/s |
+| Descarga | (16 vehículos × 22 bytes + 14 de cabecera + 40 de transporte) × 30 | 12,2 kB/s, unos 97 kbit/s |
 | Subida | (4 entradas × 6 bytes + 8 de cabecera + 40 de transporte) × 30 | 2,2 kB/s, unos 17 kbit/s |
 
-Con 8 jugadores, el servidor envía unos 440 kbit/s por carrera, sin contar eventos.
+Con 16 jugadores, el servidor envía unos 1.600 kbit/s por carrera, sin contar eventos.
 
-**Medido el 27/12/2026** en Cocina con obstáculos sueltos (8 participantes, con eventos y transporte): bajada de 87 kbit/s y subida de 15 kbit/s por jugador; unos 700 kbit/s de salida por carrera con 8 jugadores. Incluye la compresión de ENet. El estado tiene un tope de 1.100 bytes, para que nunca se fragmente.
+**Medido el 27/12/2026** en Cocina con obstáculos sueltos (8 participantes, con eventos y transporte): bajada de 87 kbit/s y subida de 15 kbit/s por jugador; unos 700 kbit/s de salida por carrera con 8 jugadores. Incluye la compresión de ENet. **Con 16 participantes** (28/12/2026, Cocina, 8 clientes y 8 bots): bajada de 133 kbit/s y subida de 16 kbit/s por jugador; con 16 jugadores serían unos 2.100 kbit/s de salida por carrera. El estado tiene un tope de 1.100 bytes, para que nunca se fragmente.
 
 **Entrada a una carrera del backend.** La conexión usa DTLS. El GameHost genera un certificado por carrera y el backend se lo entrega a cada participante; el cliente solo acepta ese y nunca pasa a texto plano. Al entrar presenta un pase de 37 bytes: versión, carrera, asiento, vencimiento y firma HMAC-SHA256, con una clave que solo conocen el backend y ese servidor. Vence a los 2 minutos. DTLS suma unos 8 kbit/s por sentido y jugador.
 
@@ -499,7 +499,7 @@ El equipo mínimo apunta a Baja y el recomendado a Alta. La iluminación hornead
 |---|---|
 | Fotograma en equipo recomendado | 16,6 ms (60 FPS) |
 | Fotograma en equipo mínimo | 33,3 ms (30 FPS) |
-| Simulación con 8 vehículos | Hasta 3 ms, incluida la corrección |
+| Simulación con 16 vehículos | Hasta 5 ms, incluida la corrección |
 | Memoria del juego | Hasta 4 GB de RAM y 3 GB de video |
 | Instalación | Hasta 8 GB |
 
@@ -510,7 +510,9 @@ El equipo mínimo apunta a Baja y el recomendado a Alta. La iluminación hornead
 
 El recomendado se basa en el equipo de desarrollo disponible. El mínimo es una hipótesis: requiere prueba en hardware equivalente antes de publicarlo.
 
-Se usan iluminación horneada, sombras dinámicas solo para vehículos y objetos cercanos, instancias para objetos repetidos y niveles de detalle. Si GDScript supera el presupuesto de simulación, se migra a C++ (GDExtension) únicamente la función medida como costosa.
+Se usan iluminación horneada, sombras dinámicas solo para vehículos y objetos cercanos, instancias para objetos repetidos y niveles de detalle. **Costo de un paso con 16 bots** (28/12/2026, Cocina, equipo recomendado, sin otra carga): 3,7 ms en autos, 3,4 en aviones y 3,8 en naves; el peor 1 %, 4,7 ms. Con 8 eran 1,8 ms. El giro de la pista que consultan los bots está precalculado (`TrackDefinition.bend_at`) y los choques descartan primero a los vehículos lejanos.
+
+Si GDScript supera el presupuesto de simulación, se migra a C++ (GDExtension) únicamente la función medida como costosa.
 
 ---
 
@@ -522,9 +524,9 @@ Medición previa en Futurebomber (24/12/2026): cada partida usó de 16 a 17 % de
 
 | Parámetro | Valor de planificación |
 |---|---|
-| Presupuesto por carrera | 25 % de un núcleo y 150 MB |
-| Carreras por núcleo | 3, dejando margen |
-| 100 carreras simultáneas (hasta 800 jugadores) | 34 núcleos y 15 GB de RAM |
+| Presupuesto por carrera de 16 | 40 % de un núcleo y 150 MB (medido el 28/12/2026 en el equipo recomendado: 39 % y 119 MB) |
+| Carreras por núcleo | 2, dejando margen |
+| 100 carreras simultáneas (hasta 1.600 jugadores) | 50 núcleos y 15 GB de RAM |
 
 Las carreras de un jugador que otorgan progreso (sección 8.3) también ocupan un proceso cada una. En el caso extremo, 100 carreras equivalen a solo 100 jugadores.
 
@@ -536,9 +538,9 @@ Estimación previa a P4. Si una carrera consume más de lo previsto, las vCPU au
 
 | Carreras simultáneas | Jugadores, con carreras llenas | vCPU dedicadas | RAM | Salida en pico | Tráfico mensual |
 |---:|---:|---:|---:|---:|---:|
-| 10 (MVP) | 80 | 4 | 8 GB | 4,4 Mbit/s | 0,4 TB |
-| 30 | 240 | 12 | 16 GB | 13 Mbit/s | 1,3 TB |
-| 100 | 800 | 34 a 36 | 32 GB | 44 Mbit/s | 4,3 TB |
+| 10 (MVP) | 160 | 6 | 8 GB | 16 Mbit/s | 1,6 TB |
+| 30 | 480 | 16 | 16 GB | 48 Mbit/s | 4,7 TB |
+| 100 | 1.600 | 50 a 52 | 32 GB | 160 Mbit/s | 15,8 TB |
 
 - La salida usa el presupuesto de la sección 6.1, sin contar eventos. El tráfico mensual supone un uso medio del 30 % del pico.
 - La CPU es el recurso limitante. Se requieren vCPU dedicadas, preferentemente de alta frecuencia; las compartidas pueden causar pasos de más de 16,6 ms.
@@ -619,7 +621,7 @@ Cada cambio ejecuta formato, pruebas y exportación. Una versión etiquetada gen
 | Nivel | Cobertura |
 |---|---|
 | Unidad | Powerups, probabilidades, puntuación, progresión y estados de órdenes |
-| Simulación | 100 carreras headless por pista con 7 bots, sin atascos permanentes |
+| Simulación | 100 carreras headless por pista con 15 bots, sin atascos permanentes |
 | Balance | Tiempo medio por categoría; el modo mixto se bloquea si supera 3 % |
 | Contrato | Las mismas muestras de protocolo se leen en cliente y servidor |
 | Red | 120 ms y 2 % de pérdida simulados; reconexión a los 5, 30 y 59 segundos |

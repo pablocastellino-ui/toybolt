@@ -63,8 +63,8 @@ Sin grupo: `409 not_in_group`. Sin ser líder: `403 not_leader`. Cambiar ajustes
 **Grupo:** `{"id","revision","leaderId","code","privacy","mode","category","track","laps","participants","status","searchSeconds","members":[{"playerId","displayName","ready","online","racing","joinedAt"}]}`
 
 - `privacy`: `invite`, `friends` (amigos del líder entran con `groupId`) o `code`. Por defecto `code`. `code` es nulo si la privacidad no es `code`; cambia cada vez que se vuelve a ella. 6 caracteres sin `0`, `O`, `1` ni `I`; se aceptan minúsculas.
-- `mode`: `public` o `private`. `category`: `ground`, `air` o `space`. En pública, pista, vueltas y participantes son fijos: `kitchen`, 3 y 8.
-- En privada: `track` de una lista (`kitchen`, `backyard`, `bedroom`, `hospital`, `school`, `playroom`, `camping`, `park`, `sidewalk`, `square`, `farm`, `ship`, `test_track`; salvo `kitchen` y `test_track`, cada una admite también los sufijos `_2` y `_3`, sus otros recorridos), `laps` 1 a 10, `participants` 2 a 8. Los lugares sin jugador son bots, así que el valor efectivo es al menos la cantidad de integrantes.
+- `mode`: `public` o `private`. `category`: `ground`, `air` o `space`. En pública, pista, vueltas y participantes son fijos: `kitchen`, 3 y 16.
+- En privada: `track` de una lista (`kitchen`, `backyard`, `bedroom`, `hospital`, `school`, `playroom`, `camping`, `park`, `sidewalk`, `square`, `farm`, `ship`, `test_track`; salvo `kitchen` y `test_track`, cada una admite también los sufijos `_2` y `_3`, sus otros recorridos), `laps` 1 a 10, `participants` 2 a 16. Los lugares sin jugador son bots, así que el valor efectivo es al menos la cantidad de integrantes.
 - `status`: `menu`, `searching`, `starting` o `racing` (algún integrante sigue en una carrera). El líder debe estar listo igual que el resto. Al empezar una carrera, todos quedan no listos.
 - Hasta 8 integrantes. Entrar con el grupo en carrera se permite: se espera a la siguiente. Si busca, entrar cancela la búsqueda.
 - Si sale el líder, sigue el integrante más antiguo. Sin integrantes, el grupo se elimina.
@@ -103,7 +103,7 @@ Lleva `Authorization` y `X-Toybolt-Protocol`. Solo el servidor envía datos úti
 - Una cola por protocolo y categoría, formada con los grupos que buscan. Se revisa cada segundo.
 - Habilidad por jugador y categoría: media 25, incertidumbre 25/3. Se actualiza con Plackett-Luce (Weng-Lin) solo en públicas terminadas y solo entre jugadores. La del grupo es el promedio.
 - Un grupo entra si la diferencia con el promedio no supera un margen de 4, que crece 4 cada 10 s de la espera más larga. Nunca se separa un grupo.
-- Con 8 jugadores empieza. A los 45 s del más antiguo empieza con bots (`Matchmaking:BotFillSeconds`).
+- Con 16 jugadores empieza. A los 45 s del más antiguo empieza con bots (`Matchmaking:BotFillSeconds`).
 - Sin lugar en el GameHost, siguen en la cola y se reintenta a los 10 s.
 - **Abandonos (RF-36):** cuentan los estados `left` y `disconnected` en públicas de las últimas 24 h. El primero no penaliza; con dos, 5 min de espera desde el último; con tres o más, 15.
 

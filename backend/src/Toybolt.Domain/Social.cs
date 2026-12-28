@@ -39,6 +39,7 @@ public static class PartyState
 public sealed class Party
 {
     public const int MaxMembers = 8;
+    public const int MaxParticipants = 16;
     public const int MaxPublicMembers = 4;
 
     public Guid Id { get; set; }

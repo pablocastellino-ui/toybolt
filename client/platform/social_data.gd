@@ -9,6 +9,7 @@ const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd"
 const NAME_LENGTH: int = 24
 const CHAT_LENGTH: int = 200
 const MAX_MEMBERS: int = 8
+const MAX_PARTICIPANTS: int = RaceConfig.MAX_PARTICIPANTS
 const MAX_LIST: int = 200
 const MAX_CERTIFICATE: int = 8192
 ## 37 bytes en base64.
@@ -58,7 +59,7 @@ static func group(value: Variant) -> Dictionary:
 		"category": _one(data.get("category"), CATEGORIES),
 		"track": _one(data.get("track"), TRACKS),
 		"laps": integer(data.get("laps"), 1, 10),
-		"participants": integer(data.get("participants"), 2, MAX_MEMBERS),
+		"participants": integer(data.get("participants"), 2, MAX_PARTICIPANTS),
 		"status": _one(data.get("status"), STATUSES),
 		"searchSeconds": integer(data.get("searchSeconds"), 0, 86400, 0),
 	}
@@ -137,9 +138,9 @@ static func race(value: Variant) -> Dictionary:
 		"category": _one(data.get("category"), CATEGORIES),
 		"track": _one(data.get("track"), TRACKS),
 		"laps": integer(data.get("laps"), 1, 10),
-		"participants": integer(data.get("participants"), 2, MAX_MEMBERS),
+		"participants": integer(data.get("participants"), 2, MAX_PARTICIPANTS),
 		"port": integer(data.get("port"), 1, 65535),
-		"seat": integer(data.get("seat"), 0, MAX_MEMBERS - 1),
+		"seat": integer(data.get("seat"), 0, MAX_PARTICIPANTS - 1),
 	}
 	for key: String in ["id", "mode", "category", "track"]:
 		if (result[key] as String).is_empty():
@@ -161,9 +162,9 @@ static func race(value: Variant) -> Dictionary:
 	result["ticket"] = pass_bytes
 	var players: Array[Dictionary] = []
 	for item: Dictionary in _objects(data.get("players")):
-		var seat: int = integer(item.get("seat"), 0, MAX_MEMBERS - 1)
+		var seat: int = integer(item.get("seat"), 0, MAX_PARTICIPANTS - 1)
 		var player: String = id(item.get("playerId"))
-		if seat >= 0 and not player.is_empty() and players.size() < MAX_MEMBERS:
+		if seat >= 0 and not player.is_empty() and players.size() < MAX_PARTICIPANTS:
 			players.append({"seat": seat, "playerId": player,
 					"displayName": name(item.get("displayName"))})
 	result["players"] = players

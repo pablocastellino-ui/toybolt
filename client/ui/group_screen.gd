@@ -182,7 +182,7 @@ func _build_full(parent: Control) -> void:
 		social.update_settings({"track": SocialData.TRACKS[index]}))
 	_laps = _selector(right, "Vueltas", range(1, 11).map(_text), func(index: int) -> void:
 		social.update_settings({"laps": index + 1}))
-	_participants = _selector(right, "Participantes", range(2, 9).map(_text),
+	_participants = _selector(right, "Participantes", range(2, RaceConfig.MAX_PARTICIPANTS + 1).map(_text),
 			func(index: int) -> void: social.update_settings({"participants": index + 2}))
 	_vehicle = _selector(right, "Vehículo", VehicleModels.labels(VehicleState.Category.GROUND),
 			func(index: int) -> void: options.archetype = index)

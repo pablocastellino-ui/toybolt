@@ -7,7 +7,7 @@ public sealed record MatchRequest(
         && Category is "ground" or "air" or "space"
         && Track is { Length: > 0 and <= 64 } && Track.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
         && Laps is >= 1 and <= 10
-        && Participants is >= 2 and <= 8
+        && Participants is >= 2 and <= 16
         && Players >= 1 && Players <= Participants
         && TicketKey is { Length: 64 } && TicketKey.All(char.IsAsciiHexDigit);
 }

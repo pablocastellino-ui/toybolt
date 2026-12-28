@@ -1,7 +1,10 @@
 extends RefCounted
 ## Colores y materiales de juguete (docs/direccion-visual.md, secciones 2, 5 y 6).
 
-enum Paint { RED, BLUE, YELLOW, GREEN, ORANGE, PURPLE, TURQUOISE, WHITE }
+enum Paint {
+	RED, BLUE, YELLOW, GREEN, ORANGE, PURPLE, TURQUOISE, WHITE,
+	PINK, LIME, SKY, BROWN, BLACK, GRAY, CORAL, OLIVE,
+}
 
 const COLORS: Dictionary[Paint, Color] = {
 	Paint.RED: Color("#AD0D13"),
@@ -12,9 +15,18 @@ const COLORS: Dictionary[Paint, Color] = {
 	Paint.PURPLE: Color("#522471"),
 	Paint.TURQUOISE: Color("#30C0C7"),
 	Paint.WHITE: Color("#F5F3ED"),
+	Paint.PINK: Color("#E0559B"),
+	Paint.LIME: Color("#A4D62B"),
+	Paint.SKY: Color("#8CC4F0"),
+	Paint.BROWN: Color("#6B3F22"),
+	Paint.BLACK: Color("#1D1E21"),
+	Paint.GRAY: Color("#8A9097"),
+	Paint.CORAL: Color("#F2836B"),
+	Paint.OLIVE: Color("#5F6B2A"),
 }
 ## Pinturas sobre metal; las demás son de plástico brillante.
-const METAL_PAINTS: Array[Paint] = [Paint.RED, Paint.BLUE, Paint.PURPLE, Paint.WHITE]
+const METAL_PAINTS: Array[Paint] = [Paint.RED, Paint.BLUE, Paint.PURPLE, Paint.WHITE,
+		Paint.BLACK, Paint.GRAY]
 
 const RUBBER: Color = Color("#1C1C1E")
 const CHROME: Color = Color("#C9CCD1")

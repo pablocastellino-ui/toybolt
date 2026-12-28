@@ -73,13 +73,18 @@ func start_engines(count: int, category: VehicleState.Category) -> void:
 
 ## El tono sigue a la velocidad; los rivales suenan según su cercanía.
 func update_engines(vehicles: Array[VehicleState], player: int) -> void:
-	for index: int in mini(vehicles.size(), _engines.size()):
-		var vehicle: VehicleState = vehicles[index]
-		var distance: float = vehicle.position.distance_to(vehicles[player].position)
-		var volume: float = -2.0 if index == player else -8.0 - distance * 0.6
+	var here: Vector3 = vehicles[player].position
+	# Hay menos voces que vehículos: suenan los más cercanos.
+	var near: Array[VehicleState] = vehicles.duplicate()
+	near.sort_custom(func(a: VehicleState, b: VehicleState) -> bool:
+		return a.position.distance_squared_to(here) < b.position.distance_squared_to(here))
+	for index: int in mini(near.size(), _engines.size()):
+		var vehicle: VehicleState = near[index]
+		var distance: float = vehicle.position.distance_to(here)
+		var volume: float = -2.0 if vehicle.id == player else -8.0 - distance * 0.6
 		_engines[index].volume_db = volume if vehicle.respawn_ticks == 0 else -60.0
 		_engines[index].pitch_scale = 0.7 + vehicle.linear_velocity.length() / 56.0 \
-				+ index * 0.015
+				+ vehicle.id * 0.015
 
 
 func stop_race_sounds() -> void:

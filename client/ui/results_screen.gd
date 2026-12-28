@@ -11,6 +11,8 @@ const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
+const CROWDED_ROWS: int = 8
+
 ## Filas: position, paint, player, vehicle, seconds (negativo si no llegó) y,
 ## en línea, bot. En una partida del backend, además name y player_id (vacío en los bots).
 var rows: Array[Dictionary] = []
@@ -28,7 +30,10 @@ func _ready() -> void:
 	var table := GridContainer.new()
 	table.columns = 6 if named else 4
 	table.add_theme_constant_override("h_separation", 40 if named else 60)
-	table.add_theme_constant_override("v_separation", 8)
+	# Con muchos participantes las filas se achican para que la tabla entre en la pantalla.
+	var crowded: bool = rows.size() > CROWDED_ROWS
+	var size: int = 22 if crowded else 32
+	table.add_theme_constant_override("v_separation", 2 if crowded else 8)
 	content.add_child(table)
 	var titles: Array[String] = ["Puesto", "Número", "Vehículo", "Tiempo"]
 	if named:
@@ -37,19 +42,19 @@ func _ready() -> void:
 		table.add_child(UiStyle.label(title, 24, UiStyle.SECONDARY))
 	for row: Dictionary in rows:
 		var color: Color = UiStyle.ACTION if row["player"] else UiStyle.CREAM
-		table.add_child(UiStyle.label("%d.º" % row["position"], 32, color))
-		table.add_child(_number(row["paint"]))
+		table.add_child(UiStyle.label("%d.º" % row["position"], size, color))
+		table.add_child(_number(row["paint"], size - 4))
 		var you: String = "  (tú)" if row["player"] else ""
 		if row.get("bot", false):
 			you = "  (bot)"
 		if named:
-			var player: Label = UiStyle.label(row["name"] + you, 30, color)
+			var player: Label = UiStyle.label(row["name"] + you, size - 2, color)
 			player.custom_minimum_size.x = 660.0
 			player.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			table.add_child(player)
 			you = ""
-		table.add_child(UiStyle.label(row["vehicle"] + you, 32, color))
-		table.add_child(UiStyle.label(format_time(row["seconds"]), 32, color))
+		table.add_child(UiStyle.label(row["vehicle"] + you, size, color))
+		table.add_child(UiStyle.label(format_time(row["seconds"]), size, color))
 		if named:
 			table.add_child(_actions(row))
 	var buttons := HBoxContainer.new()
@@ -67,7 +72,9 @@ func _actions(row: Dictionary) -> Control:
 		return Control.new()
 	var button := Button.new()
 	button.text = "Opciones"
-	button.custom_minimum_size = Vector2(150, 44)
+	button.custom_minimum_size = Vector2(150, 30 if rows.size() > CROWDED_ROWS else 44)
+	if rows.size() > CROWDED_ROWS:
+		button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(func() -> void:
 		audio.play("click", AudioDirector.INTERFACE)
 		player_selected.emit(row))
@@ -91,14 +98,14 @@ func _button(parent: Control, text: String, request: Signal) -> Button:
 	return button
 
 
-func _number(paint: int) -> Control:
+func _number(paint: int, size: int) -> Control:
 	var panel := PanelContainer.new()
 	var color: Color = ToyPalette.COLORS[paint as ToyPalette.Paint]
 	var style: StyleBoxFlat = UiStyle.box(color, UiStyle.CREAM, 2)
 	style.set_content_margin_all(2)
 	panel.add_theme_stylebox_override("panel", style)
 	panel.custom_minimum_size = Vector2(56, 0)
-	var label: Label = UiStyle.label(str(paint + 1), 28,
+	var label: Label = UiStyle.label(str(paint + 1), size,
 			UiStyle.INK if color.get_luminance() > 0.45 else UiStyle.CREAM)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(label)

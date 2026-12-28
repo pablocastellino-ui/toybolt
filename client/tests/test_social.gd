@@ -158,7 +158,7 @@ func test_malformed_data_is_ignored() -> void:
 		_social.handle_message({"type": "group", "group": group})
 	assert_true(not _social.in_group(), "grupos rechazados")
 	for change: Array in [["host", "a b"], ["port", 70000], ["ticket", "abc"],
-			["ticket", null], ["certificate", "x"], ["track", "luna"], ["seat", 9]]:
+			["ticket", null], ["certificate", "x"], ["track", "luna"], ["seat", 16]]:
 		var race: Dictionary = Fake.race()
 		race[change[0]] = change[1]
 		assert_true(SocialData.race(race).is_empty(), "se aceptó %s" % change[0])

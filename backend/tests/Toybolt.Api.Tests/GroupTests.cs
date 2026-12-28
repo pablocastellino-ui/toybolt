@@ -21,7 +21,7 @@ public sealed class GroupTests
         Assert.Equal("ground", group.GetProperty("category").GetString());
         Assert.Equal("kitchen", group.GetProperty("track").GetString());
         Assert.Equal(3, group.GetProperty("laps").GetInt32());
-        Assert.Equal(8, group.GetProperty("participants").GetInt32());
+        Assert.Equal(16, group.GetProperty("participants").GetInt32());
         Assert.Equal("menu", group.Status());
         Assert.Equal(1, group.GetProperty("revision").GetInt64());
         Assert.Equal(ana.Id, group.GetProperty("leaderId").GetGuid());
@@ -96,7 +96,7 @@ public sealed class GroupTests
         foreach (var bad in new object[]
         {
             new { privacy = "open" }, new { mode = "x" }, new { category = "water" }, new { track = "luna" },
-            new { laps = 0 }, new { laps = 11 }, new { participants = 1 }, new { participants = 9 },
+            new { laps = 0 }, new { laps = 11 }, new { participants = 1 }, new { participants = 17 },
         })
         {
             await ana.FailsAsync(HttpMethod.Put, "groups/settings", 400, "invalid_request", bad);

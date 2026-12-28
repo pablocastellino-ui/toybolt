@@ -222,13 +222,13 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 
 La ráfaga no da inmunidad: cada disparo daña por separado, salvo durante la inmunidad que deja un misil (RF-19). Los efectos se adaptan a cada categoría, pero conservan función y potencia.
 
-### 5.4 Probabilidad según posición (8 participantes)
+### 5.4 Probabilidad según posición
 
-| Posición | Ataque | Defensa | Movilidad | Trampa | Especial | Total |
+| Posición entre 16 | Ataque | Defensa | Movilidad | Trampa | Especial | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| 1.º y 2.º | 25 % | 35 % | 10 % | 30 % | 0 % | 100 % |
-| 3.º a 5.º | 55 % | 15 % | 15 % | 10 % | 5 % | 100 % |
-| 6.º a 8.º | 50 % | 5 % | 30 % | 5 % | 10 % | 100 % |
+| 1.º a 4.º | 25 % | 35 % | 10 % | 30 % | 0 % | 100 % |
+| 5.º a 10.º | 55 % | 15 % | 15 % | 10 % | 5 % | 100 % |
+| 11.º a 16.º | 50 % | 5 % | 30 % | 5 % | 10 % | 100 % |
 
 Con menos participantes, las franjas se escalan en proporción. En línea, el servidor decide el resultado de cada cápsula.
 
@@ -238,7 +238,7 @@ Con menos participantes, las franjas se escalan en proporción. En línea, el se
 
 | Modo | Descripción | Un jugador | En línea | Prioridad |
 |---|---|:---:|:---:|---|
-| Carrera rápida | Una pista, hasta 8 participantes | Sí | Sí | MVP |
+| Carrera rápida | Una pista, hasta 16 participantes | Sí | Sí | MVP |
 | Copa | 4 pistas con puntos acumulados | Sí | Privada | 1.0 |
 | Contrarreloj | Sin rivales ni powerups, contra el fantasma propio | Sí | Tablas de tiempos | 1.0 |
 | Batalla | Arena de 4 minutos; gana quien logra más desarmes | Sí | Sí | 1.0 |
@@ -255,7 +255,7 @@ Con menos participantes, las franjas se escalan en proporción. En línea, el se
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-21 | El jugador compite contra entre 1 y 7 bots, configurables. | MVP |
+| RF-21 | El jugador compite contra entre 1 y 15 bots, configurables. | MVP |
 | RF-22 | Hay cuatro dificultades: Fácil, Normal, Difícil y Experto. El MVP incluye Normal. | 1.0 |
 | RF-23 | Los bots manejan todas las categorías y usan powerups, atajos y rutas alternativas. | 1.0 |
 | RF-24 | Los bots respetan las mismas estadísticas, física y probabilidades de powerups que los jugadores. | MVP |
@@ -274,10 +274,10 @@ Sin conexión se conservan récords locales y se usan los artículos ya sincroni
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-29 | Las carreras en línea admiten de 2 a 8 participantes. | MVP |
+| RF-29 | Las carreras en línea admiten de 2 a 16 participantes. | MVP |
 | RF-30 | Los jugadores de Steam y Epic comparten el mismo emparejamiento y las mismas partidas privadas. | 1.0 |
 | RF-31 | El emparejamiento público considera latencia, habilidad y tamaño de grupo, en ese orden. | 1.0 |
-| RF-32 | Si a los 45 segundos no hay 8 jugadores, los lugares libres se completan con bots identificados como tales. | 1.0 |
+| RF-32 | Si a los 45 segundos no hay 16 jugadores, los lugares libres se completan con bots identificados como tales. | 1.0 |
 | RF-33 | Antes de cada carrera pública se vota entre 3 pistas; el empate se define al azar. | 1.0 |
 | RF-34 | Si un jugador se desconecta, un bot toma su vehículo. Puede reconectarse durante 60 segundos. | 1.0 |
 | RF-35 | El servidor valida posición, puntos de control, daño, powerups y resultados. | 1.0 |
@@ -511,7 +511,7 @@ Verificado el 25/12/2026 mediante resúmenes de búsqueda, no en el texto comple
 ## 14. Criterios de aceptación principales
 
 1. **Powerups.** Dado un jugador con el inventario vacío, cuando atraviesa una cápsula, recibe un powerup, la cápsula desaparece y vuelve a los 4 segundos.
-2. **Bots.** Dada una carrera con 7 bots en cualquier pista, todos la terminan sin quedar atascados de forma permanente en 100 simulaciones consecutivas.
+2. **Bots.** Dada una carrera con 15 bots en cualquier pista, todos la terminan sin quedar atascados de forma permanente en 100 simulaciones consecutivas.
 3. **Grupo entre tiendas.** Dado un líder en Steam y un amigo en Epic, cuando el amigo ingresa el código, aparece en el grupo y ambos entran en la misma carrera.
 4. **Desconexión.** Dado un jugador que pierde la conexión, un bot toma su vehículo; si vuelve antes de 60 segundos, recupera el control.
 5. **Compra interrumpida.** Dado un pago confirmado por la tienda y una caída del juego, al reiniciar el artículo se entrega una sola vez.

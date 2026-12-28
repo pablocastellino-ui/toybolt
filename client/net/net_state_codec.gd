@@ -340,7 +340,7 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 		writer.u8(clampi(vehicle.bounce_ticks, 0, 255))
 		writer.u8(clampi(roundi(vehicle.landing_speed), 0, 255))
 		writer.i8(vehicle.tilt_ticks)
-	writer.u8(NetInputCodec.buttons(input) | (clampi(vehicle.race_position - 1, 0, 7) << 4))
+	writer.u8(NetInputCodec.buttons(input) | (clampi(vehicle.race_position - 1, 0, 15) << 4))
 	writer.u8(clampi(vehicle.integrity, 0, 255))
 	writer.u16(clampi(vehicle.checkpoints_passed, 0, 65535))
 	writer.u8(_pack_inventory(vehicle.inventory))
@@ -396,7 +396,7 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 		vehicle.bounce_ticks = reader.u8()
 		vehicle.landing_speed = reader.u8()
 		vehicle.tilt_ticks = reader.ranged(reader.i8(), -Tilt.TICKS, Tilt.TICKS)
-	var last: int = reader.ranged(reader.u8(), 0, 127)
+	var last: int = reader.u8()
 	NetInputCodec.set_buttons(input, last & 15)
 	vehicle.race_position = (last >> 4) + 1
 	vehicle.integrity = reader.ranged(reader.u8(), 0, VehicleState.MAX_INTEGRITY)

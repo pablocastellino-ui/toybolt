@@ -32,10 +32,10 @@ func _run(simulation: RaceSimulation, inputs: Dictionary[int, VehicleInput] = {}
 
 
 func test_config_validation() -> void:
-	var config: RaceConfig = RaceSetup.create(8, VehicleState.Category.GROUND)
-	assert_true(config.validate().is_empty(), "8 participantes")
+	var config: RaceConfig = RaceSetup.create(16, VehicleState.Category.GROUND)
+	assert_true(config.validate().is_empty(), "16 participantes")
 	assert_true(RaceSetup.create(1, VehicleState.Category.AIR).validate().is_empty(), "1 aéreo")
-	for participants: int in [0, 9]:
+	for participants: int in [0, 17]:
 		assert_equal(RaceSetup.create(participants, VehicleState.Category.GROUND).validate().size(),
 				1, "%d participantes" % participants)
 	config = RaceSetup.create(0, VehicleState.Category.GROUND)

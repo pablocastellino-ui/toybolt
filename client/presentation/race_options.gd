@@ -7,12 +7,13 @@ const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd"
 
 const COLOR_NAMES: Array[String] = [
 	"Rojo", "Azul", "Amarillo", "Verde", "Naranja", "Violeta", "Turquesa", "Blanco",
+	"Rosa", "Lima", "Celeste", "Marrón", "Negro", "Gris", "Coral", "Oliva",
 ]
 
 var track_id: String = TrackRegistry.DEFAULT
 var category: VehicleState.Category = VehicleState.Category.GROUND
 var archetype: int = 0
-var bots: int = 7
+var bots: int = RaceConfig.MAX_PARTICIPANTS - 1
 var paint: int = 0
 var autopilot: bool = false
 var race_seed: int = 0

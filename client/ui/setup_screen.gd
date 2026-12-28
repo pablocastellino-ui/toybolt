@@ -59,10 +59,10 @@ func _ready() -> void:
 		options.archetype = index
 		_show_stats())
 	_add_stats(content)
-	var counts: Array = range(1, 8).map(func(value: int) -> String: return str(value))
+	var counts: Array = range(1, RaceConfig.MAX_PARTICIPANTS).map(func(value: int) -> String: return str(value))
 	_selector(content, "Bots", counts, options.bots - 1).changed.connect(
 			func(index: int) -> void: options.bots = index + 1)
-	var colors: Array = range(8).map(func(value: int) -> String:
+	var colors: Array = range(RaceOptions.COLOR_NAMES.size()).map(func(value: int) -> String:
 		return "%s, n.º %d" % [RaceOptions.COLOR_NAMES[value], value + 1])
 	_selector(content, "Color", colors, options.paint).changed.connect(
 			func(index: int) -> void:

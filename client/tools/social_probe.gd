@@ -173,14 +173,16 @@ func _public() -> void:
 			func(entry: Dictionary) -> String: return entry["playerId"])
 	_step("nobody_apart", ids.all(func(id: String) -> bool: return seated.has(id)),
 			{"players": seated.size()})
-	_step("eight", ana.offer["participants"] == 8 and ana.offer["track"] == "kitchen",
+	_step("sixteen", ana.offer["participants"] == RaceConfig.MAX_PARTICIPANTS
+			and ana.offer["track"] == "kitchen",
 			{"participants": ana.offer["participants"]})
 	for player: Player in all:
 		_connect_race(player)
 	_step("race_started", await _until(func() -> bool:
 			return all.all(func(player: Player) -> bool:
 				return player.client != null and player.client.status == NetClient.Status.RACING \
-				and player.client.race_info["participants"].size() == 8), 90.0),
+				and player.client.race_info["participants"].size()
+				== RaceConfig.MAX_PARTICIPANTS), 90.0),
 			{"closed": ana.closed + beto.closed + carla.closed})
 	await create_timer(2.0).timeout
 	for player: Player in all:

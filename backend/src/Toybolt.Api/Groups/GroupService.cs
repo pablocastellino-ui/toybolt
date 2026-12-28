@@ -218,7 +218,7 @@ public sealed class GroupService(
             || request.Category is not null && !Categories.Contains(request.Category)
             || request.Track is not null && !Tracks.Contains(request.Track)
             || request.Laps is < 1 or > 10
-            || request.Participants is < 2 or > Party.MaxMembers)
+            || request.Participants is < 2 or > Party.MaxParticipants)
             throw ApiException.InvalidRequest();
 
         Guid partyId;

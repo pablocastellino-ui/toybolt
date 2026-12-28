@@ -75,6 +75,10 @@ func refresh() -> void:
 		child.queue_free()
 	for text: String in ["Número", "Vehículo", "Estado"]:
 		_table.add_child(UiStyle.label(text, 22, UiStyle.SECONDARY))
+	# Con muchos participantes las filas se achican para entrar en la pantalla.
+	var crowded: bool = client.participants > 8
+	var size: int = 21 if crowded else 30
+	_table.add_theme_constant_override("v_separation", 2 if crowded else 6)
 	for player: Dictionary in client.players:
 		var mine: bool = player["id"] == client.my_id
 		var color: Color = UiStyle.ACTION if mine else UiStyle.CREAM
@@ -82,20 +86,20 @@ func refresh() -> void:
 			# El servidor manda: tras reconectar puede diferir de lo último pulsado.
 			_wanted = player["ready"]
 			_show_ready()
-		_table.add_child(_number(player["color"]))
+		_table.add_child(_number(player["color"], size - 4))
 		_table.add_child(UiStyle.label(
 				VehicleModels.vehicle_name(client.category, player["archetype"])
-				+ ("  (tú)" if mine else ""), 30, color))
+				+ ("  (tú)" if mine else ""), size, color))
 		if not player["connected"]:
-			_table.add_child(UiStyle.label("Desconectado", 30, UiStyle.ERROR))
+			_table.add_child(UiStyle.label("Desconectado", size, UiStyle.ERROR))
 		elif player["ready"]:
-			_table.add_child(UiStyle.label("Listo", 30, UiStyle.OK))
+			_table.add_child(UiStyle.label("Listo", size, UiStyle.OK))
 		else:
-			_table.add_child(UiStyle.label("No listo", 30, UiStyle.SECONDARY))
+			_table.add_child(UiStyle.label("No listo", size, UiStyle.SECONDARY))
 	for index: int in maxi(0, client.participants - client.players.size()):
-		_table.add_child(UiStyle.label("-", 30, UiStyle.SECONDARY))
-		_table.add_child(UiStyle.label("Bot", 30, UiStyle.SECONDARY))
-		_table.add_child(UiStyle.label("Lugar libre", 30, UiStyle.SECONDARY))
+		_table.add_child(UiStyle.label("-", size, UiStyle.SECONDARY))
+		_table.add_child(UiStyle.label("Bot", size, UiStyle.SECONDARY))
+		_table.add_child(UiStyle.label("Lugar libre", size, UiStyle.SECONDARY))
 
 
 func _show_ready() -> void:
@@ -105,14 +109,14 @@ func _show_ready() -> void:
 	_ready_button.text = "No estoy listo" if _wanted else "Listo"
 
 
-func _number(paint: int) -> Control:
+func _number(paint: int, size: int) -> Control:
 	var panel := PanelContainer.new()
 	var color: Color = ToyPalette.COLORS[paint as ToyPalette.Paint]
 	var style: StyleBoxFlat = UiStyle.box(color, UiStyle.CREAM, 2)
 	style.set_content_margin_all(2)
 	panel.add_theme_stylebox_override("panel", style)
 	panel.custom_minimum_size = Vector2(56, 0)
-	var label: Label = UiStyle.label(str(paint + 1), 26,
+	var label: Label = UiStyle.label(str(paint + 1), size,
 			UiStyle.INK if color.get_luminance() > 0.45 else UiStyle.CREAM)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(label)

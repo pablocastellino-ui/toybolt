@@ -37,11 +37,11 @@ function Invoke-Step {
 
 Invoke-Step "Importacion" @("--import")
 Invoke-Step "Pruebas" @("--script", "res://tests/run_tests.gd")
-Invoke-Step "Carrera headless" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=14400")
-Invoke-Step "Carrera de autos con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=3600", "--category=ground", "--autopilot")
-Invoke-Step "Carrera de aviones con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=3600", "--category=air", "--autopilot")
-Invoke-Step "Carrera de naves con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=8", "--ticks=3600", "--category=space", "--autopilot")
-Invoke-Step "Carrera entre bots" @("res://server/server_main.tscn", "--", "--participants=8", "--bots", "--laps=1")
+Invoke-Step "Carrera headless" @("res://server/server_main.tscn", "--", "--participants=16", "--ticks=14400")
+Invoke-Step "Carrera de autos con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=16", "--ticks=3600", "--category=ground", "--autopilot")
+Invoke-Step "Carrera de aviones con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=16", "--ticks=3600", "--category=air", "--autopilot")
+Invoke-Step "Carrera de naves con piloto automatico" @("res://server/server_main.tscn", "--", "--participants=16", "--ticks=3600", "--category=space", "--autopilot")
+Invoke-Step "Carrera entre bots" @("res://server/server_main.tscn", "--", "--participants=16", "--bots", "--laps=1")
 
 Write-Host "== Carrera corta en red"
 & (Join-Path $PSScriptRoot "net_test.ps1") -Godot $Godot -Clients 2 -Participants 4 -Track test_track -DelayMs 30 -JitterMs 5 -Loss 1

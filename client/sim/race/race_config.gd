@@ -2,7 +2,7 @@ class_name RaceConfig
 extends Resource
 
 const MIN_PARTICIPANTS: int = 1
-const MAX_PARTICIPANTS: int = 8
+const MAX_PARTICIPANTS: int = 16
 
 @export var race_seed: int = 0
 @export var participants: Array[RaceParticipant] = []

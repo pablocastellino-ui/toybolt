@@ -1,7 +1,7 @@
 extends SceneTree
 ## Cliente sin pantalla con predicción: entra, se marca listo y conduce sobre lo
 ## predicho. Al salir imprime un resumen JSON; código 0 si recibió el resultado.
-## Argumentos tras "--": --host=H --port=N --archetype=0..3 --color=0..7 --timeout=S
+## Argumentos tras "--": --host=H --port=N --archetype=0..3 --color=0..15 --timeout=S
 ## --contact=1 (conduce pegado a los demás para forzar choques)
 ## --cert=RUTA --ticket=BASE64 (entra a una partida con DTLS y pase)
 ## --category=ground|air|space, la preferida al entrar

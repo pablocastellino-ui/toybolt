@@ -9,7 +9,7 @@ const RAMP: SurfaceProperties = preload("res://content/tracks/surfaces/ramp.tres
 const SEGMENT: float = 2.0
 ## La escena horneada reemplaza esta malla por un modelo de Blender.
 const MODELED: StringName = &"modeled"
-const SPAWN_COUNT: int = 8
+const SPAWN_COUNT: int = 16
 const CHECKPOINT_SPACING: float = 180.0
 ## Capa visual 18: el agua y lo que queda debajo. La cámara del reflejo no la ve.
 const NO_REFLECTION_LAYER: int = 1 << 17
