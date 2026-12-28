@@ -76,6 +76,11 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 | Parque | Verde seco `#7F9462` | Tierra `#8A6B4D` | Hoja seca `#C2B59B` | Sol filtrado por árboles, 5.200 K |
 | Plaza | Piedra `#B5A48C` | Adoquín `#A7A9A4` | Bronce verdoso `#8FA59A` | Mediodía, 5.600 K |
 | Patio con jardín | Césped `#8B9A68` | Cemento `#CFC6B4` | Ladrillo `#B07F68` | Atardecer, 3.800 K |
+| Escuela | Beige `#D8CFB8` | Madera miel `#C9A66B` | Verde pizarra `#4F6B5C` | Mañana por los ventanales, 5.000 K |
+| Sala de juguetes | Crema `#E0D2B6` | Abedul `#D3BC92` | Menta `#A3B7A4` | Tarde suave, 4.800 K |
+| Camping | Verde musgo `#78824C` | Tierra `#86694C` | Lona `#C79A62` | Atardecer con fogón, 3.600 K |
+| Vereda | Baldosa `#B7AB97` | Asfalto `#7E7F80` | Rojo toldo `#B0503C` | Mañana de sol, 5.000 K |
+| Finca | Pasto `#8A9150` | Heno `#CDA95C` | Rojo galpón `#9C4A38` | Tarde dorada, 4.300 K |
 
 **Recorrido virtual (RF-85).** La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
 

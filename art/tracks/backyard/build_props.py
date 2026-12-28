@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
-from track_kit import *  # noqa: E402,F403
+from outdoor_kit import *  # noqa: E402,F403
 
 TRACK = "backyard"
 DATA = track_data(TRACK)
@@ -457,33 +457,6 @@ def big_mower():
 
 
 # --- Fondo -------------------------------------------------------------------
-def gable(model, x0, x1, y0, y1, base, rise, color, overhang=8.0):
-    """Techo a dos aguas con cumbrera a lo largo de X."""
-    middle = (y0 + y1) / 2
-    for side, edge in ((-1, y0), (1, y1)):
-        rows = []
-        for i in range(13):
-            t = i / 12
-            y = edge + side * overhang + (middle - edge - side * overhang) * t
-            z = base - 3 + (rise + 3) * t
-            rows.append([(x0 - overhang + (x1 - x0 + 2 * overhang) * k / 24, y,
-                          z + (1.2 if i % 2 else 0)) for k in range(25)])
-        model.add(grid(rows), "brick", mottled(color, .2, .05), sheet=True, angle=25)
-    for x in (x0, x1):
-        bm = bmesh.new()
-        bm.faces.new([bm.verts.new(p) for p in ((x, y0, base), (x, y1, base), (x, middle, base + rise))])
-        model.add(bm, "plaster", linear("#D9CDB4"))
-
-
-def window(model, x, y, z, w, h, face=1, lit=False):
-    model.add(box((w + 6, 3, h + 6), (x, y, z)), "wood", WHITE * .92, bevel=.6)
-    model.add(box((w, 1, h), (x, y + face * 1.4, z)), "glass",
-              linear("#FFD089") if lit else linear("#5E7286"))
-    model.add(box((2.0, 1.2, h), (x, y + face * 2.0, z)), "wood", WHITE * .9)
-    model.add(box((w, 1.2, 2.0), (x, y + face * 2.0, z)), "wood", WHITE * .9)
-    model.add(box((w + 14, 7, 3), (x, y + face * 2, z - h / 2 - 4)), "stone", STONE, bevel=.5)
-
-
 def bg_house():
     """Fachada de la casa: mira hacia +Y (el patio)."""
     model = Model("bg_house")
@@ -492,7 +465,7 @@ def bg_house():
     bricks(model, -321, 321, 8, 12, 0, 22, BRICK, 11, bevel=0.0)
     gable(model, -320, 320, -30, 10, 150, 62, linear("#A9543C"), 14)
     for x, lit in ((-240, False), (-140, True), (100, False), (240, True)):
-        window(model, x, 10.5, 78, 54, 60, 1, lit)
+        facade_window(model, x, 10.5, 78, 54, 60, 1, lit)
         model.add(box((15, 4, 62), (x - 38, 11.5, 78)), "wood", GREEN * .8, bevel=.4)
         model.add(box((15, 4, 62), (x + 38, 11.5, 78)), "wood", GREEN * .8, bevel=.4)
     model.add(box((60, 3, 100), (-20, 10.5, 50)), "wood", mottled(WOOD_DARK, .15, .05), bevel=.8)
@@ -513,72 +486,6 @@ def bg_house():
     return model.finish()
 
 
-def bg_neighbor(name="bg_neighbor", wall="#CDB9A3", roof="#8E5A4A", width=200, height=96):
-    model = Model(name)
-    half = width / 2
-    model.add(box((width, 90, height), (0, 0, height / 2)), "plaster",
-              mottled(linear(wall), .06, .02), bevel=1.0)
-    gable(model, -half, half, -45, 45, height, 56, linear(roof), 12)
-    for face in (-1, 1):
-        for x, lit in ((-.6, False), (0, face > 0), (.6, False)):
-            window(model, x * half, face * 45.5, height - 40, 30, 34, face, lit)
-    return model.finish()
-
-
-def bg_grove():
-    """Arboleda lejana: tres copas y sus troncos en pocas tarjetas grandes."""
-    model = Model("bg_grove")
-    rng = random.Random(8)
-    spots = []
-    for x, radius, z in ((-80, 62, 96), (8, 78, 128), (92, 58, 90)):
-        model.add(tube([(x, 0, 0), (x, 0, z - radius * .4)], [8.0, 4.0], 8), "bark",
-                  linear("#6E543E"))
-        spots += clump(rng, (x, 0, z), radius, int(radius * 1.2), .8)
-    for x in range(-110, 120, 36):
-        spots += clump(rng, (x, 0, 24), 34, 22, .8)
-    cards(model, spots, 40.0, LEAF * .62, 9, (0, 0, 60))
-    return model.finish()
-
-
-def bg_shed():
-    model = Model("bg_shed")
-    for i in range(10):
-        x = -27 + i * 6
-        for y in (-34, 34):
-            model.add(box((5.6, 2.0, 54), (x, y, 27)), "planks",
-                      mottled(WOOD * (.85 + .2 * (i % 3) / 3), .12, .1, i), bevel=.3)
-    for i in range(11):
-        y = -30 + i * 6
-        for x in (-29, 29):
-            model.add(box((2.0, 5.6, 54), (x, y, 27)), "planks",
-                      mottled(WOOD * (.85 + .2 * (i % 3) / 3), .12, .1, i), bevel=.3)
-    for side in (-1, 1):
-        model.add(box((38, 80, 2.4), (side * 16, 0, 62), 0, side * .46), "painted",
-                  mottled(linear("#6F7F6A"), .16, .08), bevel=.5)
-    model.add(box((2.0, 30, 44), (30.2, 0, 22)), "wood", WOOD_DARK, bevel=.5)
-    model.add(ball(1.6, (31.6, 10, 24), detail=2), "steel", STEEL)
-    return model.finish()
-
-
-def bg_fence():
-    """Tramo de cerco de tablas, a lo largo de X."""
-    model = Model("bg_fence")
-    rng = random.Random(2)
-    for i in range(7):
-        x = -19.7 + i * 6.57
-        height = 34 + rng.uniform(-1.2, 1.2)
-        tone = mottled(WOOD_LIGHT * rng.uniform(.8, 1.05), .14, .09, i)
-        model.add(box((5.6, 1.6, height - 3), (x, 0, (height - 3) / 2 + 1)), "planks", tone,
-                  bevel=.3)
-        model.add(box((4.0, 1.6, 4.0), (x, 0, height - 2), 0, math.pi / 4), "planks", tone,
-                  bevel=.3)
-    for z in (8, 27):
-        model.add(box((46, 1.4, 3.2), (0, 1.5, z)), "wood", mottled(WOOD_DARK, .1, .06), bevel=.3)
-    model.add(box((4.5, 4.5, 38), (-23, 1.6, 19)), "wood", mottled(WOOD_DARK, .12, .08),
-              bevel=.6)
-    return model.finish()
-
-
 def main():
     reset()
     platforms = {item["name"]: item for item in DATA["platforms"]}
@@ -588,10 +495,11 @@ def main():
     made += loose_models()
     made += [build() for build in (
         big_pool, big_bbq, big_jug, big_fruit, big_glass, big_potplant, big_potsmall, big_barrow,
-        big_chair, big_watering, big_ball, big_sandtoys, big_hosecoil, big_mower, bg_shed,
-        bg_house, bg_neighbor, bg_fence, big_poolwater, bg_grove)]
-    made.append(bg_neighbor("bg_neighbor_blue", "#AEBBC2", "#7A4B45", 160, 112))
-    made.append(bg_neighbor("bg_neighbor_rose", "#D3AD97", "#5F6670", 240, 80))
+        big_chair, big_watering, big_ball, big_sandtoys, big_hosecoil, big_mower, shed,
+        bg_house, neighbor, board_fence, big_poolwater)]
+    made.append(grove(LEAF * .62))
+    made.append(neighbor("bg_neighbor_blue", "#AEBBC2", "#7A4B45", 160, 112))
+    made.append(neighbor("bg_neighbor_rose", "#D3AD97", "#5F6670", 240, 80))
     made += [
         tree("big_tree", 170, 74, 7.5, LEAF, 4, 1200, 16.0),
         tree("bg_tree", 190, 82, 8.0, LEAF * .72, 11, 340, 33.0),
@@ -604,15 +512,7 @@ def main():
         flower("flower_red", 7.0, RED, 2),
         flower("flower_violet", 8.0, VIOLET, 3),
     ]
-    m = Model("leaf_dry")
-    bm = bmesh.new()
-    leaf(bm, (-1.2, 0, .08), 2.6, 0, .06, .1)
-    m.add(bm, "leaf", mottled(linear("#C79A45"), .3, 1.0), angle=60, sheet=True)
-    made.append(m.finish())
-    m = Model("stone")
-    m.add(ball(1.0, (0, 0, .3), (1, .85, .55), .4, 2, 7.0), "stone",
-          mottled(linear("#A8A196"), .25, 1.0))
-    made.append(m.finish())
+    made += [dry_leaf(), pebble_bit()]
     export(TRACK, made)
 
 

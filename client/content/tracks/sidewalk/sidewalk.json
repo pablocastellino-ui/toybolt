@@ -1,0 +1,155 @@
+{
+	"half_width": 10,
+	"ground": {"rect": [-460, -400, 460, 400], "family": "asphalt", "color": "#7E7F80", "outer": 1500},
+	"vertices": [
+		[-60, 6, 330, 0], [405, 6, 330, 60], [405, 6, -68, 0], [405, 0, -132, 0], [405, 0, -335, 60],
+		[-60, 0, -335, 50], [-60, 0, -100, 50], [-230, 0, -100, 50], [-230, 0, -335, 50], [-405, 0, -335, 60],
+		[-405, 0, -140, 0], [-405, 28, 14, 0], [-405, 28, 90, 60], [-120, 28, 90, 60], [-120, 28, 212, 60],
+		[-184, 28, 212, 0], [-320, 6, 212, 0], [-405, 6, 212, 58], [-405, 6, 330, 58]
+	],
+	"jumps": [
+		{"model": "newspaper", "at": [70, 6, 330], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "pizzabox", "at": [405, 6, 180], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "lumber", "at": [240, 0, -335], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"platforms": [
+		{"name": "sidewalk", "rect": [-460, -20, 460, 400], "top": 6.0, "block": true},
+		{"name": "planter", "rect": [-350, 34, -60, 146], "top": 28.0, "block": true}
+	],
+	"supports": {"kind": "crate", "size": [9, 9], "spacing": 32},
+	"deck_styles": [
+		{"from": 0, "family": "planks", "colors": ["#B79770", "#A98A65"], "rim": "#7A6248", "block": 9.0}
+	],
+	"patches": [
+		{"family": "paper", "color": "#D9D6CB", "rect": [-460, -232, -330, -226]},
+		{"family": "paper", "color": "#D9D6CB", "rect": [-280, -232, -150, -226]},
+		{"family": "paper", "color": "#D9D6CB", "rect": [-20, -232, 110, -226]},
+		{"family": "paper", "color": "#D9D6CB", "rect": [160, -232, 290, -226]},
+		{"family": "asphalt", "color": "#5E6062", "rect": [-190, -300, -95, -190]},
+		{"family": "asphalt", "color": "#66686A", "rect": [300, -290, 370, -150]},
+		{"family": "water", "color": "#7F8D8E", "circle": [-62, -200, 8], "surface": "water"},
+		{"family": "water", "color": "#7F8D8E", "circle": [-55, -210, 6], "surface": "water"},
+		{"family": "water", "color": "#7F8D8E", "circle": [-66, -188, 5], "surface": "water"},
+		{"family": "sand", "color": "#B9A27C", "circle": [-404, -240, 9], "surface": "sand"},
+		{"family": "sand", "color": "#B9A27C", "circle": [-398, -226, 7], "surface": "sand"},
+		{"family": "soil", "color": "#6E5038", "rect": [-344, 40, -66, 140], "top": 28.0},
+		{"family": "carpet", "color": "#7C5A48", "rect": [40, 372, 100, 398], "top": 6.0, "surface": "carpet"}
+	],
+	"walls": [
+		[-468, -408, 468, -398, 40], [-468, 398, 468, 408, 120], [-468, -408, -458, 408, 40], [458, -408, 468, 408, 40]
+	],
+	"objects": [
+		{"model": "big_car", "at": [195, 0, -78], "turn": 0, "boxes": [[0, 14, 0, 172, 28, 68], [-6, 40, 0, 90, 28, 58]]},
+		{"model": "big_car_b", "at": [170, 0, -262], "turn": 180, "boxes": [[0, 14, 0, 172, 28, 68], [-6, 40, 0, 90, 28, 58]]},
+		{"model": "big_scooter", "at": [-300, 0, -56], "turn": 75, "boxes": [[0, 18, 0, 70, 36, 18]]},
+		{"model": "big_hydrant", "at": [120, 6, 6], "cylinders": [[0, 15, 0, 9, 30]]},
+		{"model": "big_mailbox", "at": [330, 6, 40], "turn": 0, "boxes": [[0, 23, 0, 24, 46, 22]]},
+		{"model": "big_lamp", "at": [10, 6, 2], "cylinders": [[0, 40, 0, 6, 80]]},
+		{"model": "big_lamp", "at": [-330, 6, 8], "cylinders": [[0, 40, 0, 6, 80]]},
+		{"model": "big_streettree", "at": [230, 6, 14], "cylinders": [[0, 40, 0, 7, 80]]},
+		{"model": "big_streettree", "at": [-205, 28, 60], "turn": 120, "cylinders": [[0, 40, 0, 7, 80]]},
+		{"model": "big_bench", "at": [60, 6, 60], "turn": 180, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bench", "at": [-250, 6, 272], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bin", "at": [118, 6, 66], "cylinders": [[0, 14, 0, 10, 28]]},
+		{"model": "big_bin", "at": [-190, 6, 272], "cylinders": [[0, 14, 0, 10, 28]]},
+		{"model": "big_cafetable", "at": [200, 6, 200], "cylinders": [[0, 14, 0, 16, 28]]},
+		{"model": "big_cafetable", "at": [300, 6, 245], "turn": 50, "cylinders": [[0, 14, 0, 16, 28]]},
+		{"model": "big_cafechair", "at": [165, 6, 205], "turn": 90, "boxes": [[0, 10, 0, 18, 20, 18]]},
+		{"model": "big_cafechair", "at": [235, 6, 192], "turn": -80, "boxes": [[0, 10, 0, 18, 20, 18]]},
+		{"model": "big_cafechair", "at": [302, 6, 212], "turn": 5, "boxes": [[0, 10, 0, 18, 20, 18]]},
+		{"model": "big_cafechair", "at": [275, 6, 268], "turn": 130, "boxes": [[0, 10, 0, 18, 20, 18]]},
+		{"model": "big_umbrella", "at": [200, 6, 200]},
+		{"model": "big_board", "at": [120, 6, 268], "turn": 20, "boxes": [[0, 15, 0, 26, 30, 16]]},
+		{"model": "big_bike", "at": [330, 6, 135], "turn": 78, "boxes": [[0, 16, 0, 74, 32, 12]]},
+		{"model": "big_skateboard", "at": [10, 6, 150], "turn": 25, "boxes": [[0, 3, 0, 34, 6, 9]]},
+		{"model": "big_hopscotch", "at": [-20, 6, 262], "turn": 0},
+		{"model": "big_potplant", "at": [-30, 6, 376], "cylinders": [[0, 11, 0, 12, 22]]},
+		{"model": "big_potplant", "at": [168, 6, 376], "turn": 90, "cylinders": [[0, 11, 0, 12, 22]]},
+		{"model": "big_crates", "at": [270, 6, 372], "boxes": [[0, 14, 0, 56, 28, 26]]},
+		{"model": "big_cone", "at": [-120, 0, -180], "cylinders": [[0, 9, 0, 7, 18]]},
+		{"model": "big_cone", "at": [-165, 0, -200], "cylinders": [[0, 9, 0, 7, 18]]},
+		{"model": "big_cone", "at": [-110, 0, -290], "cylinders": [[0, 9, 0, 7, 18]]},
+		{"model": "big_barrier", "at": [-145, 0, -245], "turn": 12, "boxes": [[0, 15, 0, 64, 30, 14]]},
+		{"model": "big_manhole", "at": [320, 0, -210]},
+		{"model": "big_manhole", "at": [-310, 0, -190]},
+		{"model": "big_drain", "at": [60, 0, -28]},
+		{"model": "big_drain", "at": [-160, 0, -28]},
+		{"model": "bg_signpole", "at": [280, 6, -6], "cylinders": [[0, 40, 0, 2, 80]]},
+		{"model": "bg_shop", "at": [-280, 6, 404]},
+		{"model": "bg_shop_b", "at": [70, 6, 404]},
+		{"model": "bg_shop_c", "at": [370, 6, 404]},
+		{"model": "bg_kerb", "at": [0, 0, -430]},
+		{"model": "bg_building", "at": [-420, 0, -560], "turn": 180},
+		{"model": "bg_building_b", "at": [-130, 0, -570], "turn": 180},
+		{"model": "bg_building_c", "at": [160, 0, -560], "turn": 180},
+		{"model": "bg_building", "at": [450, 0, -570], "turn": 180},
+		{"model": "bg_building_b", "at": [-760, 0, -560], "turn": 180, "gi": "probe"},
+		{"model": "bg_building_c", "at": [760, 0, -560], "turn": 180, "gi": "probe"},
+		{"model": "bg_building_c", "at": [680, 0, 480], "gi": "probe"},
+		{"model": "bg_building", "at": [-700, 0, 480], "gi": "probe"},
+		{"model": "bg_building_b", "at": [960, 0, 500], "gi": "probe"},
+		{"model": "bg_building_c", "at": [-1000, 0, 500], "gi": "probe"},
+		{"model": "big_car_b", "at": [560, 0, -120], "turn": 4, "gi": "probe"},
+		{"model": "big_car", "at": [-570, 0, -90], "turn": 180, "gi": "probe"}
+	],
+	"rows": [
+		{"model": "bg_bollard", "from": [459, 0, -390], "to": [459, 0, -30], "spacing": 30},
+		{"model": "bg_bollard", "from": [-459, 0, -30], "to": [-459, 0, -390], "spacing": 30},
+		{"model": "bg_bollard", "from": [457, 6, 0], "to": [457, 6, 380], "spacing": 30},
+		{"model": "bg_bollard", "from": [-457, 6, 380], "to": [-457, 6, 0], "spacing": 30},
+		{"model": "bg_tree", "from": [-560, 6, -450], "to": [600, 6, -450], "spacing": 165, "jitter": 14, "gi": "probe"},
+		{"model": "bg_tree", "from": [560, 6, 60], "to": [900, 6, 60], "spacing": 150, "jitter": 14, "gi": "probe"},
+		{"model": "bg_tree", "from": [-560, 6, 60], "to": [-900, 6, 60], "spacing": 150, "jitter": 14, "gi": "probe"},
+		{"model": "bg_grove", "from": [-1150, 0, -820], "to": [1150, 0, -820], "spacing": 200, "jitter": 60},
+		{"model": "bg_grove", "from": [1200, 0, -700], "to": [1200, 0, 700], "spacing": 200, "jitter": 60},
+		{"model": "bg_grove", "from": [-1200, 0, 700], "to": [-1200, 0, -700], "spacing": 200, "jitter": 60}
+	],
+	"scatter": [
+		{"model": "leaf_dry", "count": 420, "rect": [-450, -390, 450, -30], "margin": 2, "scale": [0.6, 1.4], "on": "any", "range": 130, "seed": 1},
+		{"model": "leaf_dry", "count": 420, "rect": [-450, -10, 450, 390], "margin": 2, "scale": [0.6, 1.4], "on": "any", "top": 6, "range": 130, "seed": 2},
+		{"model": "stone", "count": 900, "rect": [-450, -390, 450, -24], "margin": 2, "scale": [0.2, 0.7], "on": "any", "range": 100, "seed": 3},
+		{"model": "stone", "count": 260, "rect": [-450, -10, 450, 390], "margin": 2, "scale": [0.2, 0.5], "on": "any", "top": 6, "range": 100, "seed": 4},
+		{"model": "gum", "count": 160, "rect": [-450, -10, 450, 390], "margin": 0, "scale": [0.8, 1.6], "on": "any", "top": 6, "range": 100, "seed": 5},
+		{"model": "ticket", "count": 110, "rect": [-450, -10, 450, 390], "margin": 3, "scale": [0.8, 1.3], "on": "any", "top": 6, "range": 130, "seed": 6},
+		{"model": "tuft", "count": 260, "rect": [-450, -30, 450, -22], "margin": 2, "scale": [0.5, 1.3], "on": "any", "range": 140, "seed": 7},
+		{"model": "flower_red", "count": 150, "rect": [-342, 42, -68, 138], "margin": 4, "scale": [0.8, 1.5], "on": "any", "top": 28, "range": 220, "seed": 8},
+		{"model": "flower_yellow", "count": 150, "rect": [-342, 42, -68, 138], "margin": 4, "scale": [0.8, 1.4], "on": "any", "top": 28, "range": 220, "seed": 9},
+		{"model": "tuft", "count": 500, "rect": [-342, 42, -68, 138], "margin": 3, "scale": [0.8, 1.6], "on": "any", "top": 28, "range": 180, "seed": 10}
+	],
+	"capsules": {"seed": 72, "cells": 38},
+	"loose": {
+		"seed": 131,
+		"tall": ["sodacan", "coffeecup"],
+		"kinds": {
+			"walk": ["bottlecap", "coffeecup", "key", "sodacan", "tennisball", "chestnut"],
+			"street": ["cone", "sodacan", "pebble", "tennisball", "bottlecap"],
+			"high": ["chestnut", "bottlecap", "pebble", "tennisball"]
+		},
+		"zones": [
+			{"from": 230, "to": 560, "zone": "walk"},
+			{"from": 915, "to": 1020, "zone": "street"},
+			{"from": 1110, "to": 1175, "zone": "street"},
+			{"from": 1370, "to": 1450, "zone": "street"},
+			{"from": 1500, "to": 1900, "zone": "street"},
+			{"from": 2560, "to": 2830, "zone": "high"},
+			{"from": 3230, "to": 3420, "zone": "walk"}
+		]
+	},
+	"lights": {
+		"sun": {"rotation": [-40, 148, 0], "color": "#FFE6C6", "energy": 0.95},
+		"fill": {"rotation": [-46, -30, 0], "color": "#BFD0E6", "energy": 0.22},
+		"ambient": "#BCC2C8",
+		"ambient_energy": 0.52,
+		"haze": {"color": "#D8D8D2", "begin": 600, "end": 1900, "amount": 0.85},
+		"sky": {"top": "#6A97CB", "horizon": "#DDE3E2", "ground": "#66675F", "ground_horizon": "#C2C0B4",
+			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFFFFF"},
+		"omni": [
+			{"at": [70, 60, 385], "range": 90, "color": "#FFCF8E", "energy": 1.6},
+			{"at": [-280, 60, 385], "range": 90, "color": "#FFCF8E", "energy": 1.6}
+		]
+	},
+	"render": {"fog": false, "exposure": 0.8, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"probes": [
+		[195, 24, -170, 420, 50, 280], [70, 30, 200, 760, 60, 380]
+	]
+}

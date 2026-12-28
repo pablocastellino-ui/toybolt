@@ -9,12 +9,32 @@ const TEST: String = "test_track"
 const SCENES: Dictionary[String, String] = {
 	"kitchen": "res://content/tracks/kitchen/kitchen.tscn",
 	"backyard": "res://content/tracks/backyard/backyard.tscn",
+	"bedroom": "res://content/tracks/bedroom/bedroom.tscn",
+	"hospital": "res://content/tracks/hospital/hospital.tscn",
+	"school": "res://content/tracks/school/school.tscn",
+	"playroom": "res://content/tracks/playroom/playroom.tscn",
+	"camping": "res://content/tracks/camping/camping.tscn",
+	"park": "res://content/tracks/park/park.tscn",
+	"sidewalk": "res://content/tracks/sidewalk/sidewalk.tscn",
+	"square": "res://content/tracks/square/square.tscn",
+	"farm": "res://content/tracks/farm/farm.tscn",
+	"ship": "res://content/tracks/ship/ship.tscn",
 	"test_track": "res://content/tracks/test_track.tscn",
 }
 ## Nombre visible, en el orden de los menús.
 const NAMES: Dictionary[String, String] = {
 	"kitchen": "Cocina",
 	"backyard": "Patio con jardín",
+	"bedroom": "Habitación",
+	"hospital": "Hospital",
+	"school": "Escuela",
+	"playroom": "Sala de juguetes",
+	"camping": "Camping",
+	"park": "Parque",
+	"sidewalk": "Vereda",
+	"square": "Plaza",
+	"farm": "Finca",
+	"ship": "Barco",
 	"test_track": "Pista de prueba",
 }
 

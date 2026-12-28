@@ -1,0 +1,115 @@
+{
+	"half_width": 10,
+	"ground": {"rect": [-460, -400, 460, 400], "family": "planks", "color": "#B08B63", "outer": 472},
+	"vertices": [
+		[60, 0, 330, 0], [400, 0, 330, 60], [400, 0, 120, 58], [200, 0, 120, 58], [200, 0, -60, 58],
+		[400, 0, -60, 58], [400, 0, -330, 60], [60, 0, -330, 60], [60, 0, 60, 60], [-265, 0, 60, 56],
+		[-265, 0, 330, 58], [-400, 0, 330, 58], [-400, 0, 200, 0], [-400, 28, 50, 0], [-400, 28, -330, 60],
+		[-130, 28, -330, 60], [-130, 28, 85, 0], [-130, 0, 225, 0], [-130, 0, 330, 58]
+	],
+	"jumps": [
+		{"model": "sail", "at": [165, 0, 330], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "chains", "at": [60, 0, -172], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"platforms": [
+		{"name": "cabins", "rect": [-452, -394, -72, -30], "top": 28.0, "block": true}
+	],
+	"supports": {"kind": "pillar", "size": [7, 7], "spacing": 36},
+	"deck_styles": [
+		{"from": 0, "family": "planks", "colors": ["#A9825C", "#99754F"], "rim": "#6B4F38", "block": 9.0}
+	],
+	"patches": [
+		{"family": "steel", "color": "#8E9499", "rect": [92, -306, 372, -88]},
+		{"family": "painted", "color": "#3F6F6A", "rect": [-104, 90, 176, 298]},
+		{"family": "painted", "color": "#D8CBB8", "rect": [-96, 98, 168, 290]},
+		{"family": "carpet", "color": "#6F8796", "rect": [-200, 180, -170, 250], "surface": "carpet"}
+	],
+	"walls": [
+		[-468, -408, 468, -398, 60], [-468, 398, 468, 408, 60], [-468, -408, -458, 408, 60], [458, -408, 468, 408, 60]
+	],
+	"objects": [
+		{"model": "big_wheelhouse", "at": [-265, 28, -170], "turn": 0, "boxes": [[0, 34, 0, 150, 68, 100]]},
+		{"model": "big_funnel", "at": [-265, 28, -272], "cylinders": [[0, 50, 0, 27, 100]]},
+		{"model": "big_vent", "at": [-190, 28, -270], "turn": 30, "cylinders": [[0, 15, 0, 7, 30]]},
+		{"model": "big_vent", "at": [-340, 28, -270], "turn": -40, "cylinders": [[0, 15, 0, 7, 30]]},
+		{"model": "big_lifebuoyrack", "at": [-265, 28, -72], "turn": 0, "boxes": [[0, 12, 0, 40, 24, 8]]},
+		{"model": "big_engine", "at": [240, 0, -224], "turn": 0, "boxes": [[0, 26, 0, 130, 52, 50]]},
+		{"model": "big_boiler", "at": [130, 0, -170], "turn": 90, "boxes": [[0, 24, 0, 84, 48, 46]]},
+		{"model": "big_gauges", "at": [330, 0, -130], "turn": 40, "boxes": [[0, 22, 0, 46, 44, 12]]},
+		{"model": "big_valves", "at": [230, 0, -124], "turn": 0, "boxes": [[0, 14, 0, 76, 28, 12]]},
+		{"model": "big_toolbox", "at": [336, 0, -270], "turn": -20, "boxes": [[0, 7, 0, 30, 14, 14]]},
+		{"model": "big_hatch", "at": [312, 0, 30], "turn": 0, "boxes": [[0, 8, 0, 130, 16, 84]]},
+		{"model": "big_pool", "at": [36, 0, 190], "boxes": [[0, 6, 0, 170, 12, 110]]},
+		{"model": "big_deckchair", "at": [-78, 0, 160], "turn": 90, "boxes": [[0, 8, 0, 20, 16, 44]]},
+		{"model": "big_deckchair", "at": [-78, 0, 196], "turn": 84, "boxes": [[0, 8, 0, 20, 16, 44]]},
+		{"model": "big_deckchair", "at": [-78, 0, 232], "turn": 96, "boxes": [[0, 8, 0, 20, 16, 44]]},
+		{"model": "big_umbrella", "at": [-78, 0, 268], "cylinders": [[0, 5, 0, 8, 10]]},
+		{"model": "big_lifeboat", "at": [262, 0, 222], "turn": 4, "boxes": [[0, 16, 0, 116, 32, 40]]},
+		{"model": "big_crates", "at": [342, 0, 212], "turn": 20, "boxes": [[0, 16, 0, 38, 32, 38]]},
+		{"model": "big_ropecoil", "at": [-205, 0, 100], "cylinders": [[0, 7, 0, 19, 14]]},
+		{"model": "big_ropecoil", "at": [-170, 0, 118], "turn": 60, "scale": 0.7, "gi": "probe"},
+		{"model": "big_ropecoil", "at": [-332, 0, 120], "turn": 100, "cylinders": [[0, 7, 0, 19, 14]]},
+		{"model": "big_winch", "at": [-332, 0, 232], "turn": 90, "boxes": [[0, 14, 0, 64, 28, 34]]},
+		{"model": "big_barrel", "at": [-196, 0, 282], "cylinders": [[0, 14, 0, 11, 28]]},
+		{"model": "big_barrel", "at": [-176, 0, 300], "cylinders": [[0, 14, 0, 11, 28]]},
+		{"model": "big_anchor", "at": [-30, 0, -40], "turn": 24, "boxes": [[0, 6, 0, 56, 12, 40]]},
+		{"model": "big_mast", "at": [-4, 0, -170], "cylinders": [[0, 60, 0, 10, 120]]},
+		{"model": "big_bitts", "at": [-4, 0, -360], "boxes": [[0, 9, 0, 38, 18, 14]]},
+		{"model": "big_bitts", "at": [430, 0, 230], "turn": 90, "boxes": [[0, 9, 0, 38, 18, 14]]},
+		{"model": "big_bitts", "at": [300, 0, 372], "boxes": [[0, 9, 0, 38, 18, 14]]},
+		{"model": "big_bitts", "at": [-300, 0, 372], "boxes": [[0, 9, 0, 38, 18, 14]]},
+		{"model": "bg_sea", "at": [0, -84, 0], "gi": "probe"},
+		{"model": "bg_hull", "at": [0, 0, 0], "gi": "probe"},
+		{"model": "bg_island", "at": [-700, -86, -1250], "gi": "probe"},
+		{"model": "bg_island_b", "at": [1050, -86, -1050], "turn": 60, "gi": "probe"},
+		{"model": "bg_island_b", "at": [-1250, -86, 760], "turn": 200, "gi": "probe"},
+		{"model": "bg_sailboat", "at": [330, -84, -980], "turn": 40, "gi": "probe"},
+		{"model": "bg_sailboat", "at": [900, -84, 420], "turn": 120, "gi": "probe"},
+		{"model": "bg_sailboat", "at": [-300, -84, 960], "turn": 210, "gi": "probe"},
+		{"model": "bg_lighthouse", "at": [-560, -40, -1180], "gi": "probe"}
+	],
+	"rows": [
+		{"model": "bg_rail", "from": [-459, 0, 399], "to": [459, 0, 399], "spacing": 60},
+		{"model": "bg_rail", "from": [459, 0, -399], "to": [-459, 0, -399], "spacing": 60},
+		{"model": "bg_rail", "from": [-459, 0, -399], "to": [-459, 0, 399], "spacing": 60},
+		{"model": "bg_rail", "from": [459, 0, 399], "to": [459, 0, -399], "spacing": 60}
+	],
+	"scatter": [
+		{"model": "drop", "count": 500, "rect": [-450, 60, 450, 390], "margin": 1, "scale": [0.5, 1.8], "on": "any", "range": 110, "seed": 1},
+		{"model": "shell", "count": 90, "rect": [-450, -390, 450, 390], "margin": 3, "scale": [0.8, 1.4], "on": "any", "range": 140, "seed": 2},
+		{"model": "splinter", "count": 420, "rect": [-450, -390, 450, 390], "margin": 2, "scale": [0.6, 1.4], "on": "any", "range": 100, "seed": 3},
+		{"model": "bolthead", "count": 260, "rect": [92, -306, 372, -88], "margin": 2, "scale": [0.8, 1.2], "on": "steel", "range": 130, "seed": 4}
+	],
+	"capsules": {"seed": 104, "cells": 40},
+	"loose": {
+		"seed": 177,
+		"tall": ["cork"],
+		"kinds": {
+			"deck": ["lifering", "rope", "cork", "shackle", "bottlecap"],
+			"engine": ["bolt", "shackle", "rope", "battery"],
+			"roof": ["cork", "lifering", "rope", "tennisball"]
+		},
+		"zones": [
+			{"from": 10, "to": 50, "zone": "deck"},
+			{"from": 450, "to": 600, "zone": "deck"},
+			{"from": 900, "to": 1240, "zone": "engine"},
+			{"from": 1750, "to": 2010, "zone": "deck"},
+			{"from": 2160, "to": 2300, "zone": "deck"},
+			{"from": 2700, "to": 3040, "zone": "roof"},
+			{"from": 3260, "to": 3480, "zone": "roof"}
+		]
+	},
+	"lights": {
+		"sun": {"rotation": [-56, -146, 0], "color": "#FFF4E4", "energy": 1.0},
+		"fill": {"rotation": [-46, 30, 0], "color": "#A9CDE2", "energy": 0.26},
+		"ambient": "#B8C8D2",
+		"ambient_energy": 0.52,
+		"haze": {"color": "#C6DAE2", "begin": 900, "end": 3800, "amount": 0.75},
+		"sky": {"top": "#4F8CCB", "horizon": "#D3E4EA", "ground": "#8FB6C6", "ground_horizon": "#C2D9E1",
+			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFFFFF"}
+	},
+	"render": {"fog": false, "exposure": 0.8, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"probes": [
+		[150, 30, 0, 560, 70, 780], [-265, 54, -210, 370, 60, 350], [-270, 30, 180, 340, 70, 420]
+	]
+}

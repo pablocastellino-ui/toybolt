@@ -28,7 +28,11 @@ public sealed class GroupService(
     private static readonly string[] Privacies = ["invite", "friends", "code"];
     private static readonly string[] Modes = [PublicRace.Mode, "private"];
     private static readonly string[] Categories = ["ground", "air", "space"];
-    private static readonly string[] Tracks = [PublicRace.Track, "backyard", "test_track"];
+    private static readonly string[] Tracks = 
+    [
+        PublicRace.Track, "backyard", "bedroom", "hospital", "school", "playroom", "camping", "park",
+        "sidewalk", "square", "farm", "ship", "test_track",
+    ];
 
     private sealed record Locked(Party Party, List<PartyMember> Members);
 

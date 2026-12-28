@@ -64,7 +64,7 @@ Sin grupo: `409 not_in_group`. Sin ser líder: `403 not_leader`. Cambiar ajustes
 
 - `privacy`: `invite`, `friends` (amigos del líder entran con `groupId`) o `code`. Por defecto `code`. `code` es nulo si la privacidad no es `code`; cambia cada vez que se vuelve a ella. 6 caracteres sin `0`, `O`, `1` ni `I`; se aceptan minúsculas.
 - `mode`: `public` o `private`. `category`: `ground`, `air` o `space`. En pública, pista, vueltas y participantes son fijos: `kitchen`, 3 y 8.
-- En privada: `track` de una lista (`kitchen`, `backyard`, `test_track`), `laps` 1 a 10, `participants` 2 a 8. Los lugares sin jugador son bots, así que el valor efectivo es al menos la cantidad de integrantes.
+- En privada: `track` de una lista (`kitchen`, `backyard`, `bedroom`, `hospital`, `school`, `playroom`, `camping`, `park`, `sidewalk`, `square`, `farm`, `ship`, `test_track`), `laps` 1 a 10, `participants` 2 a 8. Los lugares sin jugador son bots, así que el valor efectivo es al menos la cantidad de integrantes.
 - `status`: `menu`, `searching`, `starting` o `racing` (algún integrante sigue en una carrera). El líder debe estar listo igual que el resto. Al empezar una carrera, todos quedan no listos.
 - Hasta 8 integrantes. Entrar con el grupo en carrera se permite: se espera a la siguiente. Si busca, entrar cancela la búsqueda.
 - Si sale el líder, sigue el integrante más antiguo. Sin integrantes, el grupo se elimina.

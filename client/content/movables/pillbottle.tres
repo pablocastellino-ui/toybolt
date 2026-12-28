@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MovableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/movables/movable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pillbottle"
+shape = 1
+size = Vector3(3.2, 5.2, 3.2)
+mass = 0.35
+friction = 0.45
+restitution = 0.3
+rolling_friction = 3.0
+linear_damping = 0.05
+angular_damping = 0.2

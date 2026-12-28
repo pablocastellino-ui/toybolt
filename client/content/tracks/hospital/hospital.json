@@ -1,0 +1,137 @@
+{
+	"half_width": 10,
+	"ground": {"rect": [-480, -400, 480, 400], "family": "vinyl", "color": "#AEBBB6", "outer": 490},
+	"vertices": [
+		[-200, 0, -330, 0], [410, 0, -330, 60], [410, 0, -120, 50], [60, 0, -120, 50], [60, 0, 60, 50],
+		[410, 0, 60, 50], [410, 0, 330, 60], [150, 0, 330, 0], [-25, 30, 330, 0], [-410, 30, 330, 60],
+		[-410, 30, 115, 58], [-190, 30, 115, 58], [-190, 30, 48, 0], [-190, 0, -97, 0], [-190, 0, -160, 58],
+		[-410, 0, -160, 58], [-410, 0, -330, 58]
+	],
+	"jumps": [
+		{"model": "tubing", "at": [20, 0, -330], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.5, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "towels", "at": [190, 0, 60], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "tray", "at": [-135, 30, 330], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"platforms": [
+		{"name": "gurney", "rect": [-458, 268, -70, 385], "top": 30.0, "thickness": 5.0,
+			"legs": [[-440, 280, 4], [-440, 373, 4], [-265, 280, 4], [-265, 373, 4], [-90, 280, 4], [-90, 373, 4]]},
+		{"name": "counter", "rect": [-458, 78, -150, 168], "top": 30.0, "block": true}
+	],
+	"supports": {"kind": "steel", "size": [6, 6], "spacing": 36},
+	"deck_styles": [
+		{"from": 0, "family": "steel", "colors": ["#B9C2C2", "#AEB8B9"], "rim": "#8FA9A3", "block": 30.0}
+	],
+	"patches": [
+		{"family": "vinyl", "color": "#86A89D", "rect": [-480, -386, 480, -376]},
+		{"family": "vinyl", "color": "#86A89D", "rect": [-480, -276, 480, -266]},
+		{"family": "vinyl", "color": "#93AFA6", "rect": [130, -20, 480, -8]},
+		{"family": "vinyl", "color": "#93AFA6", "rect": [-60, 372, 480, 382]},
+		{"family": "vinyl", "color": "#86A89D", "rect": [-60, 262, 480, 272]},
+		{"family": "carpet", "color": "#7F9A93", "rect": [140, -92, 340, -50], "surface": "carpet"}
+	],
+	"walls": [
+		[-488, -408, 488, -400, 130], [-488, 400, 488, 408, 130], [-488, -400, -480, 400, 130], [480, -400, 488, 400, 130]
+	],
+	"objects": [
+		{"model": "bg_room", "at": [0, 0, 0], "texel": 9},
+		{"model": "bg_ceiling", "at": [0, 0, 0], "gi": "probe"},
+		{"model": "bg_lights", "at": [0, 0, 0], "gi": "probe"},
+		{"model": "wall_a", "at": [105, 0, -225], "texel": 7, "boxes": [[0, 65, 0, 450, 130, 8]]},
+		{"model": "wall_b", "at": [-65, 0, -30], "turn": 90, "texel": 7, "boxes": [[0, 65, 0, 390, 130, 8]]},
+		{"model": "wall_c", "at": [132, 0, 195], "texel": 7, "boxes": [[0, 65, 0, 394, 130, 8]]},
+		{"model": "wall_d", "at": [310, 0, -30], "texel": 7, "boxes": [[0, 65, 0, 340, 130, 8]]},
+		{"model": "bg_window", "at": [-300, 48, -403], "turn": 180},
+		{"model": "bg_window", "at": [100, 48, -403], "turn": 180},
+		{"model": "bg_window", "at": [483, 48, 200], "turn": 90},
+		{"model": "bg_window", "at": [-483, 48, -30], "turn": -90},
+		{"model": "bg_window", "at": [150, 48, 403]},
+		{"model": "bg_doors", "at": [330, 0, -400], "turn": 180},
+		{"model": "bg_doors", "at": [480, 0, -225], "turn": 90},
+		{"model": "bg_doors", "at": [340, 0, 400]},
+		{"model": "bg_doors", "at": [-480, 0, -245], "turn": -90},
+		{"model": "bg_doors", "at": [-480, 0, 220], "turn": -90},
+		{"model": "bg_door", "at": [-69, 0, -100], "turn": 90},
+		{"model": "bg_door", "at": [60, 0, -229]},
+		{"model": "bg_door", "at": [220, 0, -221], "turn": 180},
+		{"model": "bg_door", "at": [200, 0, 199], "turn": 180},
+		{"model": "wall_clock", "at": [260, 92, -229], "turn": 180},
+		{"model": "wall_clock", "at": [-69, 92, 40], "turn": -90},
+		{"model": "bg_sign", "at": [-40, 72, -229]},
+		{"model": "bg_sign", "at": [80, 72, 199], "turn": 180},
+		{"model": "big_bed", "at": [240, 0, -190], "boxes": [[0, 13, 0, 92, 26, 42]]},
+		{"model": "big_bed", "at": [110, 0, -190], "turn": 0, "boxes": [[0, 13, 0, 92, 26, 42]]},
+		{"model": "big_bed", "at": [230, 0, 10], "turn": 180, "boxes": [[0, 13, 0, 92, 26, 42]]},
+		{"model": "big_ivpole", "at": [172, 0, -192], "cylinders": [[0, 35, 0, 5, 70]]},
+		{"model": "big_ivpole", "at": [300, 0, 10], "cylinders": [[0, 35, 0, 5, 70]]},
+		{"model": "big_monitor", "at": [320, 0, -190], "turn": 0, "cylinders": [[0, 25, 0, 12, 50]]},
+		{"model": "big_wheelchair", "at": [0, 0, 20], "turn": 60, "boxes": [[0, 14, 0, 28, 28, 28]]},
+		{"model": "big_wheelchair", "at": [-20, 0, 260], "turn": 200, "boxes": [[0, 14, 0, 28, 28, 28]]},
+		{"model": "big_seats", "at": [250, 0, -76], "turn": 180, "boxes": [[0, 12, 0, 104, 24, 24]]},
+		{"model": "big_seats", "at": [150, 0, 226], "turn": 0, "boxes": [[0, 12, 0, 104, 24, 24]]},
+		{"model": "big_seats", "at": [270, 0, 380], "turn": 180, "boxes": [[0, 12, 0, 104, 24, 24]]},
+		{"model": "big_plant", "at": [456, 0, 140], "cylinders": [[0, 9, 0, 10, 18]]},
+		{"model": "big_plant", "at": [-90, 0, -210], "cylinders": [[0, 9, 0, 10, 18]]},
+		{"model": "big_plant", "at": [455, 0, -375], "cylinders": [[0, 9, 0, 10, 18]]},
+		{"model": "big_plant", "at": [-10, 0, 168], "cylinders": [[0, 9, 0, 10, 18]]},
+		{"model": "big_cabinet", "at": [-300, 0, -384], "turn": 0, "boxes": [[0, 38, 0, 80, 76, 26]]},
+		{"model": "big_cabinet", "at": [-462, 0, -60], "turn": 90, "boxes": [[0, 38, 0, 80, 76, 26]]},
+		{"model": "big_cart", "at": [-300, 0, -245], "turn": 12, "boxes": [[0, 18, 0, 44, 36, 26]]},
+		{"model": "big_cart", "at": [-120, 0, 230], "turn": 82, "boxes": [[0, 18, 0, 44, 36, 26]]},
+		{"model": "big_scale", "at": [-330, 0, -20], "turn": -30, "boxes": [[0, 25, 0, 20, 50, 24]]},
+		{"model": "big_bin", "at": [-90, 0, -20], "cylinders": [[0, 12, 0, 9, 24]]},
+		{"model": "big_bin", "at": [20, 0, -190], "cylinders": [[0, 12, 0, 9, 24]]},
+		{"model": "big_bin", "at": [360, 0, 222], "cylinders": [[0, 12, 0, 9, 24]]},
+		{"model": "big_crutches", "at": [-72, 0, 90], "turn": -90},
+		{"model": "big_computer", "at": [-300, 30, 146], "turn": 160, "boxes": [[0, 10, 0, 26, 20, 10]]},
+		{"model": "big_pillbottle", "at": [-240, 30, 150], "cylinders": [[0, 9, 0, 6, 18]]},
+		{"model": "big_pillbottle", "at": [-352, 30, 292], "scale": 1.3, "cylinders": [[0, 9, 0, 6, 18]]},
+		{"model": "big_stethoscope", "at": [-250, 30, 288], "turn": 20},
+		{"model": "big_pillow", "at": [-446, 30, 376], "turn": 90}
+	],
+	"scatter": [
+		{"model": "cottonbit", "count": 160, "rect": [-470, -390, 470, 390], "margin": 2, "scale": [0.5, 1.2], "on": "any", "range": 100, "seed": 1},
+		{"model": "tablet", "count": 220, "rect": [-470, -390, 470, 390], "margin": 2, "scale": [0.7, 1.2], "on": "any", "range": 110, "seed": 2},
+		{"model": "dust", "count": 420, "rect": [-470, -390, 470, 390], "margin": 2, "scale": [0.4, 1.2], "on": "any", "range": 80, "seed": 3},
+		{"model": "clip", "count": 90, "rect": [-470, -390, 470, 390], "margin": 2, "scale": [0.9, 1.1], "on": "any", "range": 110, "seed": 4}
+	],
+	"capsules": {"seed": 33, "cells": 36},
+	"loose": {
+		"seed": 64,
+		"tall": ["pillbottle"],
+		"kinds": {
+			"hall": ["pill", "gauze", "cotton", "bandage", "medbox", "pillbottle"],
+			"counter": ["pill", "cotton", "gauze", "bandage"]
+		},
+		"zones": [
+			{"from": 310, "to": 560, "zone": "hall"},
+			{"from": 700, "to": 1150, "zone": "hall"},
+			{"from": 1600, "to": 1960, "zone": "hall"},
+			{"from": 2420, "to": 2640, "zone": "counter"},
+			{"from": 2840, "to": 3010, "zone": "counter"},
+			{"from": 3250, "to": 3560, "zone": "hall"}
+		]
+	},
+	"lights": {
+		"sun": {"rotation": [-62, 150, 0], "color": "#F2F6FF", "energy": 0.5},
+		"fill": {"rotation": [-60, -40, 0], "color": "#DDEBF2", "energy": 0.22},
+		"ambient": "#D3DEDD",
+		"ambient_energy": 0.38,
+		"sky_energy": 0.7,
+		"sky": {"top": "#8FAAC6", "horizon": "#DCE6EA", "ground": "#8A938E", "ground_horizon": "#C9D2CF",
+			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFFFFF"},
+		"omni": [
+			{"at": [-300, 116, -330], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [0, 116, -330], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [300, 116, -330], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [240, 116, -120], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [240, 116, 90], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [240, 116, 310], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [-280, 116, 310], "range": 200, "color": "#EEF6FF", "energy": 2.0},
+			{"at": [-280, 116, 20], "range": 220, "color": "#EEF6FF", "energy": 2.0}
+		]
+	},
+	"render": {"exposure": 0.72, "shadow_distance": 160, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"probes": [
+		[205, 60, -315, 540, 120, 170], [205, 60, 300, 540, 120, 190], [-275, 60, 60, 410, 120, 650]
+	]
+}

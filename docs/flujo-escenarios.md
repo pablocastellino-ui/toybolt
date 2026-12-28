@@ -15,6 +15,8 @@ Procedimiento para crear una pista con la base común. La pista de referencia es
 | Sombreadores | `client/presentation/{foliage,water_surface,puddle}.gdshader` | Hojas recortadas, agua de piletas y bandejas, charcos |
 | Texturas | `art/tracks/build_textures.py` → `client/assets/tracks/textures/` | Compartidas por todas las pistas |
 | Kit de Blender | `art/tracks/track_kit.py` | Cajas, tubos, tornos, plantas, ladrillos, saltos, sueltos, exportación |
+| Piezas de interior | `art/tracks/room_kit.py` | Incluye el kit de Blender. Ventanas, puertas, cuadros, estantes, sillas, luminarias, peluches y cajas de juguetes |
+| Piezas de exterior | `art/tracks/outdoor_kit.py` | Incluye el kit de Blender. Casas, cercos, pinos, troncos, piedras, bancos, faroles y bicicleta |
 | Escena visual y horneado | `client/tools/bake_theme.gd`, `tools/bake_track.ps1 -Track <id>` | Genera `<id>_baked.tscn` y su mapa de luz |
 | Validación del trazado | `client/tools/track_check.gd` | Mide y dibuja el plano |
 
@@ -80,7 +82,7 @@ Coordenadas de Godot: `x`, altura, `z`. Los rectángulos son `[x0, z0, x1, z1]` 
 | `walls` | Colisión invisible del borde: `[x0, z0, x1, z1, alto]` |
 | `objects` | `model`, `at`, `turn` (grados), `scale`, `boxes` `[cx, cy, cz, ancho, alto, fondo]`, `cylinders` `[cx, cy, cz, radio, alto]` (en el espacio del modelo), `gi: "probe"`, `texel` |
 | `rows` | Copias en fila: `model`, `from`, `to`, `spacing`, `jitter`, `gi`. El largo del modelo va en X |
-| `scatter` | Siembra sin sombra: `model`, `count`, `rect`, `seed`, `margin` (desde el borde de la calzada; negativo para sembrar sobre ella), `near` (solo cerca del eje), `scale` `[min, max]`, `on` (familia de la zona; omitido = césped o piso libre; `any` = todo), `range` (distancia de dibujo) |
+| `scatter` | Siembra sin sombra: `model`, `count`, `rect`, `seed`, `margin` (desde el borde de la calzada; negativo para sembrar sobre ella), `near` (solo cerca del eje), `scale` `[min, max]`, `on` (familia de la zona; omitido = césped o piso libre; `any` = todo), `top` (altura de la tapa de un mueble o una vereda; omitido = piso), `range` (distancia de dibujo) |
 | `capsules` | `seed`, `cells` |
 | `loose` | `seed`, `tall` (no se acercan al eje), `narrow` (zonas sin sueltos fuera de la calzada), `kinds` (tipos de cada zona), `zones` `{from, to, zone}` en distancia |
 | `lights` | `sun` y `fill` (`rotation`, `color`, `energy`), `ambient`, `ambient_energy`, `haze` (`color`, `begin`, `end`, `amount`: bruma por distancia), `sky` (`top`, `horizon`, `ground`, `ground_horizon`, `cover`, `cover_color`), `omni`; opcionales `sky_energy` y `bounce_energy` del horneado |
@@ -89,7 +91,9 @@ Coordenadas de Godot: `x`, altura, `z`. Los rectángulos son `[x0, z0, x1, z1]` 
 
 Si no hay superficie nueva, crearla como `content/tracks/surfaces/<nombre>.tres` (copiar `sand.tres`).
 
-Para interiores: `walls` es la colisión de las paredes, que necesitan además su modelo en `objects`; `outer` apenas mayor que el `rect`; `fog` puede quedar activa; se sigue usando `sky` (se ve por las ventanas).
+Para interiores: `walls` es la colisión de las paredes, que necesitan además su modelo en `objects`; `outer` apenas mayor que el `rect`; `fog` puede quedar activa; se sigue usando `sky` (se ve por las ventanas). El techo y las luminarias llevan `"gi": "probe"`, y el modelo del cuarto `"texel": 9`: con más detalle se pasa del peso máximo sin ganar nada.
+
+Hacia dónde miran los modelos: con el frente en +Y de Blender (ventanas, puertas, cuadros, fachadas, casas), la pared norte lleva `turn` 180, la sur 0, la oeste -90 y la este 90. Con el frente en -Y (estantes, sillas, bancos, carpas, puestos), 0 mira a +Z, 180 a -Z, 90 a +X y -90 a -X.
 
 ## 5. Modelos en Blender
 
@@ -111,7 +115,9 @@ Nombres que el juego reconoce:
 | `loose_<tipo>` | Centro. Terminar con `loose(model)`, que lo ajusta a las medidas del `.tres` |
 | cualquier otro | Base apoyada en el origen. Los `bg_` se hornean con menos detalle y no hacen sombra (salvo `bg_house`) |
 
-Piezas del kit: `box`, `grid`, `lathe`, `tube`, `ball`, `ring` (devuelven un `bmesh` para `Model.add(bm, familia, color, bevel, angle, sheet, segments, normals)`), `blade`, `leaf`, `foliage`, `clump`, `cards`, `tree`, `bush`, `hedge`, `tuft`, `flower`, `pot`, `plank_top`, `bricks`, `label_box`, `mottled`, `linear`.
+Piezas del kit: `box`, `grid`, `lathe`, `tube`, `ball`, `ring` (devuelven un `bmesh` para `Model.add(bm, familia, color, bevel, angle, sheet, segments, normals)`), `blade`, `leaf`, `foliage`, `clump`, `cards`, `tree`, `bush`, `hedge`, `tuft`, `flower`, `pot`, `plank_top`, `bricks`, `label_box`, `mottled`, `linear`. Una lámina abierta (`grid` sin cerrar) lleva `facing=(x, y, z)`, el lado que se ve, o `sheet=True` si se ve de los dos lados. `grove` arma la arboleda del horizonte.
+
+`build_props.py` importa `room_kit` o `outdoor_kit` según el escenario; los dos traen el kit completo. Una pieza que sirve a dos pistas va ahí, no copiada.
 
 ### Árboles, matas y césped
 
@@ -135,7 +141,7 @@ El material de cada pieza lleva el nombre de la familia; el juego pone la textur
 - Hojas: `foliage` (atlas propio; las UV van de 0 a 1).
 - Superficies: `grass`, `soil`, `tiles`, `concrete`, `brick`, `cobble`, `asphalt`, `bark`, `planks`, `vinyl`, `carpet`, `sand`, `hay`.
 - Objetos: `wood`, `steel`, `ceramic`, `cloth`, `painted`, `plastic`, `stone`, `paper`, `plaster`.
-- Sin textura: `leaf`, `water`, `puddle`, `glass`.
+- Sin textura: `leaf`, `water`, `puddle`, `glass`, `glow` (lo que emite luz: tubos, brasas, pantallas; el color sale sin iluminar).
 
 Una familia nueva requiere: la función en `art/tracks/build_textures.py` (ejecutar con `blender --background --python art/tracks/build_textures.py`), su entrada en `FAMILIES` de `theme_materials.gd` con la media lineal del albedo (`mean`), y el nombre en `FAMILIES` de `track_kit.py`. Ajustar el `.import` de las texturas nuevas como los existentes (VRAM comprimida, mipmaps, `normal_map` en las normales). Máximo 1024 px.
 
@@ -190,7 +196,10 @@ Las pruebas de `test_tracks.gd` y `test_themed_tracks.gd` recorren solas todas l
 | Vuelta corta | Agrandar el recorrido; el radio de las esquinas acorta |
 | La calzada choca con un mueble | La subida termina dentro del rectángulo (el validador lo marca) |
 | Pocos sueltos (menos de 30) | Zonas en pendiente, sobre saltos o muy cortas |
-| El modelo del salto no coincide | El objeto saltado sobresale de `top` (hojas, adornos) |
+| El modelo del salto no coincide | El objeto saltado sobresale de `top` (hojas, adornos), o no tiene ningún vértice en el medio del hueco: agregarle una correa o un listón de 1 u de ancho que llegue justo a `top` |
+| Fachadas lisas alrededor de la pista | Las casas están de espaldas: ver hacia dónde miran los modelos |
+| `test_missing_a_ramp_goes_on_two_wheels` falla | Una zona de sueltos pisa el salto |
+| Se ve el cielo entre las tablas de una pared | Falta el fondo oscuro detrás de las juntas |
 | Ladrillos con juntas dibujadas sobre ladrillos modelados | Los ladrillos modelados usan `concrete`, no `brick` |
 | Demasiados triángulos | `segments=1` y bisel chico en piezas repetidas; el patio quedó en unos 160 000 entre todos los modelos |
 | GPU por encima de 6 ms | Menos tarjetas en los árboles; `shadow_distance` 130, `shadow_splits` 2, `sun_size` 0 y `ssr` false al aire libre; el piso y el fondo sin sombra |

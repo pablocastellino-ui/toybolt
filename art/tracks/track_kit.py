@@ -37,7 +37,7 @@ FAMILIES = {
     "wood": (.45, 0), "steel": (.32, 1), "ceramic": (.2, 0), "cloth": (.95, 0),
     "painted": (.5, 0), "plastic": (.38, 0), "stone": (.55, 0), "paper": (.9, 0),
     "plaster": (.95, 0), "leaf": (.6, 0), "foliage": (.7, 0), "water": (.05, 0),
-    "glass": (.05, 0),
+    "glass": (.05, 0), "glow": (.5, 0),
 }
 
 
@@ -79,14 +79,20 @@ class Model:
         self.parts = []
 
     def add(self, bm, family, tint, bevel=0.0, angle=35.0, sheet=False, segments=2,
-            normals=None):
+            normals=None, facing=None):
         """tint: color fijo o función(posición). sheet: lámina, mira hacia arriba. normals:
-        función(posición) que reemplaza las normales. Si bm ya trae UV, se respetan."""
+        función(posición) que reemplaza las normales. facing: hacia dónde mira una lámina que
+        no es horizontal (al revés, el mapa de luz la deja negra). Si bm ya trae UV, se
+        respetan."""
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if sheet:
             bm.normal_update()
             if sum(face.normal.z for face in bm.faces) < 0:
+                bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        if facing is not None:
+            bm.normal_update()
+            if sum(face.normal.dot(Vector(facing)) for face in bm.faces) < 0:
                 bmesh.ops.reverse_faces(bm, faces=bm.faces)
         mesh = bpy.data.meshes.new(f"{self.name}_{len(self.parts)}")
         bm.to_mesh(mesh)
@@ -216,17 +222,27 @@ def ball(radius, center, stretch=(1, 1, 1), lumps=0.0, detail=3, seed=0.0, grain
 
 
 def ring(center, major, minor, axis="Z", sides=8, count=48):
-    """Toro."""
-    points = []
-    for i in range(count + 1):
+    """Toro cerrado."""
+    bm = bmesh.new()
+    loops = []
+    for i in range(count):
         a = math.tau * i / count
-        local = Vector((math.cos(a) * major, math.sin(a) * major, 0))
-        if axis == "X":
-            local = Vector((0, local.x, local.y))
-        elif axis == "Y":
-            local = Vector((local.x, 0, local.y))
-        points.append(Vector(center) + local)
-    return tube(points, minor, sides, caps=False)
+        row = []
+        for k in range(sides):
+            b = math.tau * k / sides
+            reach = major + minor * math.cos(b)
+            local = Vector((math.cos(a) * reach, math.sin(a) * reach, minor * math.sin(b)))
+            if axis == "X":
+                local = Vector((local.z, local.x, local.y))
+            elif axis == "Y":
+                local = Vector((local.x, local.z, local.y))
+            row.append(bm.verts.new(Vector(center) + local))
+        loops.append(row)
+    for i in range(count):
+        a, b = loops[i], loops[(i + 1) % count]
+        for k in range(sides):
+            bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+    return bm
 
 
 # --- Plantas ----------------------------------------------------------------
@@ -428,6 +444,21 @@ def flower(name, height, petal, seed=0, petals=7):
     model.add(bm, "painted", mottled(petal, .2, 1.0, seed), angle=60, sheet=True)
     model.add(ball(height * .07, top + Vector((0, 0, .1)), (1, 1, .7), 0, 1), "painted",
               linear("#D9A52B"))
+    return model.finish()
+
+
+def grove(color, name="bg_grove"):
+    """Arboleda lejana: tres copas y sus troncos en pocas tarjetas grandes."""
+    model = Model(name)
+    rng = random.Random(8)
+    spots = []
+    for x, radius, z in ((-80, 62, 96), (8, 78, 128), (92, 58, 90)):
+        model.add(tube([(x, 0, 0), (x, 0, z - radius * .4)], [8.0, 4.0], 8), "bark",
+                  linear("#6E543E"))
+        spots += clump(rng, (x, 0, z), radius, int(radius * 1.2), .8)
+    for x in range(-110, 120, 36):
+        spots += clump(rng, (x, 0, 24), 34, 22, .8)
+    cards(model, spots, 40.0, color, 9, (0, 0, 60))
     return model.finish()
 
 
@@ -651,8 +682,9 @@ def _sheet(objects, path):
     scene.collection.objects.link(sun)
     scene.camera = camera
     scene.world = scene.world or bpy.data.worlds.new("World")
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 16
+    # EEVEE en la GPU: la hoja sale en un par de segundos.
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.eevee.taa_render_samples = 16
     scene.render.resolution_x = 1600
     scene.render.resolution_y = int(1600 * max(.4, rows / columns * .85))
     scene.render.filepath = path

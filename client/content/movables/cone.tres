@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MovableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/movables/movable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cone"
+shape = 1
+size = Vector3(3.2, 4.2, 3.2)
+mass = 0.4
+friction = 0.6
+restitution = 0.25
+rolling_friction = 4.0
+linear_damping = 0.05
+angular_damping = 0.2

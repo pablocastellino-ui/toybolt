@@ -476,6 +476,8 @@ func _add_scatter() -> void:
 		var margin: float = track.half_width + float(entry.get("margin", 3.0))
 		var near: float = entry.get("near", 0.0)
 		var on: String = entry.get("on", "")
+		# Altura de la siembra: 0, el piso; si no, la tapa de un mueble o una vereda.
+		var top: float = entry.get("top", 0.0)
 		var scale: Array = entry.get("scale", [1.0, 1.0])
 		var cells: Dictionary = {}
 		var placed: int = 0
@@ -484,8 +486,8 @@ func _add_scatter() -> void:
 				break
 			var spot := Vector3(random.randf_range(area.position.x, area.end.x), 0.0,
 					random.randf_range(area.position.y, area.end.y))
-			var away: float = _road_distance(samples, spot)
-			if away < margin or (near > 0.0 and away > near) or not _is_bare(spot, on):
+			var away: float = _road_distance(samples, spot, top)
+			if away < margin or (near > 0.0 and away > near) or not _is_bare(spot, on, top):
 				continue
 			placed += 1
 			var cell := Vector2i(floori(spot.x / SCATTER_CELL), floori(spot.z / SCATTER_CELL))
@@ -495,7 +497,7 @@ func _add_scatter() -> void:
 			var center := Vector3((cell.x + 0.5) * SCATTER_CELL, 0.0, (cell.y + 0.5) * SCATTER_CELL)
 			(cells[cell] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP,
 					random.randf() * TAU).scaled(Vector3.ONE * size),
-					spot - center + Vector3.UP * GROUND_Y))
+					spot - center + Vector3.UP * (top + GROUND_Y)))
 		var mesh: ArrayMesh = _mesh(entry["model"], 0.0)
 		for cell: Vector2i in cells:
 			var transforms: Array[Transform3D] = cells[cell]
@@ -521,30 +523,33 @@ func _add_scatter() -> void:
 			print("%s: %d de %d" % [entry["model"], placed, int(entry["count"])])
 
 
-# Distancia en planta a la calzada baja más cercana (hasta 100 u).
-func _road_distance(samples: Dictionary, spot: Vector3) -> float:
+# Distancia en planta a la calzada más cercana a esa altura (hasta 100 u).
+func _road_distance(samples: Dictionary, spot: Vector3, top: float) -> float:
 	var best: float = 10000.0
 	var middle := Vector2i(floori(spot.x / 50.0), floori(spot.z / 50.0))
 	for x: int in range(-2, 3):
 		for z: int in range(-2, 3):
 			for point: Vector3 in samples.get(middle + Vector2i(x, z), []):
-				if point.y < 6.0:
+				if absf(point.y - top) < 6.0:
 					best = minf(best,
 							Vector2(point.x - spot.x, point.z - spot.z).length_squared())
 	return sqrt(best)
 
 
 # on: familia de la zona donde va ("" solo césped; "any" cualquier suelo).
-func _is_bare(spot: Vector3, on: String) -> bool:
+func _is_bare(spot: Vector3, on: String, top: float) -> bool:
 	var inside: String = ""
 	for patch: Dictionary in _data.get("patches", []):
-		if ThemedTrack.patch_covers(patch, spot):
+		if is_equal_approx(patch.get("top", 0.0), top) and ThemedTrack.patch_covers(patch, spot):
 			inside = patch["family"]
 	if on != "any" and inside != on and not (on == "" and inside == "grass"):
 		return false
+	var held: bool = top == 0.0
 	for platform: Dictionary in _data.get("platforms", []):
-		if platform.get("block", false) and ThemedTrack.in_rect(platform["rect"], spot):
-			return false
+		if ThemedTrack.in_rect(platform["rect"], spot):
+			held = held or is_equal_approx(platform["top"], top)
+			if platform.get("block", false) and float(platform["top"]) > top:
+				return false
 		for leg: Array in platform.get("legs", []):
 			if Vector2(spot.x - leg[0], spot.z - leg[1]).length() < float(leg[2]) + 1.0:
 				return false
@@ -556,9 +561,9 @@ func _is_bare(spot: Vector3, on: String) -> bool:
 			# La copa no ocupa el piso: solo el tronco.
 			reach = maxf(reach, cylinder[3])
 		if reach > 0.0 and Vector2(spot.x - item["at"][0], spot.z - item["at"][2]).length() \
-				< reach * float(item.get("scale", 1.0)) and absf(item["at"][1]) < 1.0:
+				< reach * float(item.get("scale", 1.0)) and absf(item["at"][1] - top) < 1.0:
 			return false
-	return true
+	return held
 
 
 # Luces, sondas y LightmapGI: quedan en la escena, con el mismo ajuste horneado.

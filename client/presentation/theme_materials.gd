@@ -54,6 +54,8 @@ const FAMILIES: Dictionary[String, Dictionary] = {
 	"hay": {"folder": SHARED, "texture": "hay", "units": 20.0, "mean": 0.653,
 			"roughness": 0.9},
 	"leaf": {"units": 16.0, "roughness": 0.65},
+	# Lo que emite luz (tubos, pantallas, brasas): el color del vértice sin iluminar.
+	"glow": {"units": 16.0, "roughness": 0.5, "energy": 1.25},
 	# Con sombreador propio; foliage usa las UV del atlas tal cual.
 	"foliage": {"units": 1.0, "shader": "res://presentation/foliage.gdshader", "mean": 0.45},
 	"water": {"units": 16.0, "shader": "res://presentation/water_surface.gdshader"},
@@ -138,6 +140,10 @@ func material(family: String) -> Material:
 	result.vertex_color_is_srgb = true
 	result.roughness = data["roughness"]
 	result.metallic = data.get("metallic", 0.0)
+	if data.has("energy"):
+		var energy: float = data["energy"]
+		result.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		result.albedo_color = Color(energy, energy, energy)
 	var clearcoat: float = data.get("clearcoat", 0.0)
 	result.clearcoat_enabled = clearcoat > 0.0
 	result.clearcoat = clearcoat

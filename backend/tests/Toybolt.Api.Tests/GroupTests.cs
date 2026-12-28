@@ -119,6 +119,12 @@ public sealed class GroupTests
 
         var yard = (await ana.OkAsync(HttpMethod.Put, "groups/settings", new { track = "backyard" })).Body;
         Assert.Equal("backyard", yard.GetProperty("track").GetString());
+        foreach (var track in new[] { "bedroom", "hospital", "school", "playroom", "camping", "park", "sidewalk",
+            "square", "farm", "ship" })
+        {
+            var chosen = (await ana.OkAsync(HttpMethod.Put, "groups/settings", new { track })).Body;
+            Assert.Equal(track, chosen.GetProperty("track").GetString());
+        }
         Assert.True(own.GetProperty("revision").GetInt64() > fixedValues.GetProperty("revision").GetInt64());
 
         // Los integrantes marcan el mínimo.

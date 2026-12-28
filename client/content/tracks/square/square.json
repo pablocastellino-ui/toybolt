@@ -1,0 +1,134 @@
+{
+	"half_width": 10,
+	"ground": {"rect": [-460, -400, 460, 400], "family": "cobble", "color": "#8E908B", "outer": 1500},
+	"vertices": [
+		[40, 0, 330, 0], [-400, 0, 330, 60], [-400, 0, 100, 55], [-150, 0, 100, 60], [-150, 0, -150, 60],
+		[-400, 0, -150, 55], [-400, 0, -330, 60], [40, 0, -330, 0], [170, 26, -330, 0], [400, 26, -330, 60],
+		[400, 26, -130, 60], [130, 26, -130, 60], [130, 26, -65, 0], [130, 0, 65, 0], [130, 0, 130, 55],
+		[400, 0, 130, 55], [400, 0, 330, 60]
+	],
+	"jumps": [
+		{"model": "awning", "at": [-150, 0, 330], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "instrument", "at": [-190, 0, -330], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"platforms": [
+		{"name": "terrace", "rect": [215, -392, 452, -66], "top": 26.0, "block": true}
+	],
+	"supports": {"kind": "stool", "size": [9, 9], "spacing": 32},
+	"deck_styles": [
+		{"from": 0, "family": "planks", "colors": ["#B08A5E", "#9D7A54"], "rim": "#6F573F", "block": 9.0}
+	],
+	"patches": [
+		{"family": "stone", "color": "#B5A48C", "circle": [0, -20, 104]},
+		{"family": "tiles", "color": "#B5A48C", "rect": [-460, 372, 460, 398]},
+		{"family": "tiles", "color": "#B5A48C", "rect": [-460, -398, 200, -372]},
+		{"family": "grass", "color": "#7E8E55", "rect": [-350, -80, -200, 34]},
+		{"family": "soil", "color": "#6E5038", "circle": [-275, -23, 26]},
+		{"family": "grass", "color": "#7E8E55", "rect": [-330, -290, -215, -205]},
+		{"family": "carpet", "color": "#8E5148", "rect": [180, 214, 330, 282], "surface": "carpet"}
+	],
+	"walls": [
+		[-468, -408, 468, -398, 90], [-468, 398, 468, 408, 90], [-468, -408, -458, 408, 90], [458, -408, 468, 408, 90]
+	],
+	"objects": [
+		{"model": "big_fountain", "at": [0, 0, -20], "cylinders": [[0, 7, 0, 82, 14], [0, 40, 0, 16, 80]]},
+		{"model": "big_monument", "at": [310, 26, -230], "boxes": [[0, 24, 0, 52, 48, 52]], "cylinders": [[0, 80, 0, 22, 64]]},
+		{"model": "big_stall_red", "at": [60, 0, 236], "turn": 180, "boxes": [[0, 14, 0, 74, 28, 40]]},
+		{"model": "big_stall_green", "at": [-60, 0, 236], "turn": 180, "boxes": [[0, 14, 0, 74, 28, 40]]},
+		{"model": "big_stall_blue", "at": [-180, 0, 236], "turn": 180, "boxes": [[0, 14, 0, 74, 28, 40]]},
+		{"model": "big_flowercart", "at": [-300, 0, 215], "turn": 28, "boxes": [[0, 16, 0, 60, 32, 30]]},
+		{"model": "big_musicstand", "at": [235, 0, 250], "turn": 200, "cylinders": [[0, 16, 0, 5, 32]]},
+		{"model": "big_cellocase", "at": [280, 0, 246], "turn": 30, "boxes": [[0, 4, 0, 54, 8, 20]]},
+		{"model": "big_stool", "at": [262, 0, 262], "cylinders": [[0, 9, 0, 8, 18]]},
+		{"model": "big_bench", "at": [-60, 0, 160], "turn": 180, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bench", "at": [50, 0, 160], "turn": 180, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bench", "at": [-60, 0, -190], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bench", "at": [50, 0, -190], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bench", "at": [265, 0, 60], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
+		{"model": "big_bench", "at": [418, 26, -230], "turn": 90, "gi": "probe"},
+		{"model": "big_planetree", "at": [-275, 0, -23], "cylinders": [[0, 50, 0, 9, 100]]},
+		{"model": "big_planetree", "at": [-272, 0, -248], "turn": 140, "scale": 0.8, "cylinders": [[0, 50, 0, 9, 100]]},
+		{"model": "big_planetree", "at": [330, 0, 10], "turn": 60, "scale": 0.86, "cylinders": [[0, 50, 0, 9, 100]]},
+		{"model": "big_lamp", "at": [-95, 0, -240], "cylinders": [[0, 40, 0, 6, 80]]},
+		{"model": "big_lamp", "at": [90, 0, -240], "cylinders": [[0, 40, 0, 6, 80]]},
+		{"model": "big_lamp", "at": [-10, 0, 180], "cylinders": [[0, 40, 0, 6, 80]]},
+		{"model": "big_lamp", "at": [230, 0, 66], "cylinders": [[0, 40, 0, 6, 80]]},
+		{"model": "big_cart", "at": [330, 0, 190], "turn": -24, "boxes": [[0, 14, 0, 46, 28, 28]]},
+		{"model": "big_balloons", "at": [-90, 0, 62], "cylinders": [[0, 5, 0, 5, 10]]},
+		{"model": "big_basket", "at": [-20, 0, 286], "cylinders": [[0, 5, 0, 9, 10]]},
+		{"model": "big_basket", "at": [112, 0, 262], "turn": 60, "cylinders": [[0, 5, 0, 9, 10]]},
+		{"model": "big_basket", "at": [-232, 0, 268], "turn": 130, "cylinders": [[0, 5, 0, 9, 10]]},
+		{"model": "big_pigeon", "at": [30, 0, 118], "turn": 40},
+		{"model": "big_pigeon", "at": [14, 0, 128], "turn": 170},
+		{"model": "big_pigeon", "at": [48, 0, 128], "turn": 260},
+		{"model": "big_pigeon", "at": [-28, 0, 122], "turn": 320},
+		{"model": "big_pigeon", "at": [-60, 14, 32], "turn": 220},
+		{"model": "big_pigeon", "at": [-210, 0, -110], "turn": 80},
+		{"model": "big_pigeon", "at": [-224, 0, -118], "turn": 10},
+		{"model": "bg_arcade", "at": [-250, 0, -470], "turn": 180},
+		{"model": "bg_townhall", "at": [130, 0, -480], "turn": 180},
+		{"model": "bg_arcade", "at": [480, 0, -470], "turn": 180},
+		{"model": "bg_house_a", "at": [-330, 0, 500]},
+		{"model": "bg_house_b", "at": [-110, 0, 500]},
+		{"model": "bg_house_c", "at": [110, 0, 500]},
+		{"model": "bg_house_a", "at": [330, 0, 500]},
+		{"model": "bg_house_c", "at": [-560, 0, 260], "turn": -90},
+		{"model": "bg_house_a", "at": [-560, 0, 40], "turn": -90},
+		{"model": "bg_house_b", "at": [-560, 0, -180], "turn": -90},
+		{"model": "bg_house_b", "at": [560, 0, 260], "turn": 90},
+		{"model": "bg_house_c", "at": [560, 0, 40], "turn": 90},
+		{"model": "bg_house_a", "at": [560, 0, -180], "turn": 90}
+	],
+	"rows": [
+		{"model": "bg_post", "from": [-452, 0, 391], "to": [452, 0, 391], "spacing": 32},
+		{"model": "bg_post", "from": [208, 0, -391], "to": [-452, 0, -391], "spacing": 32},
+		{"model": "bg_post", "from": [-452, 0, -391], "to": [-452, 0, 391], "spacing": 32},
+		{"model": "bg_post", "from": [452, 0, 391], "to": [452, 0, -50], "spacing": 32},
+		{"model": "bg_grove", "from": [-1150, 0, -900], "to": [1150, 0, -900], "spacing": 200, "jitter": 60},
+		{"model": "bg_grove", "from": [1150, 0, 900], "to": [-1150, 0, 900], "spacing": 200, "jitter": 60},
+		{"model": "bg_grove", "from": [1200, 0, -700], "to": [1200, 0, 700], "spacing": 200, "jitter": 60},
+		{"model": "bg_grove", "from": [-1200, 0, 700], "to": [-1200, 0, -700], "spacing": 200, "jitter": 60}
+	],
+	"scatter": [
+		{"model": "leaf_dry", "count": 620, "rect": [-450, -390, 450, 390], "margin": 2, "scale": [0.6, 1.4], "on": "any", "range": 130, "seed": 1},
+		{"model": "stone", "count": 900, "rect": [-450, -390, 450, 390], "margin": 2, "scale": [0.2, 0.6], "on": "any", "range": 100, "seed": 2},
+		{"model": "seed", "count": 260, "rect": [-60, 96, 90, 150], "margin": 3, "scale": [0.7, 1.4], "on": "any", "range": 110, "seed": 3},
+		{"model": "petal", "count": 220, "rect": [-450, 150, 450, 390], "margin": 1, "scale": [0.6, 1.3], "on": "any", "range": 120, "seed": 4},
+		{"model": "tuft", "count": 700, "rect": [-350, -290, -200, 34], "margin": 2, "scale": [0.6, 1.4], "on": "grass", "range": 160, "seed": 5},
+		{"model": "flower_red", "count": 130, "rect": [-350, -290, -200, 34], "margin": 3, "scale": [0.7, 1.2], "on": "grass", "range": 200, "seed": 6},
+		{"model": "flower_white", "count": 130, "rect": [-350, -290, -200, 34], "margin": 3, "scale": [0.7, 1.2], "on": "grass", "range": 200, "seed": 7}
+	],
+	"capsules": {"seed": 88, "cells": 38},
+	"loose": {
+		"seed": 151,
+		"tall": ["coffeecup"],
+		"kinds": {
+			"market": ["apple", "orange", "lemon", "coffeecup", "coin"],
+			"fountain": ["coin", "pebble", "bottlecap", "chestnut"],
+			"high": ["coin", "chestnut", "pebble", "bottlecap"]
+		},
+		"zones": [
+			{"from": 20, "to": 110, "zone": "market"},
+			{"from": 270, "to": 360, "zone": "market"},
+			{"from": 660, "to": 900, "zone": "fountain"},
+			{"from": 1080, "to": 1230, "zone": "fountain"},
+			{"from": 1590, "to": 1720, "zone": "fountain"},
+			{"from": 1960, "to": 2340, "zone": "high"},
+			{"from": 2960, "to": 3330, "zone": "market"},
+			{"from": 3420, "to": 3660, "zone": "market"}
+		]
+	},
+	"lights": {
+		"sun": {"rotation": [-62, 28, 0], "color": "#FFF0DC", "energy": 0.98},
+		"fill": {"rotation": [-46, -150, 0], "color": "#BFD0E6", "energy": 0.2},
+		"ambient": "#BCC4CC",
+		"ambient_energy": 0.5,
+		"haze": {"color": "#D6DADA", "begin": 600, "end": 1900, "amount": 0.85},
+		"sky": {"top": "#5F93CF", "horizon": "#DCE5E8", "ground": "#6B6B62", "ground_horizon": "#C4C3B8",
+			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFFFFF"}
+	},
+	"render": {"fog": false, "exposure": 0.8, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"probes": [
+		[0, 34, 20, 900, 70, 760], [330, 50, -230, 240, 60, 320]
+	]
+}
