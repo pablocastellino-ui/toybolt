@@ -2,20 +2,21 @@
 	"half_width": 10,
 	"ground": {"rect": [-470, -400, 470, 410], "family": "planks", "color": "#C9B48C", "outer": 480},
 	"vertices": [
-		[-170, 0, 335, 0], [395, 0, 335, 60], [395, 0, 205, 0], [395, 36, 40, 0], [395, 36, -325, 58],
-		[120, 36, -325, 0], [-30, 28, -325, 0], [-395, 28, -325, 58], [-395, 28, -90, 58],
-		[-105, 28, -90, 0], [45, 0, -90, 0], [250, 0, -90, 50], [250, 0, 50, 48], [-90, 0, 50, 48],
-		[-90, 0, 195, 48], [-395, 0, 195, 55], [-395, 0, 335, 60]
+		[-150, 0, 335, 0], [395, 0, 335, 60], [395, 0, 205, 0], [395, 36, 40, 0], [395, 36, -325, 58],
+		[125, 36, -325, 0], [-105, 44, -325, 0], [-395, 44, -325, 58], [-395, 44, -90, 58],
+		[-105, 44, -90, 0], [95, 0, -90, 0], [250, 0, -90, 50], [250, 0, 50, 50], [-210, 0, 50, 55],
+		[-210, 0, -210, 55], [-350, 0, -210, 55], [-350, 0, 335, 60]
 	],
 	"jumps": [
 		{"model": "pencils", "at": [20, 0, 335], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
-		{"model": "storybook", "at": [-135, 28, -325], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "storybook", "at": [-175, 44, -325], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0},
 		{"model": "slipper", "at": [118, 0, 50], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
 	],
 	"platforms": [
 		{"name": "desk", "rect": [170, -398, 455, -130], "top": 36.0, "thickness": 2.6,
 			"legs": [[182, -386, 7], [443, -386, 7], [182, -142, 7], [443, -142, 7], [312, -386, 7]]},
-		{"name": "bed", "rect": [-455, -398, -150, -30], "top": 28.0, "block": true}
+		{"name": "bed", "rect": [-455, -398, -150, -30], "top": 44.0, "thickness": 12.0,
+			"legs": [[-444, -386, 7], [-162, -386, 7], [-444, -42, 7], [-162, -42, 7], [-280, -100, 7]]}
 	],
 	"supports": {"kind": "blocks", "size": [8, 8], "spacing": 32},
 	"deck_styles": [
@@ -39,9 +40,9 @@
 		{"model": "bg_picture", "at": [-300, 66, -400], "turn": 180},
 		{"model": "bg_picture_b", "at": [470, 66, -250], "turn": 90},
 		{"model": "bg_picture_c", "at": [100, 60, 410]},
-		{"model": "big_pillow", "at": [-438, 28, -210], "turn": 90, "boxes": [[0, 5, 0, 76, 10, 34]]},
-		{"model": "big_pillow", "at": [-300, 28, -370], "turn": 4, "boxes": [[0, 5, 0, 76, 10, 34]]},
-		{"model": "big_bear", "at": [-270, 28, -210], "turn": 30, "cylinders": [[0, 18, 0, 17, 36]]},
+		{"model": "big_pillow", "at": [-438, 44, -210], "turn": 90, "boxes": [[0, 5, 0, 76, 10, 34]]},
+		{"model": "big_pillow", "at": [-300, 44, -370], "turn": 4, "boxes": [[0, 5, 0, 76, 10, 34]]},
+		{"model": "big_bear", "at": [-270, 44, -210], "turn": 30, "cylinders": [[0, 18, 0, 17, 36]]},
 		{"model": "big_headboard", "at": [-462, 0, -214], "turn": 90},
 		{"model": "big_lamp", "at": [215, 36, -270], "cylinders": [[0, 17, 0, 9, 34]]},
 		{"model": "big_globe", "at": [330, 36, -190], "cylinders": [[0, 13, 0, 11, 26]]},
@@ -54,15 +55,19 @@
 		{"model": "big_shelf", "at": [-250, 0, 392], "turn": 180, "boxes": [[0, 46, 0, 130, 92, 26]]},
 		{"model": "big_shelf", "at": [250, 0, 392], "turn": 180, "boxes": [[0, 46, 0, 130, 92, 26]]},
 		{"model": "big_wardrobe", "at": [440, 0, -40], "turn": -90, "boxes": [[0, 52, 0, 118, 104, 44]]},
-		{"model": "big_toybox", "at": [-210, 0, 265], "turn": 8, "boxes": [[0, 13, 0, 66, 26, 38]]},
+		{"model": "big_toybox", "at": [-240, 0, 250], "turn": 8, "boxes": [[0, 13, 0, 66, 26, 38]]},
 		{"model": "big_castle", "at": [30, 0, 195], "turn": -18, "boxes": [[0, 12, 0, 50, 24, 30]]},
 		{"model": "big_ball", "at": [120, 0, 230], "cylinders": [[0, 9, 0, 9, 18]]},
 		{"model": "big_train", "at": [100, 0, 140], "turn": 25, "boxes": [[0, 6, 0, 62, 12, 11]]},
 		{"model": "big_shoe", "at": [330, 0, 140], "turn": 65, "boxes": [[0, 5, 0, 27, 10, 10]]},
 		{"model": "big_shoe", "at": [316, 0, 172], "turn": 140, "boxes": [[0, 5, 0, 27, 10, 10]]},
 		{"model": "big_fan", "at": [160, 0, -20], "turn": 200, "cylinders": [[0, 22, 0, 9, 44]]},
-		{"model": "big_storypile", "at": [-190, 0, 122], "turn": 30, "boxes": [[0, 8, 0, 34, 16, 26]]},
-		{"model": "big_storypile", "at": [-320, 0, 100], "turn": -20, "boxes": [[0, 8, 0, 34, 16, 26]]}
+		{"model": "big_lamp", "at": [-425, 0, -350], "scale": 0.8, "cylinders": [[0, 17, 0, 9, 34]]},
+		{"model": "big_ball", "at": [-280, 0, -165], "cylinders": [[0, 9, 0, 9, 18]]},
+		{"model": "big_shoe", "at": [-292, 0, -40], "turn": 100, "boxes": [[0, 5, 0, 27, 10, 10]]},
+		{"model": "big_shoe", "at": [-268, 0, -46], "turn": 75, "boxes": [[0, 5, 0, 27, 10, 10]]},
+		{"model": "big_storypile", "at": [-140, 0, 122], "turn": 30, "boxes": [[0, 8, 0, 34, 16, 26]]},
+		{"model": "big_storypile", "at": [-280, 0, 130], "turn": -20, "boxes": [[0, 8, 0, 34, 16, 26]]}
 	],
 	"rows": [
 		{"model": "bg_grove", "from": [-700, -60, -760], "to": [700, -60, -760], "spacing": 190, "jitter": 40},
@@ -84,12 +89,14 @@
 			"bed": ["sock", "domino", "ball", "die"]
 		},
 		"zones": [
-			{"from": 310, "to": 640, "zone": "floor"},
-			{"from": 960, "to": 1160, "zone": "desk"},
-			{"from": 1800, "to": 2300, "zone": "bed"},
-			{"from": 2590, "to": 2760, "zone": "floor"},
-			{"from": 3140, "to": 3330, "zone": "floor"},
-			{"from": 3380, "to": 3700, "zone": "floor"}
+			{"from": 345, "to": 600, "zone": "floor"},
+			{"from": 870, "to": 1180, "zone": "desk"},
+			{"from": 1180, "to": 1390, "zone": "desk"},
+			{"from": 1900, "to": 2370, "zone": "bed"},
+			{"from": 2665, "to": 2920, "zone": "floor"},
+			{"from": 3190, "to": 3390, "zone": "floor"},
+			{"from": 3450, "to": 3760, "zone": "floor"},
+			{"from": 3820, "to": 4120, "zone": "floor"}
 		]
 	},
 	"lights": {
@@ -103,11 +110,14 @@
 		"omni": [
 			{"at": [215, 66, -262], "range": 170, "color": "#FFB46B", "energy": 5.0},
 			{"at": [-436, 58, 30], "range": 190, "color": "#FFB46B", "energy": 5.0},
+			{"at": [-425, 25, -345], "range": 230, "color": "#FFB46B", "energy": 4.0},
+			{"at": [-385, 24, -120], "range": 200, "color": "#FFD2A0", "energy": 9.0},
+			{"at": [-230, 24, -120], "range": 180, "color": "#FFD2A0", "energy": 6.0},
 			{"at": [0, 118, 120], "range": 420, "color": "#FFD2A0", "energy": 2.2}
 		]
 	},
 	"render": {"exposure": 0.85, "shadow_distance": 160, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
 	"probes": [
-		[0, 40, 300, 900, 120, 200], [310, 60, -265, 290, 60, 260]
+		[0, 40, 300, 900, 120, 200], [310, 60, -265, 290, 60, 260], [-300, 16, -210, 300, 31, 360]
 	]
 }

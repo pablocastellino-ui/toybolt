@@ -23,15 +23,27 @@ BOOKS = (BLUE, RED, GREEN, YELLOW, NAVY, ROSE, CREAM, TERRA)
 
 # --- Muebles ----------------------------------------------------------------
 def platform_bed(spec):
-    """Cama: tarima de madera, colchón y acolchado de parches con caída a los lados."""
+    """Cama con patas: bastidor de madera, colchón y acolchado de parches con caída a los
+    lados. Debajo queda lugar para la pista."""
     model = Model("platform_" + spec["name"])
     x0, z0, x1, z1 = spec["rect"]
     y0, y1, top = -z1, -z0, spec["top"] - .1
     mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-    model.add(box((x1 - x0 - 2, y1 - y0 - 2, 8), (mx, my, 5.5)), "wood",
-              mottled(WOOD_LIGHT, .1, .03), bevel=.8)
-    model.add(box((x1 - x0 - 6, y1 - y0 - 6, top - 9), (mx, my, 9 + (top - 9.4) / 2)), "cloth",
-              WHITE, bevel=2.0)
+    under = spec["top"] - spec["thickness"]
+    model.add(box((x1 - x0 - 2, y1 - y0 - 2, 4), (mx, my, under + 2)), "wood",
+              mottled(WOOD_LIGHT, .1, .03), bevel=.6)
+    # Listones a la vista desde abajo.
+    for i in range(9):
+        y = y0 + (y1 - y0) * (i + .5) / 9
+        model.add(box((x1 - x0 - 12, 9, .8), (mx, y, under - .2)), "wood",
+                  mottled(WOOD, .12, .1, i), bevel=.15)
+    model.add(box((x1 - x0 - 6, y1 - y0 - 6, top - under - 4), (mx, my, (top + under + 3.6) / 2)),
+              "cloth", WHITE, bevel=2.0)
+    for x, z, radius in spec["legs"]:
+        model.add(lathe([(radius * .62, 0), (radius * .72, 1), (radius * .7, under * .3),
+                         (radius, under * .55), (radius * .72, under * .7), (radius, under * .8),
+                         (radius, under)], (x, -z, 0), 20), "wood", mottled(WOOD, .12, .08, x),
+                  angle=50)
     colors = (WALL * .9, CREAM, TERRA * .95, BLUE, WHITE * .95, ROSE * .9)
     cell = 25.4
     nx, ny = round((x1 - x0) / cell), round((y1 - y0) / cell)
@@ -51,7 +63,7 @@ def platform_bed(spec):
                 rows.append(row)
             model.add(grid(rows), "cloth", mottled(tone, .06, .2, i + j), sheet=True, angle=80)
     # Caída del acolchado con pliegues.
-    hang = 15.0
+    hang = 10.0
     for along, fixed, sign, a0, a1 in (("x", y0, -1, x0, x1), ("y", x1, 1, y0, y1),
                                        ("x", y1, 1, x0, x1)):
         count = int((a1 - a0) / 2.5)
@@ -202,12 +214,12 @@ def big_pillow():
 
 def big_headboard():
     model = Model("big_headboard")
-    model.add(box((350, 5, 52), (0, 0, 34)), "wood", mottled(WOOD_LIGHT, .1, .03), bevel=1.5)
+    model.add(box((350, 5, 58), (0, 0, 59)), "wood", mottled(WOOD_LIGHT, .1, .03), bevel=1.5)
     for i in range(7):
-        model.add(box((42, 1.4, 34), (-147 + i * 49, 3, 38)), "wood", WOOD_LIGHT * .9, bevel=.5)
+        model.add(box((42, 1.4, 36), (-147 + i * 49, 3, 66)), "wood", WOOD_LIGHT * .9, bevel=.5)
     for x in (-176, 176):
-        model.add(box((8, 8, 70), (x, 0, 35)), "wood", mottled(WOOD, .1, .05), bevel=1.0)
-        model.add(ball(5.4, (x, 0, 73), detail=3), "wood", WOOD)
+        model.add(box((8, 8, 92), (x, 0, 46)), "wood", mottled(WOOD, .1, .05), bevel=1.0)
+        model.add(ball(5.4, (x, 0, 95), detail=3), "wood", WOOD)
     return model.finish()
 
 
