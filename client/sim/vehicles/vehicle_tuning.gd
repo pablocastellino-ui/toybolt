@@ -102,8 +102,8 @@ extends Resource
 @export var corridor_steer_rate: float = 2.5
 ## Cuánto se desvía el rumbo al chocar un obstáculo (rad/s).
 @export var obstacle_deflect_rate: float = 6.0
-## Alturas de los niveles de vuelo sobre la curva, de abajo hacia arriba.
-@export var flight_levels: PackedFloat32Array = PackedFloat32Array([6.0, 11.5, 17.0])
+## Alturas de los niveles de vuelo de aviones y naves sobre la curva, de abajo hacia arriba.
+@export var flight_levels: PackedFloat32Array = PackedFloat32Array([6.0, 14.0])
 ## Velocidad vertical máxima al cambiar de nivel.
 @export var climb_rate: float = 10.0
 ## Cuánto se frena la subida al acercarse al nivel (1/s).
@@ -112,8 +112,6 @@ extends Resource
 @export var wing_push: float = 8.0
 
 @export_group("Espacial")
-## Altura a la que flota sobre la curva.
-@export var hover_height: float = 2.4
 @export var hover_response: float = 6.0
 ## Cuánto de la inercia lateral se pierde por segundo; en un auto es el agarre (9).
 @export var glide_damping: float = 3.0

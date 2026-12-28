@@ -75,13 +75,13 @@ Jugadores de PC de carreras arcade y juegos de fiesta, incluidos grupos de amigo
 | Categoría | Ejemplos | Manejo | Ventaja | Limitación |
 |---|---|---|---|---|
 | Terrestre | Compacto, buggy, deportivo, camioneta | Aceleración, freno y derrape | Atajos estrechos a ras del suelo; el derrape carga un turbo | Depende del terreno: agua, migas y alfombra lo frenan |
-| Aérea | Avioneta, caza, biplano, hidroavión | Vuelo asistido en tres niveles de altura | Evita los obstáculos del suelo y adelanta por otro nivel | Giros más amplios; vulnerable a corrientes de aire |
-| Espacial | Interceptor, transbordador, platillo, carguero | Flotación con inercia y desplazamiento lateral | Esquiva lateral rápida; ignora el tipo de terreno | La inercia penaliza el frenado tardío |
+| Aérea | Avioneta, caza, biplano, hidroavión | Vuelo asistido en dos niveles de altura | Evita los obstáculos del suelo y adelanta por otro nivel | Giros más amplios; vulnerable a corrientes de aire |
+| Espacial | Interceptor, transbordador, platillo, carguero | Flotación con inercia, desplazamiento lateral y tres niveles de altura | Esquiva lateral rápida; ignora el tipo de terreno | La inercia penaliza el frenado tardío |
 | Acuática (Post) | Lancha, submarino, aerodeslizador | Flotación con oleaje | Se define con el contenido correspondiente | Requiere pistas con agua |
 
-El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor amplio con techo y límites suaves. Hay tres niveles de altura: subir o bajar cambia un nivel por pulsación y el avión se mantiene en él. No se busca simulación.
+El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor amplio con techo y límites suaves. Hay dos niveles de altura: subir o bajar cambia de nivel con una pulsación y el avión se mantiene en él. No se busca simulación.
 
-La nave flota a baja altura sobre la pista, sin niveles, y cruza los huecos de los saltos sin caer. Recoge las cápsulas del suelo, como el auto.
+La nave flota sobre la pista en tres niveles de altura, que cambia igual que el avión, y cruza los huecos de los saltos sin caer. En el nivel más bajo va casi a ras del suelo y recoge las cápsulas de los autos; en los otros dos, las del aire.
 
 ### 3.2 Arquetipos
 
@@ -117,12 +117,13 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 | RF-04 | Los demás vehículos se desbloquean jugando, nunca pagando. | 1.0 |
 | RF-05 | Los cosméticos no modifican estadísticas, volumen de colisión ni visibilidad competitiva. | 1.0 |
 | RF-06 | Un vehículo que cae de un tramo elevado sigue cayendo hasta golpear el piso u otro objeto, se destruye ahí y reaparece sin daño en el último punto de control, 2 segundos después. Un vehículo atascado también reaparece allí en 2 segundos, y puede pedirse manualmente. Salirse del recorrido sin caer no hace reaparecer. | MVP |
-| RF-88 | Los aviones vuelan en tres niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | MVP |
+| RF-88 | Los aviones vuelan en dos niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | MVP |
 | RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
 | RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. | MVP |
 | RF-96 | El auto que no alcanza a tomar una rampa y la roza de costado no choca: sigue unos 2 s sobre las dos ruedas del lado opuesto, tambaleando y con menos volante, y vuelve a apoyar solo. Si llega muy de frente al costado, choca. | MVP |
 | RF-97 | La nave conserva la inercia: se abre en las curvas y frena la mitad que un auto. Ninguna superficie la frena. | 1.0 |
 | RF-98 | Al pulsar derrape mientras gira, la nave esquiva unas 7 u hacia ese lado sin perder velocidad de avance. Puede repetirlo a los 1,5 s, y el HUD muestra la espera. | 1.0 |
+| RF-99 | Las naves vuelan en tres niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | 1.0 |
 
 ---
 
@@ -212,7 +213,7 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 | Burbuja de jabón | Defensa | Absorbe un impacto; dura 5 s | Sí |
 | Imán invertido | Defensa | Desvía durante 3 s los proyectiles ajenos a menos de 12 u. El desviado sigue recto, pierde su objetivo y puede golpear a otro rival | No |
 | Pila turbo | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
-| Resorte | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe; la nave sube unas 6 u y vuelve a su altura. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
+| Resorte | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe; la nave sube unas 6 u y vuelve a su nivel. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
 | Pegamento | Trampa | Solo autos. Mancha que reduce la velocidad un 40 % durante 2 s; permanece 15 s | Sí |
 | Estela de humo | Trampa | Solo aviones y naves, en lugar del pegamento. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
 | Canicas | Trampa | Esparce detrás 6 canicas que desestabilizan sin frenar ni dañar, una vez por vehículo; en el aire quedan suspendidas. Permanecen 12 s | No |

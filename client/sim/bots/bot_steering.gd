@@ -45,6 +45,8 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 		config: RaceConfig, track: TrackDefinition, world: SimWorld) -> void:
 	var difficulty: BotDifficulty = config.bot_difficulty
 	var air: bool = vehicle.category == VehicleState.Category.AIR
+	# Las naves también eligen nivel.
+	var flying: bool = vehicle.category != VehicleState.Category.GROUND
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
 	var speed: float = vehicle.linear_velocity.length()
 	var margin: float = WALL_MARGIN
@@ -65,7 +67,7 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 				vehicle.track_offset + _ahead(track, vehicle, spot.position), 20.0)
 		var relative: Vector3 = spot.position - track.point_at(offset)
 		wanted = relative.dot(track.side_at(offset))
-		if air:
+		if flying:
 			level = _nearest_level(tuning, relative.y)
 	wanted = clampf(wanted, -limit, limit)
 
@@ -82,7 +84,7 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 		if other.id == vehicle.id or not other.is_active():
 			continue
 		# Un rival justo delante en el mismo nivel se pasa por otro.
-		if air and other.flight_level == level and spot == null \
+		if flying and other.flight_level == level and spot == null \
 				and _blocks(vehicle, track, other.position, own, sight):
 			level = _other_level(tuning, level)
 			continue
@@ -122,11 +124,9 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 						track.side_at(vehicle.track_offset)) - wanted) < footprint + PLANE_MARGIN:
 			level += 1
 
-	var height: float = tuning.level_height(level) if air else 0.0
-	if vehicle.category == VehicleState.Category.SPACE:
-		height = tuning.hover_height
+	var height: float = tuning.level_height(level) if flying else 0.0
 	var lane: float = _clear_lane(vehicle, track, world, tuning, wanted, dodge_limit, height)
-	if is_nan(lane) and air:
+	if is_nan(lane) and flying:
 		# Obstáculo en todos los carriles de este nivel: se prueban los otros.
 		for other_level: int in tuning.flight_levels.size():
 			if other_level == level:
@@ -136,7 +136,7 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 			if not is_nan(lane):
 				level = other_level
 				break
-	if air and level != memory.level:
+	if flying and level != memory.level:
 		memory.level = level
 		memory.level_ticks = 0
 	memory.lateral = wanted if is_nan(lane) else lane
@@ -177,6 +177,10 @@ static func _capsule_ahead(vehicle: VehicleState, state: RaceState, track: Track
 	var best_cost: float = INF
 	for index: int in track.capsules.size():
 		var spot: CapsuleSpot = track.capsules[index]
+		# Autos: solo las del suelo; aviones: solo las del aire; naves: todas.
+		if spot.airborne and vehicle.category == VehicleState.Category.GROUND \
+				or not spot.airborne and vehicle.category == VehicleState.Category.AIR:
+			continue
 		if spot.off_road or state.capsule_ticks[index] > 0 \
 				or not (damaged if spot.type == CapsuleSpot.Type.REPAIR else room):
 			continue
@@ -185,7 +189,8 @@ static func _capsule_ahead(vehicle: VehicleState, state: RaceState, track: Track
 			continue
 		var forward: float = _ahead(track, vehicle, spot.position)
 		# Fuera de alcance: detrás, de lado o en otro nivel.
-		var reach_height: float = 12.0 if vehicle.category == VehicleState.Category.AIR else CAR_LEVEL_GAP
+		var reach_height: float = 12.0 if vehicle.category != VehicleState.Category.GROUND \
+				else CAR_LEVEL_GAP
 		if forward < 8.0 or absf(to_spot.y) > reach_height or to_spot.length() > forward * 1.4:
 			continue
 		var cost: float = to_spot.length()

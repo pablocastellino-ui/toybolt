@@ -54,9 +54,37 @@ func test_reaches_max_speed_at_hover_height() -> void:
 	var maximum: float = tuning.max_speed_for(simulation.config.participants[0].stats)
 	assert_true(absf(_forward_speed(vehicle) - maximum) < 1.0,
 			"velocidad %f" % _forward_speed(vehicle))
-	assert_true(absf(_height(simulation) - tuning.hover_height) < 0.05,
+	assert_true(absf(_height(simulation) - tuning.flight_height) < 0.05,
 			"altura %f" % _height(simulation))
 	assert_true(not vehicle.grounded and not vehicle.falling, "flota")
+
+
+func test_one_press_changes_one_of_three_levels() -> void:
+	var simulation: RaceSimulation = _ship()
+	var levels: PackedFloat32Array = simulation.config.space_tuning.flight_levels
+	assert_equal(levels.size(), 3, "RF-99: tres niveles")
+	var vehicle: VehicleState = simulation.state.vehicles[0]
+	var up: VehicleInput = _input(1.0)
+	up.pitch = 1.0
+	var down: VehicleInput = _input(1.0)
+	down.pitch = -1.0
+	for expected: int in [1, 2, 2]:
+		_run(simulation, 60, up)
+		assert_equal(vehicle.flight_level, expected, "mantener no sigue subiendo")
+		assert_true(absf(_height(simulation) - levels[expected]) < 0.2,
+				"altura %f en %d" % [_height(simulation), expected])
+		_run(simulation, 1, _input(1.0))
+	for expected: int in [1, 0, 0]:
+		_run(simulation, 60, down)
+		assert_equal(vehicle.flight_level, expected, "baja de a uno")
+		_run(simulation, 1, _input(1.0))
+	assert_true(absf(_height(simulation) - levels[0]) < 0.2, "vuelve a ras")
+
+
+func test_grid_spreads_over_the_levels() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 8, SPACE)
+	for vehicle: VehicleState in simulation.state.vehicles:
+		assert_equal(vehicle.flight_level, vehicle.id % 3, "nivel de salida")
 
 
 func test_keeps_more_lateral_speed_and_brakes_longer_than_a_car() -> void:
@@ -111,7 +139,7 @@ func test_crosses_a_gap_without_falling() -> void:
 	_run(simulation, 300, _input(1.0))
 	var vehicle: VehicleState = simulation.state.vehicles[0]
 	assert_true(not vehicle.falling and vehicle.respawn_ticks == 0, "no cae")
-	assert_true(absf(_height(simulation) - simulation.config.space_tuning.hover_height) < 0.05,
+	assert_true(absf(_height(simulation) - simulation.config.space_tuning.flight_height) < 0.05,
 			"altura %f" % _height(simulation))
 
 
@@ -152,7 +180,7 @@ func test_spring_jumps_and_comes_back() -> void:
 	for index: int in 150:
 		_run(simulation, 1, _input(1.0))
 		highest = maxf(highest, _height(simulation))
-	var hover: float = simulation.config.space_tuning.hover_height
+	var hover: float = simulation.config.space_tuning.flight_height
 	assert_true(highest - hover > 4.0 and highest - hover < 8.0, "salto %f" % (highest - hover))
 	assert_true(absf(_height(simulation) - hover) < 0.1, "vuelve %f" % _height(simulation))
 
@@ -163,7 +191,7 @@ func test_giant_keeps_its_center_and_respawn_clears_the_dash() -> void:
 	vehicle.giant_ticks = 200
 	_run(simulation, 100, _input(1.0))
 	assert_equal(VehicleMotion.lift(vehicle, 1.0), Vector3.ZERO, "sin elevar")
-	assert_true(absf(_height(simulation) - simulation.config.space_tuning.hover_height) < 0.3,
+	assert_true(absf(_height(simulation) - simulation.config.space_tuning.flight_height) < 0.3,
 			"altura %f" % _height(simulation))
 	vehicle.dash_ticks = 50
 	var respawn: VehicleInput = _input()
@@ -171,7 +199,7 @@ func test_giant_keeps_its_center_and_respawn_clears_the_dash() -> void:
 	_run(simulation, 1, respawn)
 	assert_equal(vehicle.dash_ticks, 0, "sin espera")
 	_run(simulation, Respawn.TICKS, _input())
-	assert_true(absf(_height(simulation) - simulation.config.space_tuning.hover_height) < 0.05,
+	assert_true(absf(_height(simulation) - simulation.config.space_tuning.flight_height) < 0.05,
 			"reaparece flotando %f" % _height(simulation))
 
 

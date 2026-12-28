@@ -38,7 +38,7 @@ static func place(simulation: RaceSimulation, id: int, offset: float,
 	var track: TrackDefinition = simulation.track
 	var point: Vector3 = track.point_at(offset) + track.side_at(offset) * lateral
 	var tuning: VehicleTuning = simulation.config.tuning_for(vehicle.category)
-	if vehicle.category == AIR:
+	if vehicle.category != GROUND:
 		vehicle.flight_level = 0
 		point.y += tuning.level_height(0)
 	VehicleMotion.place(vehicle, point, track.direction_at(offset), tuning,

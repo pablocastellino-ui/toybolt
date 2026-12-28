@@ -328,14 +328,14 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 	writer.i8(roundi(clampf(input.steer, -1.0, 1.0) * 127.0))
 	writer.u8(roundi(clampf(input.throttle, 0.0, 1.0) * 15.0)
 			| (roundi(clampf(input.brake, 0.0, 1.0) * 15.0) << 4))
-	if air:
+	if air or space:
 		writer.i8(roundi(clampf(input.pitch, -1.0, 1.0) * 127.0))
 		writer.u8(_pack_flight(vehicle))
-	elif space:
+	if space:
 		writer.i16(vehicle.dash_ticks)
 		# Solo el resorte empuja aparte, y en vertical.
 		writer.scaled16(vehicle.knock_velocity.y, NetWriter.VELOCITY_SCALE)
-	else:
+	elif not air:
 		writer.u8(clampi(vehicle.air_ticks, 0, 255))
 		writer.u8(clampi(vehicle.bounce_ticks, 0, 255))
 		writer.u8(clampi(roundi(vehicle.landing_speed), 0, 255))
@@ -385,13 +385,13 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 	var pedals: int = reader.u8()
 	input.throttle = (pedals & 15) / 15.0
 	input.brake = (pedals >> 4) / 15.0
-	if air:
+	if air or space:
 		input.pitch = reader.ranged(reader.i8(), -127, 127) / 127.0
 		_unpack_flight(reader, vehicle, reader.u8())
-	elif space:
+	if space:
 		vehicle.dash_ticks = reader.i16()
 		vehicle.knock_velocity = Vector3(0.0, reader.i16() / NetWriter.VELOCITY_SCALE, 0.0)
-	else:
+	elif not air:
 		vehicle.air_ticks = reader.u8()
 		vehicle.bounce_ticks = reader.u8()
 		vehicle.landing_speed = reader.u8()

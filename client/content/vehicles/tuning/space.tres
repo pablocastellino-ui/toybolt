@@ -15,5 +15,5 @@ brake_deceleration = 45.0
 coast_deceleration = 8.0
 glide_damping = 3.0
 bank_degrees = 25.0
-hover_height = 2.4
+flight_levels = PackedFloat32Array(2.4, 8.2, 14)
 dash_speed = 22.0

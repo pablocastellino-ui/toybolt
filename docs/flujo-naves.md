@@ -40,7 +40,7 @@ Son diseños propios de juguete espacial, sin armas ni marcas militares y sin pa
 
 ## 2. Rasgos propios
 
-- **Origen:** el centro de la nave, que flota a `hover_height` sobre la pista.
+- **Origen:** el centro de la nave, que en el nivel más bajo flota a 2,4 u sobre la pista (`flight_levels`).
 - **Objetos exportados:** `Body`, `Glow` y `Glass`, sin jerarquía.
 - **Luces de navegación:** roja a la izquierda y verde a la derecha, en la superficie `Lamp`, como las puntas de ala de los aviones.
 - **Brillo (`Glow`):** las bocas de las toberas son ámbar y crecen con la velocidad, la aceleración y el turbo; fallan con mucho daño. Las bases de flotación son de un celeste pálido parejo, con una luz suave sin sombra.

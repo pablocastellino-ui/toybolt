@@ -632,7 +632,7 @@ func test_spring_raises_plane_one_level() -> void:
 	assert_true(vehicle.position.y > height + 4.0, "ascenso rápido %.1f" % (vehicle.position.y - height))
 	for index: int in 3:
 		_use(simulation, 0, Helper.SPRING)
-	assert_equal(vehicle.flight_level, 2, "tope")
+	assert_equal(vehicle.flight_level, 1, "tope")
 
 
 func test_spring_dodges_a_missile() -> void:

@@ -41,10 +41,10 @@ func _ready() -> void:
 		capsule.position = spot.position
 		add_child(capsule)
 		_capsules.append(capsule)
-		# Las del suelo las alcanzan los autos y las naves; las del aire, los aviones.
-		_reachable.append(categories.has(VehicleState.Category.AIR) if spot.airborne
-				else categories.has(VehicleState.Category.GROUND)
-				or categories.has(VehicleState.Category.SPACE))
+		# Las del suelo las alcanzan los autos y las naves; las del aire, los aviones y las naves.
+		_reachable.append(categories.has(VehicleState.Category.SPACE)
+				or categories.has(VehicleState.Category.AIR if spot.airborne
+				else VehicleState.Category.GROUND))
 	add_child(_smoke)
 	# Ocultos: compilan sus sombreadores ahora y no con el primer disparo.
 	for model: Node3D in [_models.missile(), _models.puff(0.3), _models.glue(),

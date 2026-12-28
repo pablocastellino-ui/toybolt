@@ -182,12 +182,10 @@ func _create_grid() -> void:
 		var point: Vector3 = spawn.origin
 		var vehicle := VehicleState.new()
 		vehicle.id = index
-		if participant.category == VehicleState.Category.AIR:
-			# Repartidos en dos niveles para que la salida no se amontone.
-			vehicle.flight_level = index % 2
+		if participant.category != VehicleState.Category.GROUND:
+			# Repartidos en los niveles para que la salida no se amontone.
+			vehicle.flight_level = index % tuning.flight_levels.size()
 			point.y += tuning.level_height(vehicle.flight_level)
-		elif participant.category == VehicleState.Category.SPACE:
-			point.y += tuning.hover_height
 		vehicle.category = participant.category
 		VehicleMotion.place(vehicle, point, -spawn.basis.z, tuning, participant.stats, world)
 		vehicle.track_offset = track.closest_offset(spawn.origin)

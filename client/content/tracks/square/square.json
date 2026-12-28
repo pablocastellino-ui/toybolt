@@ -112,7 +112,7 @@
 			{"from": 270, "to": 360, "zone": "market"},
 			{"from": 660, "to": 900, "zone": "fountain"},
 			{"from": 1080, "to": 1230, "zone": "fountain"},
-			{"from": 1590, "to": 1720, "zone": "fountain"},
+			{"from": 1590, "to": 1640, "zone": "fountain"},
 			{"from": 1960, "to": 2340, "zone": "high"},
 			{"from": 2960, "to": 3330, "zone": "market"},
 			{"from": 3420, "to": 3660, "zone": "market"}

@@ -168,7 +168,8 @@ func _floor_under(event: RaceEvent) -> float:
 		VehicleState.Category.AIR:
 			return -INF
 		VehicleState.Category.SPACE:
-			return event.position.y - _source.config.space_tuning.hover_height
+			return event.position.y - _source.config.space_tuning.level_height(
+					_source.state.vehicles[event.vehicle_id].flight_level)
 	return event.position.y - Effects.GROUND_OFFSET
 
 

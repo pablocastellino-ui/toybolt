@@ -123,10 +123,11 @@ func refresh(player: VehicleState, delta: float) -> void:
 	_charge.visible = not air
 	if player.category == VehicleState.Category.SPACE:
 		var dash_ready: bool = player.dash_ticks == 0
-		_extra.text = "Esquiva lista: " + DASH_HINT if dash_ready else "Esquiva"
+		_extra.text = "%s   %s" % [_level_text(player, tuning),
+				"Esquiva: " + DASH_HINT if dash_ready else "Esquiva"]
 		_charge.value = 1.0 - float(absi(player.dash_ticks)) / tuning.dash_cooldown_ticks
 	elif air:
-		_extra.text = "Nivel %d / %d" % [player.flight_level + 1, tuning.flight_levels.size()]
+		_extra.text = _level_text(player, tuning)
 	else:
 		var full: bool = player.drift_ticks >= tuning.drift_min_ticks
 		_extra.text = "Derrape: turbo listo" if full else "Carga de derrape"
@@ -145,6 +146,10 @@ func refresh(player: VehicleState, delta: float) -> void:
 		_banner.visible = true
 		_banner.text = str(ceili((config.countdown_ticks - state.tick) * SimClock.TICK_DELTA))
 	_status.text = _status_text(player)
+
+
+func _level_text(player: VehicleState, tuning: VehicleTuning) -> String:
+	return "Nivel %d / %d" % [player.flight_level + 1, tuning.flight_levels.size()]
 
 
 func _status_text(player: VehicleState) -> String:

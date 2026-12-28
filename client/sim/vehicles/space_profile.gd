@@ -1,6 +1,6 @@
 class_name SpaceProfile
 extends RefCounted
-## Perfil espacial: flota sobre la curva con inercia y esquiva de costado. No hay
+## Perfil espacial: flota en niveles sobre la curva con inercia y esquiva de costado. No hay
 ## ruedas ni superficies: sobre los huecos sigue la curva.
 
 ## Volante mínimo para que la pulsación de derrape sea una esquiva.
@@ -27,6 +27,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var yaw: float = angles.y
 	var roll: float = angles.z
 
+	AirProfile.update_level(state, input, tuning)
 	var max_speed: float = tuning.max_speed_for(stats)
 	if state.slow_ticks > 0:
 		max_speed *= state.slow_factor
@@ -83,8 +84,9 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			(absf(off_center) - (track.corridor_half_width - margin)) / margin, 0.0, 1.0)
 
 	var velocity: Vector3 = forward * planar.x + right * planar.y
-	# Altura: la pendiente de la curva más una corrección suave hacia la de flotación.
-	var height: float = _target_height(state.position, center, along, velocity, tuning, world)
+	# Altura: la pendiente de la curva más una corrección suave hacia la del nivel.
+	var height: float = _target_height(state.position, center, along, velocity,
+			tuning.level_height(state.flight_level), world)
 	var climb: float = clampf(
 			(height - (state.position.y - center.y)) * tuning.hover_response,
 			-tuning.climb_rate, tuning.climb_rate)
@@ -133,10 +135,10 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		state.turbo_ticks -= 1
 
 
-# Altura sobre la curva: la de flotación, o más si el piso de debajo o de adelante la supera.
+# Altura sobre la curva: la del nivel, o más si el piso de debajo o de adelante la supera.
 static func _target_height(position: Vector3, center: Vector3, along: Vector3,
-		velocity: Vector3, tuning: VehicleTuning, world: SimWorld) -> float:
-	var height: float = tuning.hover_height
+		velocity: Vector3, level_height: float, world: SimWorld) -> float:
+	var height: float = level_height
 	var planar := Vector3(velocity.x, 0.0, velocity.z)
 	var direction: Vector3 = planar.normalized()
 	var flat := Vector3(along.x, 0.0, along.z)

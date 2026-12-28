@@ -19,7 +19,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 
 	var steer: float = input.steer * Stagger.steer_factor(state)
 	_update_cruise(state, input, tuning, stats, dt)
-	_update_level(state, input, tuning)
+	update_level(state, input, tuning)
 
 	var yaw_rate: float = lerpf(state.angular_velocity.y,
 			-steer * tuning.turn_rate_for(stats), minf(1.0, tuning.yaw_response * dt))
@@ -99,8 +99,8 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		state.turbo_ticks -= 1
 
 
-# Un nivel por pulsación: hay que soltar para volver a cambiar.
-static func _update_level(state: VehicleState, input: VehicleInput,
+## Un nivel por pulsación: hay que soltar para volver a cambiar.
+static func update_level(state: VehicleState, input: VehicleInput,
 		tuning: VehicleTuning) -> void:
 	if absf(input.pitch) < RELEASE:
 		state.pitch_held = 0

@@ -74,7 +74,9 @@ func update(vehicle: VehicleState, at: Vector3, delta: float) -> void:
 	visible = offset >= 0.0
 	if not visible:
 		return
-	var air: bool = vehicle.category == VehicleState.Category.AIR
+	# Una nave a ras del suelo usa la flecha sobre el piso, como los autos.
+	var air: bool = vehicle.category == VehicleState.Category.AIR \
+			or vehicle.category == VehicleState.Category.SPACE and vehicle.flight_level > 0
 	var target: Vector3 = _track.point_at(offset)
 	if air:
 		target.y += clampf(at.y - _track.point_at(vehicle.track_offset).y,

@@ -164,16 +164,16 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 - Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo. No chocan quienes reaparecen ni quienes ya llegaron.
 - Un choque daña a partir de cierta velocidad de cierre, más al más liviano y con una espera entre golpes de la misma víctima (RF-87).
 - El avión suma al cuerpo un volumen a lo largo de las alas, que gira con el alabeo (RF-89).
-- El nivel de vuelo es parte del estado. Cambia por pulsación de subir o bajar, no por mantener la tecla (RF-88).
+- El nivel de vuelo es parte del estado. Cambia por pulsación de subir o bajar, no por mantener la tecla. Las alturas sobre la curva están en `flight_levels`: el avión tiene dos, 6 y 14 u (RF-88), y la nave tres, 2,4, 8,2 y 14 u (RF-99; protocolo 14). La parrilla de salida reparte los vehículos entre los niveles. Las cápsulas del aire están a 7 y 14 u, al alcance de ambos.
 - Rodando, las ruedas buscan suelo hasta 0,6 u más abajo de lo normal (`ground_stick_reach`), para no despegarse en los cambios de pendiente. Debe ser menor que el escalón de cualquier salto: con 1 u, el auto se pegaba al repasador tras el labio y chocaba con la recepción (de 5 a 11 u/s menos en 29 de 32 pasadas de carrera; con 0,6 u, ninguna de 96).
 - Al apoyar tras un salto, parte de la velocidad de caída se devuelve como rebote, una sola vez y con tope. La compresión de la suspensión es visual (RF-90).
 - Marcha en dos ruedas (`Tilt`, RF-96): las rampas llevan la superficie `ramp.tres`. Si las ruedas de un solo lado pisan la rampa y el centro no, o si el cuerpo roza su costado a menos de unos 37°, empiezan 120 pasos en dos ruedas. Las ruedas del lado de la rampa dejan de apoyar, el auto se aparta del borde y conserva la velocidad. La inclinación (30° ± 6°) la dibuja la vista a partir de `tilt_ticks`; no entra en la orientación simulada ni mueve la cámara. El contador viaja en red (protocolo 9).
-- Nave (`SpaceProfile`, RF-97 y RF-98; protocolo 13):
-  - Flota a 2,4 u sobre la curva. En las rampas de Cocina la curva pasa hasta 3,7 u por debajo del piso; por eso la altura es la mayor entre esa y el piso de debajo y de hasta 22 u adelante, más 1,8 u. Los rayos solo miden altura: el tipo de superficie no influye.
+- Nave (`SpaceProfile`, RF-97 a RF-99; protocolo 14):
+  - Flota a la altura de su nivel sobre la curva: 2,4, 8,2 o 14 u. En las rampas de Cocina la curva pasa hasta 3,7 u por debajo del piso; por eso la altura, en cualquier nivel, es la mayor entre esa y el piso de debajo y de hasta 22 u adelante, más 1,8 u. Los rayos solo miden altura: el tipo de superficie no influye.
   - La velocidad vertical cambia como mucho 150 u/s². Sin ese tope saltaba en cada borde de rampa y la predicción de rivales se rehacía casi el doble de veces.
   - La velocidad lateral se pierde a razón de 3 por segundo (9 en un auto) y el freno es de 45 u/s² (90 en un auto).
   - La esquiva suma 22 u/s hacia un lado. `dash_ticks` cuenta 90 pasos de espera y su signo es el lado. En las naves, `drift_ticks` solo recuerda que la tecla sigue apretada.
-  - No entra en `falling` ni usa niveles; el corredor la limita solo de costado.
+  - No entra en `falling`; el corredor la limita solo de costado.
 - Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
 
 ### 5.4 Pistas

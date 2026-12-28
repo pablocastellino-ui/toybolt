@@ -58,7 +58,7 @@ Un cambio en los muebles, los modelos o las luces del ambiente obliga a hornear 
 | Radio de curva | 42 como mínimo (46 es cómodo) |
 | Pendiente | Suave; 0,25 como máximo |
 | Tramos a la misma altura | 34 u o más entre ejes |
-| Cruce a distinta altura | 20 u libres o más (los aviones vuelan hasta 17 sobre la curva) |
+| Cruce a distinta altura | 20 u libres o más (los aviones y las naves vuelan hasta 14 sobre la curva) |
 | Límites | ±500 u |
 | Saltos | Dos o tres; 80 u rectas antes y después; altura 4 como máximo; hueco de 10 a 24; arco de radio 135 |
 | Niveles | Al menos dos alturas con sentido (piso, mueble, muro) |

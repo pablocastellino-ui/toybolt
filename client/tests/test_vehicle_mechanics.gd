@@ -165,6 +165,7 @@ func test_one_press_changes_one_level() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 1, Helper.AIR)
 	var plane: VehicleState = Helper.place(simulation, 0, 50.0)
 	var levels: PackedFloat32Array = simulation.config.air_tuning.flight_levels
+	assert_equal(levels.size(), 2, "RF-88: dos niveles")
 	Helper.run(simulation, 60, {0: _input(0.0, 1.0)})
 	assert_equal(plane.flight_level, 1, "mantener no sigue subiendo")
 	assert_true(absf(plane.position.y - levels[1]) < 0.2, "altura %f" % plane.position.y)
@@ -178,8 +179,8 @@ func test_one_press_changes_one_level() -> void:
 	for index: int in 60:
 		Helper.run(simulation, 1)
 		highest = maxf(highest, plane.position.y)
-	assert_equal(plane.flight_level, 2, "tope superior")
-	assert_true(highest < levels[2] + 0.2, "se pasa: %f" % highest)
+	assert_equal(plane.flight_level, 1, "tope superior")
+	assert_true(highest < levels[1] + 0.2, "se pasa: %f" % highest)
 	for index: int in 4:
 		Helper.run(simulation, 1, {0: _input(0.0, -1.0)})
 		Helper.run(simulation, 1)

@@ -108,17 +108,23 @@ func test_capsules_are_reachable_and_free() -> void:
 		assert_true(not _track.capsules.is_empty(), "%s: sin cápsulas" % id)
 		for spot: CapsuleSpot in _track.capsules:
 			# Sobre o bajo otro tramo, el punto global más cercano puede ser el de ese otro:
-			# se busca el que queda debajo de la cápsula.
-			var offset: float = _track.closest_offset(spot.position)
-			for height: float in TrackBuilder.CAPSULE_HEIGHTS:
-				var below: float = _track.closest_offset(spot.position + Vector3.DOWN * height)
-				if absf(spot.position.y - _track.point_at(below).y - height) < 0.5:
-					offset = below
-			var relative: Vector3 = spot.position - _track.point_at(offset)
-			var lateral: float = relative.dot(_track.side_at(offset))
+			# alcanza con que uno de los que quedan debajo de la cápsula la tenga a mano.
 			var reach: float = _track.gate_half_width if spot.off_road else _track.half_width - 1.0
-			assert_true(absf(lateral) < reach and relative.y > 0.5
-					and relative.y <= _track.corridor_max_height,
+			var reachable: bool = false
+			for height: float in [0.0] + TrackBuilder.CAPSULE_HEIGHTS:
+				var below: float = _track.closest_offset(spot.position + Vector3.DOWN * height)
+				var relative: Vector3 = spot.position - _track.point_at(below)
+				var lateral: float = relative.dot(_track.side_at(below))
+				reachable = reachable or absf(lateral) < reach and relative.y > 0.5 \
+						and relative.y <= _track.corridor_max_height
+			# Con un tramo elevado al lado, el más cercano nunca es el propio: se recorre la pista.
+			var offset: float = 0.0
+			while not reachable and offset < _track.length():
+				var apart: Vector3 = spot.position - _track.point_at(offset)
+				reachable = apart.y > 0.5 and apart.y <= TrackBuilder.CAPSULE_HEIGHTS[-1] + 0.5 \
+						and Vector2(apart.x, apart.z).length() < reach
+				offset += STEP
+			assert_true(reachable,
 					"%s: cápsula inalcanzable en %s" % [id, spot.position])
 			assert_true(not _world.overlap_sphere(spot.position, 0.8).hit,
 					"%s: cápsula dentro de geometría en %s" % [id, spot.position])
@@ -154,26 +160,42 @@ func test_kitchen_capsules_are_scattered() -> void:
 func test_race_lines_are_clear() -> void:
 	for id: String in shard(TrackRegistry.ids()):
 		_load(id)
-		for category: VehicleState.Category in CATEGORIES:
-			var tuning: VehicleTuning = _config.tuning_for(category)
-			var height: float = tuning.flight_height \
-					if category != VehicleState.Category.GROUND else tuning.ride_height + 0.3
+		var lines: Array[Vector2] = [Vector2(VehicleState.Category.GROUND,
+				_config.ground_tuning.ride_height + 0.3)]
+		for category: VehicleState.Category in [VehicleState.Category.AIR,
+				VehicleState.Category.SPACE]:
+			for level: float in _config.tuning_for(category).flight_levels:
+				lines.append(Vector2(category, level))
+		for line: Vector2 in lines:
+			var tuning: VehicleTuning = _config.tuning_for(int(line.x) as VehicleState.Category)
+			var height: float = line.y
+			# A ras del suelo la rampa se sube; más arriba no estorba.
+			var low: bool = height < 3.0
 			var offset: float = 0.0
 			var blocked := PackedStringArray()
 			while offset < _track.length():
-				var from: Vector3 = _track.point_at(offset) + Vector3.UP * height
-				var to: Vector3 = _track.point_at(offset + STEP) + Vector3.UP * height
-				var hit: SimHit = _world.sweep_sphere(from, to - from, tuning.collision_radius)
-				var overlap: SimHit = _world.overlap_sphere(from, tuning.collision_radius)
-				for found: SimHit in [hit, overlap]:
-					if found.hit and found.normal.y < VehicleMotion.FLOOR_NORMAL_Y \
-							and not (category == VehicleState.Category.GROUND
-								and _is_near_ramp(offset)):
-						blocked.append("%.0f %s" % [offset, from])
-						break
+				# De un obstáculo colgado, como la lámpara de Cocina, se sale por un costado.
+				var clear: bool = low and _is_near_ramp(offset)
+				for lateral: float in ([0.0] if height < 7.0 else [0.0, 5.5, -5.5]):
+					clear = clear or _is_line_clear(offset, lateral, height,
+							tuning.collision_radius)
+				if not clear:
+					blocked.append("%.0f %s" % [offset, _track.point_at(offset)])
 				offset += STEP
-			assert_true(blocked.is_empty(), "%s: línea %d obstruida en %s"
-					% [id, category, ", ".join(blocked.slice(0, 4))])
+			assert_true(blocked.is_empty(), "%s: línea %d a %.1f obstruida en %s"
+					% [id, int(line.x), height, ", ".join(blocked.slice(0, 4))])
+
+
+func _is_line_clear(offset: float, lateral: float, height: float, radius: float) -> bool:
+	var from: Vector3 = _track.point_at(offset) + _track.side_at(offset) * lateral \
+			+ Vector3.UP * height
+	var to: Vector3 = _track.point_at(offset + STEP) + _track.side_at(offset + STEP) * lateral \
+			+ Vector3.UP * height
+	for found: SimHit in [_world.sweep_sphere(from, to - from, radius),
+			_world.overlap_sphere(from, radius)]:
+		if found.hit and found.normal.y < VehicleMotion.FLOOR_NORMAL_Y:
+			return false
+	return true
 
 
 # La rampa es suelo, pero su escalón final queda a la altura de un auto que ya la subió.

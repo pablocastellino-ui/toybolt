@@ -99,9 +99,9 @@ static func _finish(state: VehicleState, tuning: VehicleTuning, stats: VehicleSt
 	if state.respawn_cause == VehicleState.RespawnCause.WRECK or state.integrity <= 0:
 		state.integrity = VehicleState.MAX_INTEGRITY
 	var air: bool = tuning.category == VehicleState.Category.AIR
-	var height: float = tuning.level_height(state.flight_level) if air else 0.0
-	if tuning.category == VehicleState.Category.SPACE:
-		height = tuning.hover_height
+	var height: float = 0.0
+	if tuning.category != VehicleState.Category.GROUND:
+		height = tuning.level_height(state.flight_level)
 	# Cuatro carriles y dos filas según el id, para no superponer vehículos.
 	var lane: float = (state.id % 4 - 1.5) * (AIR_LANE_SPACING if air else LANE_SPACING)
 	var offset: float = fposmod(state.respawn_offset

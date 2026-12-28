@@ -224,7 +224,7 @@ func _spot(category: VehicleState.Category, offset: float, side: float) -> Vecto
 	var track: TrackDefinition = _race.source.track
 	var tuning: VehicleTuning = _race.source.config.tuning_for(category)
 	return track.point_at(offset) + track.side_at(offset) * side + Vector3.UP \
-			* (tuning.hover_height if category == VehicleState.Category.SPACE
+			* (tuning.flight_height if category == VehicleState.Category.SPACE
 			else tuning.ride_height)
 
 

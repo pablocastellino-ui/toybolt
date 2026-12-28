@@ -54,7 +54,7 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 		input.brake = 1.0
 
 	# Una pulsación por nivel: tras pedir uno hay que soltar un paso.
-	if state.category == VehicleState.Category.AIR and level >= 0 and state.pitch_held == 0:
+	if state.category != VehicleState.Category.GROUND and level >= 0 and state.pitch_held == 0:
 		input.pitch = signf(level - state.flight_level)
 	return input
 

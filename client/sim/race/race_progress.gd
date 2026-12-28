@@ -156,9 +156,9 @@ static func _relocate(track: TrackDefinition, vehicle: VehicleState) -> bool:
 	if current <= RELOCATE_DISTANCE:
 		return false
 	var height: float = vehicle.position.y
-	# Un avión vuela por encima de su tramo.
+	# Aviones y naves vuelan por encima de su tramo.
 	var below: float = RELOCATE_HEIGHT
-	if vehicle.category == VehicleState.Category.AIR:
+	if vehicle.category != VehicleState.Category.GROUND:
 		below += track.corridor_max_height
 	var found: float = track.closest_offset_between(vehicle.position, height - below,
 			height + RELOCATE_HEIGHT)
