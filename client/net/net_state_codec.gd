@@ -70,7 +70,7 @@ static func encode_shared(state: RaceState, inputs: Array[VehicleInput]) -> Dict
 		vehicles.append(writer.data())
 	var capsules := NetWriter.new()
 	var count: int = state.capsule_ticks.size()
-	capsules.u8(count)
+	capsules.u16(count)
 	var mask := PackedByteArray()
 	mask.resize((count + 7) >> 3)
 	for index: int in count:
@@ -229,7 +229,7 @@ static func decode(data: PackedByteArray, categories: PackedInt32Array) -> Dicti
 	var count: int = reader.ranged(reader.u8(), categories.size(), categories.size())
 	if own_id != NO_VEHICLE:
 		reader.ranged(own_id, 0, categories.size() - 1)
-	var capsule_count: int = reader.u8()
+	var capsule_count: int = reader.u16()
 	var mask: PackedByteArray = reader.bytes((capsule_count + 7) >> 3)
 	if reader.failed:
 		return {}

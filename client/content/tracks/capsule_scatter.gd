@@ -6,18 +6,18 @@ const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 
 ## Cada tramo de la vuelta recibe la misma cantidad, en puntos al azar: así ninguna zona
 ## queda vacía y no se ve un patrón.
-const PER_CELL: int = 2
+const PER_CELL: int = 4
 const ROAD_MARGIN: float = 2.0
 ## Franja de afuera, desde el borde de la calzada.
 const OUTSIDE: Vector2 = Vector2(3.0, 16.0)
 ## Separación en planta: nunca una al lado de otra ni una encima de otra.
-const SPACING: float = 16.0
+const SPACING: float = 10.0
 ## Dos cápsulas con más diferencia de altura están en pisos distintos de la pista.
 const SAME_FLOOR: float = 24.0
 ## Espacio libre alrededor de cada una; la esfera sube para no tocar el suelo.
 const FREE_RADIUS: float = 1.5
 const FREE_LIFT: float = 0.6
-const ATTEMPTS: int = 60
+const ATTEMPTS: int = 90
 
 
 ## cells: tramos de la vuelta. outside_share: proporción fuera de la calzada. repairs:

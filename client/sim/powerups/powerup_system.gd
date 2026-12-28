@@ -10,10 +10,16 @@ const REPAIR_AMOUNT: int = 25
 
 static func collect_capsules(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		random: RandomNumberGenerator, events: Array[RaceEvent]) -> void:
-	for index: int in track.capsules.size():
-		if state.capsule_ticks[index] > 0:
-			state.capsule_ticks[index] -= 1
+	var ready := PackedInt32Array()
+	for vehicle: VehicleState in state.vehicles:
+		if vehicle.is_active():
+			ready = track.capsule_grid().collect(vehicle.position, CAPSULE_RADIUS, ready)
+	ready.sort()
+	var last: int = -1
+	for index: int in ready:
+		if index == last or state.capsule_ticks[index] > 0:
 			continue
+		last = index
 		var spot: CapsuleSpot = track.capsules[index]
 		# Gana el vehículo más cercano; el id solo desempata.
 		var winner: VehicleState = null
@@ -28,13 +34,17 @@ static func collect_capsules(state: RaceState, config: RaceConfig, track: TrackD
 				winner = vehicle
 		if winner == null:
 			continue
-		state.capsule_ticks[index] = CAPSULE_RESPAWN_TICKS
+		# Uno más: el descuento de este paso viene después.
+		state.capsule_ticks[index] = CAPSULE_RESPAWN_TICKS + 1
 		events.append(RaceEvent.new(state.tick, RaceEvent.Type.CAPSULE_COLLECTED, winner.id,
 				spot.position, index))
 		if spot.type == CapsuleSpot.Type.REPAIR:
 			winner.integrity = mini(VehicleState.MAX_INTEGRITY, winner.integrity + REPAIR_AMOUNT)
 		else:
 			grant(state, config, winner, random, events)
+	for index: int in state.capsule_ticks.size():
+		if state.capsule_ticks[index] > 0:
+			state.capsule_ticks[index] -= 1
 
 
 static func grant(state: RaceState, config: RaceConfig, vehicle: VehicleState,

@@ -34,6 +34,7 @@ var _length: float = 0.0
 var _spacing: float = 0.0
 var _samples: PackedVector3Array = PackedVector3Array()
 var _bends: PackedFloat32Array = PackedFloat32Array()
+var _capsule_grid: SpotGrid
 
 
 ## Precalcula puntos equidistantes. Llamar de nuevo si cambia la curva.
@@ -49,6 +50,16 @@ func prepare() -> void:
 		var from: Vector3 = direction_at(index * _spacing)
 		var to: Vector3 = direction_at(index * _spacing + BEND_WINDOW)
 		_bends[index] = absf(Vector2(from.x, from.z).angle_to(Vector2(to.x, to.z)))
+
+
+## Se arma la primera vez que se pide, con la lista ya completa.
+func capsule_grid() -> SpotGrid:
+	if _capsule_grid == null or _capsule_grid.count() != capsules.size():
+		var points := PackedVector3Array()
+		for spot: CapsuleSpot in capsules:
+			points.append(spot.position)
+		_capsule_grid = SpotGrid.create(points)
+	return _capsule_grid
 
 
 func length() -> float:

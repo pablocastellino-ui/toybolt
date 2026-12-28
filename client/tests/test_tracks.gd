@@ -142,7 +142,7 @@ func test_kitchen_capsules_are_scattered() -> void:
 			outside += int(spot.off_road)
 			offsets.append(_track.closest_offset(spot.position))
 		var share: float = float(outside) / spots.size()
-		assert_true(spots.size() >= 76, "cápsulas: %d" % spots.size())
+		assert_true(spots.size() >= 155, "cápsulas: %d" % spots.size())
 		assert_true(share > 0.2 and share < 0.5, "afuera: %.2f" % share)
 		offsets.sort()
 		for index: int in offsets.size() - 1:
@@ -151,7 +151,7 @@ func test_kitchen_capsules_are_scattered() -> void:
 	for first: int in _track.capsules.size():
 		for second: int in range(first + 1, _track.capsules.size()):
 			var apart: Vector3 = _track.capsules[first].position - _track.capsules[second].position
-			assert_true(absf(apart.y) >= 24.0 or Vector2(apart.x, apart.z).length() >= 15.9,
+			assert_true(absf(apart.y) >= 24.0 or Vector2(apart.x, apart.z).length() >= 9.9,
 					"cápsulas juntas en %s" % _track.capsules[first].position)
 
 
@@ -597,7 +597,7 @@ func test_kitchen_has_two_repairs_per_height() -> void:
 	assert_equal(per_height.size(), TrackBuilder.CAPSULE_HEIGHTS.size(), "alturas")
 	for key: int in per_height:
 		assert_equal(per_height[key], 2, "reparaciones a %d" % key)
-	assert_true(_track.capsules.size() < 200, "cápsulas: %d" % _track.capsules.size())
+	assert_true(_track.capsules.size() < 400, "cápsulas: %d" % _track.capsules.size())
 
 
 ## Lejos de su tramo, el avance pasa al más cercano sin contar controles.
