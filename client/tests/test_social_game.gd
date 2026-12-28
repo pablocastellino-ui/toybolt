@@ -266,3 +266,24 @@ func test_changing_screens_ignores_the_old_one() -> void:
 	_account.changed.emit()
 	assert_equal(_screen(game).get_script(), Game.SetupScreen, "preparación")
 	await _frames(2)
+
+
+func test_skipping_to_the_results_completes_the_race() -> void:
+	var game: Game = await _game()
+	game.start_race()
+	await _frames(3)
+	var race: RaceView = _screen(game) as RaceView
+	# El jugador ya llegó y faltan los demás.
+	var state: RaceState = race.source.state
+	state.phase = RaceState.Phase.RUNNING
+	state.tick = 500
+	state.finish_deadline = 700
+	state.vehicles[race.source.player_id].finish_tick = 300
+	assert_true(race.can_skip(), "puede pasar a los resultados")
+	race.skip()
+	assert_true(not race.can_skip(), "una sola vez")
+	var limit: int = Time.get_ticks_msec() + 5000
+	while _screen(game) == race and Time.get_ticks_msec() < limit:
+		await _frames(1)
+	assert_true(_screen(game) is ResultsScreen, "muestra los resultados")
+	assert_equal(state.tick, 700, "completa la cuenta final")

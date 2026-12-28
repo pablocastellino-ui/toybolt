@@ -15,6 +15,9 @@ const DASH_HINT: String = "Espacio / A + girar"
 ## Con un powerup que admite dispararse hacia atrás (RF-17).
 const AIM_BACK_HINT: String = "E / X: usar   +Q / LB: atrás"
 
+## El jugador pidió los resultados y se completa la carrera del resto.
+var skipping: bool = false
+
 var _source: RaceSource
 var _camera: Camera3D
 var _position: Label
@@ -145,6 +148,8 @@ func refresh(player: VehicleState, delta: float) -> void:
 
 
 func _status_text(player: VehicleState) -> String:
+	if skipping:
+		return "Completando la carrera..."
 	if player.is_finished():
 		return "Esperando al resto." if _source.online \
 				else "Esperando al resto.  Enter o A: ver resultados"

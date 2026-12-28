@@ -26,6 +26,8 @@ const PauseMenu: GDScript = preload("res://ui/pause_menu.gd")
 
 ## Tiempo que se ve la llegada antes de poder pasar a los resultados.
 const FINISH_PAUSE_TICKS: int = 90
+## Tiempo por cuadro para completar la carrera sin congelar la imagen.
+const SKIP_BUDGET_USEC: int = 12000
 ## Un salto más corto no levanta polvo.
 const DUST_AIR_TIME: float = 0.25
 
@@ -46,6 +48,7 @@ var _events: RaceEvents
 var _hud: RaceHud
 var _pause: PauseMenu
 var _done: bool = false
+var _skipping: bool = false
 
 
 func _ready() -> void:
@@ -125,7 +128,7 @@ func _apply_settings() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _done or source.online:
+	if _done or _skipping or source.online:
 		return
 	_events.handle(source.physics_step())
 	if source.state.phase == RaceState.Phase.FINISHED:
@@ -136,6 +139,8 @@ func _process(delta: float) -> void:
 	if source.online:
 		source.muted = _pause.visible
 		_events.handle(source.frame(delta))
+	elif _skipping:
+		_advance_skip()
 	_vehicles.update(source.weight(), delta)
 	_props.update(delta)
 	_movables.update(source.weight())
@@ -160,15 +165,24 @@ func _unhandled_input(event: InputEvent) -> void:
 ## línea los resultados los envía el servidor.
 func can_skip() -> bool:
 	var player: VehicleState = source.state.vehicles[source.player_id]
-	return not _done and not source.online and player.is_finished() \
+	return not _done and not _skipping and not source.online and player.is_finished() \
 			and source.state.tick - player.finish_tick > FINISH_PAUSE_TICKS
 
 
-## Completa la carrera sin mostrarla.
+## Completa la carrera a toda velocidad, repartida entre cuadros.
 func skip() -> void:
-	while source.state.phase != RaceState.Phase.FINISHED:
-		source.simulation.step({})
-	_finish()
+	_skipping = true
+	_hud.skipping = true
+
+
+func _advance_skip() -> void:
+	if _done:
+		return
+	var limit: int = Time.get_ticks_usec() + SKIP_BUDGET_USEC
+	while source.state.phase != RaceState.Phase.FINISHED and Time.get_ticks_usec() < limit:
+		source.physics_step()
+	if source.state.phase == RaceState.Phase.FINISHED:
+		_finish()
 
 
 func _finish() -> void:
