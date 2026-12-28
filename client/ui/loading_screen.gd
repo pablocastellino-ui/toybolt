@@ -10,6 +10,7 @@ const RaceView: GDScript = preload("res://presentation/race_view.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 
 ## Fotogramas para que el cartel se vea antes de cargar.
 const DRAW_FRAMES: int = 3
@@ -36,6 +37,7 @@ func _ready() -> void:
 	add_child(root)
 	var content: VBoxContainer = UiStyle.package_screen(root, 800.0)
 	content.add_child(UiStyle.label("Preparando la carrera", 48, UiStyle.ACTION))
+	content.add_child(UiStyle.label(TrackRegistry.title(track_id), 32, UiStyle.SECONDARY))
 	var text: Label = UiStyle.label(
 			"La primera vez en cada equipo puede tardar un poco más.", 28)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

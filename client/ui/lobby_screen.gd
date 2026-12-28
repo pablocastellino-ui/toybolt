@@ -4,6 +4,7 @@ extends Control
 signal ready_changed(value: bool)
 signal leave_requested
 
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
@@ -66,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func refresh() -> void:
 	_title.text = "%s, %s. %d participantes; los lugares libres los ocupan bots." % [
-			"Pista Cocina" if client.track_id == "kitchen" else "Pista de prueba",
+			TrackRegistry.title(client.track_id),
 			["autos", "aviones", "naves"][client.category],
 			client.participants]
 	for child: Node in _table.get_children():

@@ -75,11 +75,11 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 | Barco | Blanco roto `#D8CBB8` | Teca `#A9825C` | Azul mar `#6F8796` | Sol alto y reflejo del agua, 6.000 K |
 | Parque | Verde seco `#7F9462` | Tierra `#8A6B4D` | Hoja seca `#C2B59B` | Sol filtrado por árboles, 5.200 K |
 | Plaza | Piedra `#B5A48C` | Adoquín `#A7A9A4` | Bronce verdoso `#8FA59A` | Mediodía, 5.600 K |
-| Patio de la casa | Césped `#8B9A68` | Cemento `#CFC6B4` | Ladrillo `#B07F68` | Atardecer, 3.800 K |
+| Patio con jardín | Césped `#8B9A68` | Cemento `#CFC6B4` | Ladrillo `#B07F68` | Atardecer, 3.800 K |
 
 **Recorrido virtual (RF-85).** La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
 
-**Saltos.** Las rampas y sus recepciones son piezas de plástico naranja apagado `#B9683F`, con huellas de goma, rayones a lo largo y polvo en los bordes. Lo que se salta es un objeto de cocina: un repasador, una fuente con agua o una tabla. Los objetos grandes de alrededor (tostadora, pava, frascos, jarra) van a tamaño real y lejos de la calzada: dan la escala sin tapar la carrera. Detalle en [flujo-pistas.md](flujo-pistas.md).
+**Saltos.** Las rampas y sus recepciones son piezas de plástico naranja apagado `#B9683F`, con huellas de goma, rayones a lo largo y polvo en los bordes. Lo que se salta es un objeto del escenario: en la Cocina, un repasador, una fuente con agua o una tabla. Los objetos grandes de alrededor (tostadora, pava, frascos, jarra) van a tamaño real y lejos de la calzada: dan la escala sin tapar la carrera. Detalle en [flujo-pistas.md](flujo-pistas.md).
 
 **Luz de la Cocina.** A la mañana por la ventana se suman lámparas cálidas: tiras bajo las alacenas (2.700 K) y la colgante de la mesa (3.000 K).
 

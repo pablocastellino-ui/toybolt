@@ -1,0 +1,162 @@
+{
+	"half_width": 10,
+	"ground": {"rect": [-460, -390, 460, 400], "family": "grass", "color": "#76914A", "outer": 1500},
+	"vertices": [
+		[-170, 0, 300, 0], [-40, 0, 300, 0], [260, 0, 300, 60], [260, 0, 160, 46], [90, 0, 160, 46],
+		[90, 0, 55, 46], [390, 0, 55, 55], [390, 0, -10, 0], [390, 30, -145, 0], [390, 30, -285, 55],
+		[-40, 30, -285, 60], [-40, 30, -160, 64], [-115, 36, -160, 0], [-180, 36, -160, 60],
+		[-180, 36, -295, 58], [-385, 36, -295, 55], [-385, 36, 75, 55], [-130, 20, 75, 59],
+		[-130, 9, -45, 60], [5, 0, -45, 46], [5, 0, 185, 48], [-265, 0, 185, 48], [-265, 0, 300, 48]
+	],
+	"jumps": [
+		{"model": "hose", "at": [20, 0, 300], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.4, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "tray", "at": [190, 30, -285], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 0.9, "rise": 3.0, "half": 10.0, "lateral": 0.0},
+		{"model": "soilbag", "at": [-385, 36, -150], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
+	],
+	"platforms": [
+		{"name": "table", "rect": [-75, -320, 425, -190], "top": 30.0, "thickness": 2.5,
+			"legs": [[-55, -305, 7], [175, -305, 7], [405, -305, 7], [-55, -205, 7], [175, -205, 7], [405, -205, 7]]},
+		{"name": "wall_west", "rect": [-420, -320, -360, 20], "top": 36.0, "block": true},
+		{"name": "wall_north", "rect": [-360, -320, -170, -140], "top": 36.0, "block": true}
+	],
+	"supports": {"kind": "pier", "size": [8, 8], "spacing": 30},
+	"deck_styles": [
+		{"from": 0, "family": "planks", "colors": ["#B98A5E", "#A87D55"], "rim": "#8C6B4E", "block": 6.0}
+	],
+	"patches": [
+		{"family": "tiles", "color": "#A69B88", "rect": [-320, 268, 320, 334]},
+		{"family": "tiles", "color": "#9C917F", "rect": [-460, 334, 460, 400]},
+		{"family": "soil", "color": "#7A5A40", "rect": [40, 196, 230, 262]},
+		{"family": "soil", "color": "#7A5A40", "rect": [-460, -390, 460, -352]},
+		{"family": "soil", "color": "#7A5A40", "rect": [424, -352, 460, 334]},
+		{"family": "soil", "color": "#826248", "circle": [250, -62, 34]},
+		{"family": "sand", "color": "#DCC79C", "rect": [-212, 206, -52, 262], "surface": "sand"},
+		{"family": "sand", "color": "#A88F66", "circle": [-2, 96, 9], "surface": "sand"},
+		{"family": "sand", "color": "#A88F66", "circle": [0, 112, 11], "surface": "sand"},
+		{"family": "sand", "color": "#A88F66", "circle": [-3, 130, 8], "surface": "sand"},
+		{"family": "water", "color": "#7F8D8E", "circle": [150, 307, 7], "surface": "water"},
+		{"family": "water", "color": "#7F8D8E", "circle": [157, 304, 4.5], "surface": "water"},
+		{"family": "water", "color": "#7F8D8E", "circle": [144, 310, 4], "surface": "water"},
+		{"family": "grass", "color": "#5F7F36", "rect": [184, 46, 252, 60], "surface": "grass"},
+		{"family": "grass", "color": "#688A3A", "rect": [150, -128, 205, -10], "surface": "grass"},
+		{"family": "grass", "color": "#688A3A", "rect": [-118, -130, -30, -66], "surface": "grass"}
+	],
+	"walls": [
+		[-462, -394, 462, -386, 36], [-462, -390, -454, 400, 36], [454, -390, 462, 400, 36],
+		[-462, 400, 462, 412, 120]
+	],
+	"objects": [
+		{"model": "big_pool", "at": [-262, 0, -42], "cylinders": [[0, 13, 0, 80, 26]]},
+		{"model": "big_poolwater", "at": [-262, 0, -42], "gi": "probe"},
+		{"model": "big_bbq", "at": [-268, 36, -222], "boxes": [[0, 13, 0, 60, 26, 28]]},
+		{"model": "big_jug", "at": [90, 30, -236], "cylinders": [[0, 14, 0, 9, 28]]},
+		{"model": "big_fruit", "at": [220, 30, -240], "cylinders": [[0, 5, 0, 20, 10]]},
+		{"model": "big_glass", "at": [130, 30, -218], "cylinders": [[0, 7, 0, 4.5, 14]]},
+		{"model": "big_glass", "at": [44, 30, -250], "cylinders": [[0, 7, 0, 4.5, 14]]},
+		{"model": "big_potplant", "at": [330, 30, -232], "cylinders": [[0, 9, 0, 11, 18]]},
+		{"model": "big_potsmall", "at": [-411, 36, -100], "cylinders": [[0, 5, 0, 7, 10]]},
+		{"model": "big_potsmall", "at": [-411, 36, -30], "turn": 120, "cylinders": [[0, 5, 0, 7, 10]]},
+		{"model": "big_tree", "at": [250, 0, -62], "cylinders": [[0, 40, 0, 9, 80]]},
+		{"model": "big_tree", "at": [-372, 0, 235], "turn": 140, "scale": 0.85, "cylinders": [[0, 40, 0, 9, 80]]},
+		{"model": "big_barrow", "at": [62, 0, -96], "turn": 25, "boxes": [[0, 9, 0, 46, 18, 24]]},
+		{"model": "big_chair", "at": [128, 0, -148], "turn": -160, "boxes": [[0, 12, 0, 24, 24, 24]]},
+		{"model": "big_watering", "at": [-66, 0, 122], "turn": 35, "boxes": [[0, 8, 0, 26, 16, 14]]},
+		{"model": "big_ball", "at": [158, 0, 12], "cylinders": [[0, 6, 0, 6.5, 12]]},
+		{"model": "big_sandtoys", "at": [-128, 0, 236], "cylinders": [[0, 5, 0, 9, 10]]},
+		{"model": "big_potplant", "at": [62, 0, 232], "cylinders": [[0, 9, 0, 11, 18]]},
+		{"model": "big_potplant", "at": [222, 0, 236], "turn": 200, "scale": 0.8, "cylinders": [[0, 9, 0, 11, 18]]},
+		{"model": "big_hosecoil", "at": [-196, 0, 120], "cylinders": [[0, 2.5, 0, 16, 5]]},
+		{"model": "big_mower", "at": [-200, 0, 40], "turn": 70, "boxes": [[0, 8, 0, 34, 16, 22]]},
+		{"model": "bg_shed", "at": [-398, 0, 348], "turn": 90, "boxes": [[0, 30, 0, 60, 60, 70]]},
+		{"model": "bg_house", "at": [20, 0, 426]},
+		{"model": "bg_neighbor", "at": [-300, 0, -570]},
+		{"model": "bg_neighbor_blue", "at": [20, 0, -640], "turn": -4, "gi": "probe"},
+		{"model": "bg_neighbor_rose", "at": [300, 0, -580], "turn": 6},
+		{"model": "bg_neighbor", "at": [670, 0, -150], "turn": -90},
+		{"model": "bg_neighbor_blue", "at": [690, 0, 200], "turn": -94, "gi": "probe"},
+		{"model": "bg_neighbor_rose", "at": [-670, 0, 80], "turn": 90},
+		{"model": "bg_neighbor_blue", "at": [-690, 0, -260], "turn": 86, "gi": "probe"},
+		{"model": "bg_neighbor_rose", "at": [-420, 0, 640], "turn": 180, "gi": "probe"},
+		{"model": "bg_neighbor", "at": [430, 0, 650], "turn": 174, "gi": "probe"},
+		{"model": "bg_shed", "at": [560, 0, -440], "gi": "probe"},
+		{"model": "bg_shed", "at": [-570, 0, 420], "turn": 180, "gi": "probe"}
+	],
+	"rows": [
+		{"model": "bg_fence", "from": [-460, 0, -388], "to": [460, 0, -388], "spacing": 46},
+		{"model": "bg_fence", "from": [456, 0, -390], "to": [456, 0, 400], "spacing": 46},
+		{"model": "bg_fence", "from": [-456, 0, 400], "to": [-456, 0, -390], "spacing": 46},
+		{"model": "bg_fence", "from": [-340, 0, 400], "to": [-456, 0, 400], "spacing": 46},
+		{"model": "bg_fence", "from": [456, 0, 400], "to": [340, 0, 400], "spacing": 46},
+		{"model": "bg_tree", "from": [-520, 0, -450], "to": [520, 0, -430], "spacing": 118, "jitter": 34, "gi": "probe"},
+		{"model": "bg_tree", "from": [520, 0, -330], "to": [520, 0, 460], "spacing": 142, "jitter": 34, "gi": "probe"},
+		{"model": "bg_tree", "from": [-520, 0, -330], "to": [-520, 0, 460], "spacing": 150, "jitter": 34, "gi": "probe"},
+		{"model": "bg_hedge", "from": [-640, 0, -500], "to": [640, 0, -500], "spacing": 96},
+		{"model": "bg_hedge", "from": [580, 0, -500], "to": [580, 0, 560], "spacing": 96},
+		{"model": "bg_hedge", "from": [-580, 0, 560], "to": [-580, 0, -500], "spacing": 96},
+		{"model": "bg_hedge", "from": [640, 0, 540], "to": [-640, 0, 540], "spacing": 96},
+		{"model": "bg_grove", "from": [-880, 0, -760], "to": [880, 0, -760], "spacing": 190, "jitter": 40},
+		{"model": "bg_grove", "from": [840, 0, -680], "to": [840, 0, 760], "spacing": 190, "jitter": 40},
+		{"model": "bg_grove", "from": [880, 0, 790], "to": [-880, 0, 790], "spacing": 190, "jitter": 40},
+		{"model": "bg_grove", "from": [-840, 0, 760], "to": [-840, 0, -680], "spacing": 190, "jitter": 40},
+		{"model": "bg_grove", "from": [-1150, 0, -1050], "to": [1150, 0, -1050], "spacing": 215, "jitter": 60},
+		{"model": "bg_grove", "from": [1150, 0, -900], "to": [1150, 0, 900], "spacing": 215, "jitter": 60},
+		{"model": "bg_grove", "from": [1150, 0, 1060], "to": [-1150, 0, 1060], "spacing": 215, "jitter": 60},
+		{"model": "bg_grove", "from": [-1150, 0, 900], "to": [-1150, 0, -900], "spacing": 215, "jitter": 60},
+		{"model": "bg_bush", "from": [-440, 0, -370], "to": [440, 0, -370], "spacing": 52, "jitter": 8, "gi": "probe"},
+		{"model": "bg_bush", "from": [440, 0, -340], "to": [440, 0, 330], "spacing": 66, "jitter": 8, "gi": "probe"},
+		{"model": "bg_bush", "from": [-442, 0, -340], "to": [-442, 0, 190], "spacing": 72, "jitter": 8, "gi": "probe"}
+	],
+	"scatter": [
+		{"model": "tuft_a", "count": 4200, "rect": [-450, -350, 420, 330], "near": 32, "margin": 2.2, "scale": [0.6, 1.2], "range": 135, "seed": 1},
+		{"model": "tuft_b", "count": 2200, "rect": [-450, -350, 420, 330], "margin": 3, "scale": [0.7, 1.4], "range": 150, "seed": 2},
+		{"model": "tuft_tall", "count": 420, "rect": [150, -128, 205, -10], "margin": 2, "scale": [0.8, 1.2], "on": "grass", "range": 200, "seed": 3},
+		{"model": "tuft_tall", "count": 420, "rect": [-118, -130, -30, -66], "margin": 2, "scale": [0.8, 1.2], "on": "grass", "range": 200, "seed": 4},
+		{"model": "daisy", "count": 420, "rect": [-450, -350, 420, 330], "margin": 4, "scale": [0.45, 0.8], "range": 150, "seed": 6},
+		{"model": "flower_red", "count": 120, "rect": [40, 196, 230, 262], "margin": 4, "scale": [0.7, 1.2], "on": "soil", "range": 200, "seed": 7},
+		{"model": "flower_violet", "count": 120, "rect": [40, 196, 230, 262], "margin": 4, "scale": [0.7, 1.1], "on": "soil", "range": 200, "seed": 8},
+		{"model": "flower_red", "count": 130, "rect": [-440, -384, 440, -354], "margin": 4, "scale": [0.8, 1.5], "on": "soil", "range": 200, "seed": 9},
+		{"model": "flower_violet", "count": 130, "rect": [428, -340, 450, 320], "margin": 4, "scale": [0.8, 1.4], "on": "soil", "range": 200, "seed": 10},
+		{"model": "leaf_dry", "count": 500, "rect": [-320, -340, 420, 334], "margin": 2, "scale": [0.6, 1.3], "on": "any", "range": 130, "seed": 11},
+		{"model": "stone", "count": 260, "rect": [40, 196, 230, 262], "margin": 3, "scale": [0.4, 1.3], "on": "soil", "range": 130, "seed": 12},
+		{"model": "stone", "count": 500, "rect": [-460, -390, 460, 400], "near": 40, "margin": 2.5, "scale": [0.25, 0.7], "on": "any", "range": 110, "seed": 13}
+	],
+	"capsules": {"seed": 14, "cells": 36},
+	"loose": {
+		"seed": 86,
+		"tall": ["brick"],
+		"kinds": {
+			"path": ["pebble", "bucket", "twig", "lemon", "shovel"],
+			"lawn": ["pebble", "pot", "shovel", "lemon", "twig", "bucket", "ball"],
+			"table": ["lemon", "pot", "ball", "pebble"],
+			"wall": ["brick", "pot", "pebble", "shovel"]
+		},
+		"zones": [
+			{"from": 345, "to": 470, "zone": "path"},
+			{"from": 560, "to": 730, "zone": "lawn"},
+			{"from": 830, "to": 1060, "zone": "lawn"},
+			{"from": 1330, "to": 1475, "zone": "table"},
+			{"from": 1700, "to": 1880, "zone": "table"},
+			{"from": 2130, "to": 2340, "zone": "wall"},
+			{"from": 2595, "to": 2700, "zone": "wall"},
+			{"from": 3100, "to": 3320, "zone": "lawn"},
+			{"from": 3380, "to": 3560, "zone": "lawn"}
+		]
+	},
+	"lights": {
+		"sun": {"rotation": [-31, 52, 0], "color": "#FFCB97", "energy": 0.95},
+		"fill": {"rotation": [-42, -125, 0], "color": "#B7C8E8", "energy": 0.22},
+		"ambient": "#B9BCCB",
+		"ambient_energy": 0.55,
+		"haze": {"color": "#D9CBBB", "begin": 650, "end": 1900, "amount": 0.85},
+		"sky": {"top": "#6E93C4", "horizon": "#F0CBA3", "ground": "#5C6042", "ground_horizon": "#C9B995",
+			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFE7D0"},
+		"omni": [
+			{"at": [-268, 70, -214], "range": 60, "color": "#FFA654", "energy": 2.0},
+			{"at": [20, 60, 380], "range": 110, "color": "#FFC27A", "energy": 2.0}
+		]
+	},
+	"render": {"fog": false, "exposure": 0.82, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"probes": [
+		[0, 16, 300, 240, 40, 90], [200, 42, -270, 220, 40, 100]
+	]
+}

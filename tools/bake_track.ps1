@@ -1,6 +1,7 @@
-# Genera la escena visual de la Cocina y hornea su luz. Abre el editor con ventana (necesita GPU).
-# Uso: tools/bake_track.ps1 [-Godot <ruta>] [-TimeoutSeconds 300]   (o variable de entorno GODOT)
+# Genera la escena visual de una pista (por defecto la Cocina) y hornea su luz. Abre el editor con ventana (necesita GPU).
+# Uso: tools/bake_track.ps1 [-Track <id>] [-Godot <ruta>] [-TimeoutSeconds 300]   (o variable de entorno GODOT)
 param(
+    [string]$Track = "kitchen",
     [string]$Godot = $env:GODOT,
     [int]$TimeoutSeconds = 300
 )
@@ -9,7 +10,8 @@ if (-not $Godot) {
     $Godot = "E:/Godot 4.7/Godot_v4.7.2-stable_win64_console.exe"
 }
 $project = Join-Path (Split-Path -Parent $PSScriptRoot) "client"
-$kitchen = Join-Path $project "content/tracks/kitchen"
+$folder = Join-Path $project "content/tracks/$Track"
+$tool = if ($Track -eq "kitchen") { "bake_track" } else { "bake_theme" }
 $log = Join-Path ([IO.Path]::GetTempPath()) "toybolt_bake_$PID"
 
 function Invoke-Step {
@@ -48,7 +50,7 @@ function Invoke-Step {
 
 $total = [Diagnostics.Stopwatch]::StartNew()
 Invoke-Step "Importacion" "--headless --import"
-Invoke-Step "Generacion de la escena" "--resolution 320x180 --script res://tools/bake_track.gd"
+Invoke-Step "Generacion de la escena" "--resolution 320x180 --script res://tools/$tool.gd -- --track=$Track"
 Invoke-Step "Importacion" "--headless --import"
 # El editor reescribe project.godot al guardar (pierde secciones y comentarios): se restaura.
 $settings = Join-Path $project "project.godot"
@@ -56,12 +58,12 @@ $original = [IO.File]::ReadAllBytes($settings)
 $started = Get-Date
 # El editor emite errores propios al pulsar el boton y al cerrar: solo cuentan los de scripts.
 try {
-    Invoke-Step "Horneado" "--editor -- --bake-track" "^\s*SCRIPT ERROR:"
+    Invoke-Step "Horneado" "--editor -- --bake-track --track=$Track" "^\s*SCRIPT ERROR:"
 } finally {
     [IO.File]::WriteAllBytes($settings, $original)
 }
 
-$data = Get-Item (Join-Path $kitchen "kitchen_baked.lmbake") -ErrorAction SilentlyContinue
+$data = Get-Item (Join-Path $folder "${Track}_baked.lmbake") -ErrorAction SilentlyContinue
 if (-not $data -or $data.LastWriteTime -lt $started) {
     Write-Host "FALLO: no se genero el mapa de luz."
     exit 1

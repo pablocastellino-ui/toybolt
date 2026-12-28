@@ -1,6 +1,6 @@
 extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
-## Argumentos tras "--": --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
+## Argumentos tras "--": --track=ID --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
 ## --quality=low|medium|high --category=ground|air|space --no-hud --tour (recorre el trazado sin seguir a un auto)
 ## --view=X,Y,Z,X,Y,Z (cámara fija: posición y punto al que mira)
 ## --powerups (detiene la carrera, monta escenas con los powerups, las captura en --out y termina)
@@ -45,6 +45,8 @@ func _ready() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			_out = argument.trim_prefix("--out=")
+		elif argument.begins_with("--track="):
+			options.track_id = argument.trim_prefix("--track=")
 		elif argument.begins_with("--seconds="):
 			_seconds = argument.trim_prefix("--seconds=").to_float()
 		elif argument.begins_with("--paint="):

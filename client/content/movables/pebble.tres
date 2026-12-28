@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MovableDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/movables/movable_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pebble"
+shape = 2
+size = Vector3(1.4, 1.4, 1.4)
+mass = 0.3
+friction = 0.7
+restitution = 0.25
+rolling_friction = 6.0
+linear_damping = 0.05
+angular_damping = 0.2

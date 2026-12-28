@@ -4,16 +4,13 @@ extends "res://tests/base_test.gd"
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
-const Road: GDScript = preload("res://content/tracks/kitchen/kitchen_road.gd")
 const Kitchen: GDScript = preload("res://content/tracks/kitchen/kitchen_track.gd")
 
 const CATEGORIES: Array[VehicleState.Category] = [
-	VehicleState.Category.GROUND, VehicleState.Category.AIR,
+	VehicleState.Category.GROUND, VehicleState.Category.AIR, VehicleState.Category.SPACE,
 ]
 ## Separación entre las muestras de la línea de carrera.
 const STEP: float = 1.5
-## Rampa de la pista de pruebas; las de la Cocina están en kitchen_road.gd.
-const TEST_RAMP: Dictionary = {"at": Vector3(82, 0, -82), "length": 18.0}
 
 var _node: TrackBuilder
 var _track: TrackDefinition
@@ -71,7 +68,7 @@ func test_spawns_and_respawns_are_on_ground_and_free() -> void:
 				while offset < _track.length():
 					vehicle.track_offset = offset
 					# Sobre el escalón de la rampa la colisión normal separa al vehículo.
-					if not _is_near_ramp(id, offset):
+					if not _is_near_ramp(offset):
 						_check_respawn(vehicle, tuning, VehicleState.RespawnCause.WRECK, id)
 					offset += 25.0
 
@@ -94,7 +91,7 @@ func _check_respawn(vehicle: VehicleState, tuning: VehicleTuning,
 
 func _check_place(tuning: VehicleTuning, point: Vector3, where: String) -> void:
 	var center: Vector3 = point
-	if tuning.category == VehicleState.Category.AIR:
+	if tuning.category != VehicleState.Category.GROUND:
 		center.y += tuning.flight_height
 	else:
 		var ground: SimHit = _world.raycast(point + Vector3.UP * 3.0, point + Vector3.DOWN * 3.0)
@@ -160,7 +157,7 @@ func test_race_lines_are_clear() -> void:
 		for category: VehicleState.Category in CATEGORIES:
 			var tuning: VehicleTuning = _config.tuning_for(category)
 			var height: float = tuning.flight_height \
-					if category == VehicleState.Category.AIR else tuning.ride_height + 0.3
+					if category != VehicleState.Category.GROUND else tuning.ride_height + 0.3
 			var offset: float = 0.0
 			var blocked := PackedStringArray()
 			while offset < _track.length():
@@ -171,7 +168,7 @@ func test_race_lines_are_clear() -> void:
 				for found: SimHit in [hit, overlap]:
 					if found.hit and found.normal.y < VehicleMotion.FLOOR_NORMAL_Y \
 							and not (category == VehicleState.Category.GROUND
-								and _is_near_ramp(id, offset)):
+								and _is_near_ramp(offset)):
 						blocked.append("%.0f %s" % [offset, from])
 						break
 				offset += STEP
@@ -180,14 +177,17 @@ func test_race_lines_are_clear() -> void:
 
 
 # La rampa es suelo, pero su escalón final queda a la altura de un auto que ya la subió.
-func _is_near_ramp(id: String, offset: float) -> bool:
-	var ramps: Array[Dictionary] = []
-	ramps.assign(Road.RAMPS if id == "kitchen" else [TEST_RAMP])
-	for ramp: Dictionary in ramps:
+func _is_near_ramp(offset: float) -> bool:
+	for ramp: Dictionary in _node.ramps():
 		var past: float = _track.offset_delta(_track.closest_offset(ramp["at"]), offset)
 		if past > -8.0 and past < TrackBuilder.ramp_span(ramp) + 12.0:
 			return true
 	return false
+
+
+# Saltos con medidas completas (la rampa de la pista de pruebas no las declara).
+func _jumps() -> Array[Dictionary]:
+	return _node.ramps().filter(func(ramp: Dictionary) -> bool: return ramp.has("half"))
 
 
 func _drive(simulation: RaceSimulation) -> Array[RaceEvent]:
@@ -229,9 +229,36 @@ func test_kitchen_lap_time() -> void:
 		assert_true(seconds >= 70.0 and seconds <= 85.0, "vuelta de %.1f s" % seconds)
 
 
-func test_kitchen_slow_car_gets_past_the_ramps() -> void:
-	_load("kitchen")
-	for ramp: Dictionary in Road.RAMPS:
+## Un equilibrado solo completa una vuelta sin reaparecer, a un ritmo que deja 3 vueltas en
+## 3 a 5 minutos de carrera.
+func test_themed_lap_time() -> void:
+	for id: String in TrackRegistry.playable():
+		if id == "kitchen":
+			continue
+		_load(id)
+		for category: VehicleState.Category in CATEGORIES:
+			var simulation: RaceSimulation = _solo(category)
+			var lap: int = 0
+			while lap == 0 and simulation.state.tick < 7200:
+				for event: RaceEvent in _drive(simulation):
+					assert_true(event.type != RaceEvent.Type.RESPAWN_STARTED,
+							"%s %d: reapareció en %.0f"
+							% [id, category, simulation.state.vehicles[0].track_offset])
+					if event.type == RaceEvent.Type.LAP_COMPLETED:
+						lap = event.tick
+			var seconds: float = lap * SimClock.TICK_DELTA
+			print("vuelta %s %d: %.2f s (%.0f u)" % [id, category, seconds, _track.length()])
+			assert_true(seconds >= 55.0 and seconds <= 95.0, "%s: vuelta de %.1f s" % [id, seconds])
+
+
+func test_slow_car_gets_past_the_ramps() -> void:
+	for id: String in TrackRegistry.playable():
+		_load(id)
+		_check_slow_car(id)
+
+
+func _check_slow_car(id: String) -> void:
+	for ramp: Dictionary in _jumps():
 		var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 		var vehicle: VehicleState = simulation.state.vehicles[0]
 		var start: float = _track.closest_offset(ramp["at"])
@@ -242,19 +269,24 @@ func test_kitchen_slow_car_gets_past_the_ramps() -> void:
 		for tick: int in 300:
 			_drive(simulation)
 		assert_true(vehicle.track_offset > start + TrackBuilder.ramp_span(ramp) + 5.0,
-				"trabado en la rampa de %.0f" % start)
+				"%s: trabado en la rampa de %.0f" % [id, start])
 
 
 ## Quien no alcanza a tomar la rampa sigue a su lado en dos ruedas, sin chocar ni subir.
-func test_kitchen_missing_a_ramp_goes_on_two_wheels() -> void:
-	_load("kitchen")
-	for ramp: Dictionary in Road.RAMPS:
+func test_missing_a_ramp_goes_on_two_wheels() -> void:
+	for id: String in TrackRegistry.playable():
+		_load(id)
+		_check_two_wheels(id)
+
+
+func _check_two_wheels(id: String) -> void:
+	for ramp: Dictionary in _jumps():
 		var start: float = _track.closest_offset(ramp["at"])
 		var span: float = TrackBuilder.ramp_span(ramp)
 		for side: float in [-1.0, 1.0]:
-			var edge: float = float(ramp["lateral"]) * side + float(ramp["half"])
+			var edge: float = float(ramp.get("lateral", 0.0)) * side + float(ramp["half"])
 			for gap: float in [-0.7, 0.1, 0.4, 0.7]:
-				var name: String = "rampa %.0f, lado %+.0f, a %+.1f" % [start, side, gap]
+				var name: String = "%s: rampa %.0f, lado %+.0f, a %+.1f" % [id, start, side, gap]
 				var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 				var vehicle: VehicleState = simulation.state.vehicles[0]
 				var forward: Vector3 = _track.direction_at(start)
@@ -288,16 +320,21 @@ func test_kitchen_missing_a_ramp_goes_on_two_wheels() -> void:
 
 
 ## A velocidad normal y con turbo, el salto cae sobre la calzada.
-func test_kitchen_jumps_land_on_the_road() -> void:
-	_load("kitchen")
-	for ramp: Dictionary in Road.RAMPS:
+func test_jumps_land_on_the_road() -> void:
+	for id: String in TrackRegistry.playable():
+		_load(id)
+		_check_landing(id)
+
+
+func _check_landing(id: String) -> void:
+	for ramp: Dictionary in _jumps():
 		for speed: float in [60.0, 90.0]:
 			var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 			var vehicle: VehicleState = simulation.state.vehicles[0]
 			var start: float = _track.closest_offset(ramp["at"])
 			var forward: Vector3 = _track.direction_at(start)
 			var from: Vector3 = _track.point_at(start - 6.0) \
-					+ _track.side_at(start) * float(ramp["lateral"])
+					+ _track.side_at(start) * float(ramp.get("lateral", 0.0))
 			VehicleMotion.place(vehicle, from, forward, _config.ground_tuning,
 					simulation.config.participants[0].stats, _world)
 			vehicle.track_offset = start - 6.0
@@ -317,20 +354,25 @@ func test_kitchen_jumps_land_on_the_road() -> void:
 					var across: float = (vehicle.position - _track.point_at(landed)) \
 							.dot(_track.side_at(landed))
 					assert_true(absf(across) < _track.half_width,
-							"rampa %.0f a %.0f: cae a %.1f del eje" % [start, speed, across])
-					print("salto %.0f a %.0f: apoya %.0f u después del labio"
-							% [start, speed, landed - start - float(ramp["length"])])
+							"%s: rampa %.0f a %.0f: cae a %.1f del eje" % [id, start, speed, across])
+					print("%s: salto %.0f a %.0f: apoya %.0f u después del labio"
+							% [id, start, speed, landed - start - float(ramp["length"])])
 			if ramp.has("gap"):
 				assert_true(landed > start + float(ramp["length"]) + float(ramp["gap"]),
-						"rampa %.0f a %.0f: no pasa el hueco" % [start, speed])
+						"%s: rampa %.0f a %.0f: no pasa el hueco" % [id, start, speed])
 			assert_true(landed > 0.0 and vehicle.respawn_ticks == 0,
-					"rampa %.0f a %.0f: no aterriza" % [start, speed])
+					"%s: rampa %.0f a %.0f: no aterriza" % [id, start, speed])
 
 
 ## Pegado al objeto del hueco, el auto bajaba tras el labio y chocaba con la recepción.
-func test_kitchen_jumps_do_not_hit_the_far_side() -> void:
-	_load("kitchen")
-	for ramp: Dictionary in Road.RAMPS:
+func test_jumps_do_not_hit_the_far_side() -> void:
+	for id: String in TrackRegistry.playable():
+		_load(id)
+		_check_far_side(id)
+
+
+func _check_far_side(id: String) -> void:
+	for ramp: Dictionary in _jumps():
 		if not ramp.has("gap"):
 			continue
 		var start: float = _track.closest_offset(ramp["at"])
@@ -353,16 +395,44 @@ func test_kitchen_jumps_do_not_hit_the_far_side() -> void:
 				simulation.step({0: input} as Dictionary[int, VehicleInput])
 				if along > lip and along < lip + float(ramp["gap"]) + 4.0:
 					hardest = maxf(hardest, before - vehicle.linear_velocity.dot(forward))
-			assert_true(hardest < 1.5, "%s a %.0f: pierde %.1f u/s de golpe"
-					% [ramp["model"], speed, hardest])
+			assert_true(hardest < 1.5, "%s: %s a %.0f: pierde %.1f u/s de golpe"
+					% [id, ramp["model"], speed, hardest])
 
 
 ## Quien cae de un mueble llega al suelo, se destruye ahí y vuelve sano a su último control.
-func test_kitchen_fall_ends_on_the_floor() -> void:
+func test_fall_ends_on_the_floor() -> void:
 	_load("kitchen")
 	for from: Vector3 in [Vector3(-30, 30, 223), Vector3(-90, 30, -80), Vector3(200, 33, 183)]:
 		for side: float in [-1.0, 1.0]:
 			_check_fall(_track.closest_offset(from), side)
+	for id: String in TrackRegistry.playable():
+		if id == "kitchen":
+			continue
+		_load(id)
+		var drops: Array[Vector2] = _drops()
+		assert_true(not drops.is_empty(), "%s: sin ningún borde del que caer" % id)
+		for drop: Vector2 in drops:
+			_check_fall(drop.x, drop.y)
+
+
+# Hasta tres bordes (avance y lado) con el vacío al costado, separados entre sí.
+func _drops() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	var offset: float = 0.0
+	while offset < _track.length() and found.size() < 3:
+		for side: float in [-1.0, 1.0]:
+			var open: bool = not _is_near_ramp(offset)
+			for distance: float in [20.0, 30.0, 40.0]:
+				var there: Vector3 = _track.point_at(offset) \
+						+ _track.side_at(offset) * side * distance + Vector3.UP * 2.0
+				open = open and not _world.raycast(there,
+						there + Vector3.DOWN * (_track.fall_depth + 6.0)).hit
+			if open:
+				found.append(Vector2(offset, side))
+				offset += 500.0
+				break
+		offset += 20.0
+	return found
 
 
 func _check_fall(offset: float, side: float) -> void:
@@ -399,8 +469,13 @@ func _check_fall(offset: float, side: float) -> void:
 			RaceEvent.Type.RESPAWNED] as Array[int], name)
 
 
-func test_kitchen_plan_and_slopes_are_drivable() -> void:
-	_load("kitchen")
+func test_plan_and_slopes_are_drivable() -> void:
+	for id: String in TrackRegistry.playable():
+		_load(id)
+		_check_plan(id)
+
+
+func _check_plan(id: String) -> void:
 	var tightest: float = INF
 	var steepest: float = 0.0
 	var offset: float = 0.0
@@ -415,31 +490,47 @@ func test_kitchen_plan_and_slopes_are_drivable() -> void:
 			tightest = minf(tightest, (first.length() + second.length()) * 0.5 / turn)
 		steepest = maxf(steepest, absf(c.y - a.y) / (first.length() + second.length()))
 		offset += 1.0
-	assert_true(tightest >= 40.0, "radio de %.1f" % tightest)
-	assert_true(steepest <= 0.25, "pendiente de %.3f" % steepest)
+	assert_true(tightest >= 40.0, "%s: radio de %.1f" % [id, tightest])
+	assert_true(steepest <= 0.25, "%s: pendiente de %.3f" % [id, steepest])
 
 
 ## Sin barandas: desde el eje hasta fuera de la calzada no hay nada que choque.
-func test_kitchen_road_edges_are_open() -> void:
-	_load("kitchen")
+func test_road_edges_are_open() -> void:
+	for id: String in TrackRegistry.playable():
+		_load(id)
+		var offsets: Array[float] = []
+		if id == "kitchen":
+			for zone: Dictionary in Kitchen.LOOSE_ZONES:
+				if zone["zone"] != "floor":
+					continue
+				var offset: float = zone["from"]
+				while offset <= float(zone["to"]):
+					offsets.append(offset)
+					offset += 6.0
+		else:
+			var offset: float = 0.0
+			while offset < _track.length():
+				if absf(_track.point_at(offset).y) < 0.01 and not _is_near_ramp(offset):
+					offsets.append(offset)
+				offset += 6.0
+		_check_edges(id, offsets)
+
+
+func _check_edges(id: String, offsets: Array[float]) -> void:
 	var tuning: VehicleTuning = _config.ground_tuning
 	var blocked := PackedStringArray()
-	for zone: Dictionary in Kitchen.LOOSE_ZONES:
-		if zone["zone"] != "floor":
-			continue
-		var offset: float = zone["from"]
-		while offset <= float(zone["to"]):
-			var center: Vector3 = _track.point_at(offset) + Vector3.UP * tuning.ride_height
-			for side: float in [-1.0, 1.0]:
-				var motion: Vector3 = _track.side_at(offset) * side * 14.0
-				if _world.sweep_sphere(center, motion, tuning.collision_radius).hit:
-					blocked.append("%.0f" % offset)
-				var there: Vector3 = center + motion
-				var ground: SimHit = _world.raycast(there, there + Vector3.DOWN * 3.0)
-				if not ground.hit or absf(ground.position.y) > 0.05:
-					blocked.append("%.0f sin piso a ras" % offset)
-			offset += 6.0
-	assert_true(blocked.is_empty(), "borde cerrado en %s" % ", ".join(blocked.slice(0, 6)))
+	for offset: float in offsets:
+		var center: Vector3 = _track.point_at(offset) + Vector3.UP * tuning.ride_height
+		for side: float in [-1.0, 1.0]:
+			var motion: Vector3 = _track.side_at(offset) * side * 14.0
+			if _world.sweep_sphere(center, motion, tuning.collision_radius).hit:
+				blocked.append("%.0f" % offset)
+			var there: Vector3 = center + motion
+			var ground: SimHit = _world.raycast(there, there + Vector3.DOWN * 3.0)
+			if not ground.hit or absf(ground.position.y) > 0.05:
+				blocked.append("%.0f sin piso a ras" % offset)
+	assert_true(not offsets.is_empty() and blocked.is_empty(),
+			"%s: borde cerrado en %s" % [id, ", ".join(blocked.slice(0, 6))])
 
 
 ## Cruza la calzada de lado a lado en ángulo y a fondo, en piso, mesa y mesada.

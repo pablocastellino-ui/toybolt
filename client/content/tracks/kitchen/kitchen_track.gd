@@ -51,6 +51,10 @@ const BAKED_SCENE: String = "res://content/tracks/kitchen/kitchen_baked.tscn"
 const RENDER_FIXER: String = "res://presentation/render_pipeline_fixer.gd"
 
 
+func ramps() -> Array[Dictionary]:
+	return Road.RAMPS
+
+
 func _populate() -> void:
 	definition.curve = KitchenPath.create()
 	definition.half_width = Road.HALF_WIDTH

@@ -4,6 +4,7 @@ extends RefCounted
 
 const ExternalText: GDScript = preload("res://platform/external_text.gd")
 const ConnectScreen: GDScript = preload("res://ui/connect_screen.gd")
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 
 const NAME_LENGTH: int = 24
 const CHAT_LENGTH: int = 200
@@ -15,7 +16,7 @@ const TICKET_LENGTH: int = 52
 const PRIVACIES: Array[String] = ["invite", "friends", "code"]
 const MODES: Array[String] = ["public", "private"]
 const CATEGORIES: Array[String] = ["ground", "air", "space"]
-const TRACKS: Array[String] = ["kitchen", "test_track"]
+static var TRACKS: Array[String] = TrackRegistry.ids()
 const STATUSES: Array[String] = ["menu", "searching", "starting", "racing"]
 
 

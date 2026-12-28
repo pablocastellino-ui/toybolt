@@ -60,7 +60,7 @@ func _game() -> Game:
 	game.bind_social()
 	game.show_setup()
 	# Sin compilar sombreadores antes de cada carrera.
-	game.set("_prepared", game.get("_settings").shader_key())
+	game.set("_prepared", game.get("_settings").shader_key() + ["test_track"])
 	game.get("_options").track_id = "test_track"
 	await _frames(2)
 	return game

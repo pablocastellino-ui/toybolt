@@ -16,6 +16,7 @@ const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const Account: GDScript = preload("res://platform/account.gd")
 const AccountPanel: GDScript = preload("res://ui/account_panel.gd")
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 
 const STAT_NAMES: Array[String] = ["Velocidad", "Aceleración", "Manejo", "Peso"]
 
@@ -38,8 +39,13 @@ var _race: Button
 func _ready() -> void:
 	var content: VBoxContainer = UiStyle.package_screen(self, 700.0)
 	content.add_child(UiStyle.label("TOYBOLT", 72, UiStyle.ACTION))
-	content.add_child(UiStyle.label("Carrera rápida: Cocina" if options.track_id == "kitchen"
-			else "Carrera rápida: pista de prueba", 30, UiStyle.SECONDARY))
+	# La de prueba solo aparece si se eligió por línea de comandos.
+	var tracks: Array[String] = TrackRegistry.playable()
+	if not tracks.has(options.track_id):
+		tracks.append(options.track_id)
+	_selector(content, "Pista", tracks.map(TrackRegistry.title),
+			tracks.find(options.track_id)).changed.connect(
+			func(index: int) -> void: options.track_id = tracks[index])
 	# El orden es el de VehicleState.Category.
 	var category: Selector = _selector(content, "Categoría", ["Auto", "Avión", "Nave"],
 			options.category)

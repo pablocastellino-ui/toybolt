@@ -32,8 +32,15 @@ var _animated: Array[ShaderMaterial] = []
 var _time: float = 0.0
 
 
-## `root` debe estar en el árbol.
-func apply(root: Node3D) -> void:
+## Valores propios de la pista; lo que no figura queda como en la Cocina.
+var _overrides: Dictionary = {}
+
+
+## `root` debe estar en el árbol. overrides: "exposure", "white", "fog" (false la quita),
+## "shadow_distance", "shadow_splits" (2 en exteriores) y "sun_size" (0 evita la penumbra
+## variable, que es cara a cielo abierto) y "ssr" (false quita los reflejos en pantalla).
+func apply(root: Node3D, overrides: Dictionary = {}) -> void:
+	_overrides = overrides
 	_animated.clear()
 	for node: Node in root.find_children("*", "WorldEnvironment", true, false):
 		_fix_environment(node as WorldEnvironment)
@@ -79,13 +86,19 @@ func _fix_environment(node: WorldEnvironment) -> void:
 		environment.set_meta(GraphicsQuality.CALIBRATED_META, true)
 		node.environment = environment
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
-	environment.tonemap_exposure = TONEMAP_EXPOSURE
-	environment.tonemap_white = TONEMAP_WHITE
+	environment.tonemap_exposure = _overrides.get("exposure", TONEMAP_EXPOSURE)
+	environment.tonemap_white = _overrides.get("white", TONEMAP_WHITE)
 	environment.glow_enabled = true
 	environment.glow_hdr_threshold = GLOW_THRESHOLD
 	environment.glow_intensity = GLOW_INTENSITY
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	environment.volumetric_fog_enabled = GraphicsQuality.VOLUMETRIC_FOG[GraphicsQuality.current]
+	if not _overrides.get("fog", true):
+		environment.set_meta(GraphicsQuality.NO_FOG_META, true)
+	if not _overrides.get("ssr", true):
+		environment.set_meta(GraphicsQuality.NO_SSR_META, true)
+		environment.ssr_enabled = false
+	environment.volumetric_fog_enabled = GraphicsQuality.VOLUMETRIC_FOG[GraphicsQuality.current] \
+			and not environment.has_meta(GraphicsQuality.NO_FOG_META)
 	environment.volumetric_fog_density = FOG_DENSITY
 	environment.volumetric_fog_anisotropy = FOG_ANISOTROPY
 	environment.volumetric_fog_length = FOG_LENGTH
@@ -100,10 +113,12 @@ func _fix_environment(node: WorldEnvironment) -> void:
 
 func _fix_sun(sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS \
+			if _overrides.get("shadow_splits", 4) == 2 \
+			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
-	sun.directional_shadow_max_distance = SHADOW_DISTANCE
-	sun.light_angular_distance = SUN_ANGULAR_SIZE
+	sun.directional_shadow_max_distance = _overrides.get("shadow_distance", SHADOW_DISTANCE)
+	sun.light_angular_distance = _overrides.get("sun_size", SUN_ANGULAR_SIZE)
 	sun.shadow_bias = SHADOW_BIAS
 	sun.shadow_normal_bias = SHADOW_NORMAL_BIAS
 	sun.shadow_blur = 1.0

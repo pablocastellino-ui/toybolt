@@ -6,15 +6,24 @@ const Colors: GDScript = preload("res://content/tracks/kitchen/kitchen_colors.gd
 
 const SEGMENTS: int = 28
 
+## Mallas de los escenarios temáticos (loose_<id> de su .glb), por id de MovableDef.
+static var _external: Dictionary[StringName, Mesh] = {}
+
 var _meshes: Dictionary[StringName, Mesh] = {}
 var _materials: Dictionary = {}
 
 
 ## size: diámetro, alto y fondo del cuerpo. Una sola malla por tipo, compartida.
 func mesh_for(id: StringName, size: Vector3) -> Mesh:
+	if _external.has(id):
+		return _external[id]
 	if not _meshes.has(id):
 		_meshes[id] = _build(id, size)
 	return _meshes[id]
+
+
+static func register(id: StringName, mesh: Mesh) -> void:
+	_external[id] = mesh
 
 
 func _build(id: StringName, size: Vector3) -> Mesh:

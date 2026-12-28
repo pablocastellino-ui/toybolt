@@ -27,6 +27,10 @@ const POINTS: Array[Vector3] = [
 ]
 
 
+func ramps() -> Array[Dictionary]:
+	return [{"at": Vector3(82, 0, -82), "length": RAMP_LENGTH}]
+
+
 func _populate() -> void:
 	definition.curve = curve_through(POINTS)
 	definition.half_width = HALF_WIDTH

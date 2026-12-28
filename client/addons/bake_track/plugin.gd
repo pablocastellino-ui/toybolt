@@ -3,11 +3,22 @@ extends EditorPlugin
 ## LightmapGI no expone bake() a los scripts: se pulsa el botón del editor. Solo actúa si el
 ## editor se abre con "-- --bake-track" (tools/bake_track.ps1).
 
-const SCENE: String = "res://content/tracks/kitchen/kitchen_baked.tscn"
-const DATA: String = "res://content/tracks/kitchen/kitchen_baked.lmbake"
+## Sin --track=ID se hornea la Cocina.
+const DIR: String = "res://content/tracks/%s/%s_baked"
+
+var _scene_path: String
+var _data_path: String
 
 
 func _enter_tree() -> void:
+	var id: String = "kitchen"
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--track="):
+			id = argument.trim_prefix("--track=")
+	# Las pistas temáticas guardan la escena en binario.
+	_scene_path = (DIR % [id, id]) + (".scn" if FileAccess.file_exists((DIR % [id, id]) + ".scn")
+			else ".tscn")
+	_data_path = (DIR % [id, id]) + ".lmbake"
 	if OS.get_cmdline_user_args().has("--bake-track"):
 		_run.call_deferred()
 
@@ -16,7 +27,7 @@ func _run() -> void:
 	await _wait(3.0)
 	while EditorInterface.get_resource_filesystem().is_scanning():
 		await _wait(0.5)
-	EditorInterface.open_scene_from_path(SCENE)
+	EditorInterface.open_scene_from_path(_scene_path)
 	await _wait(2.0)
 	var scene: Node = EditorInterface.get_edited_scene_root()
 	var lightmap := scene.get_node_or_null("LightmapGI") as LightmapGI if scene != null else null
@@ -40,7 +51,7 @@ func _run() -> void:
 		var dialog := node as FileDialog
 		if dialog != null and dialog.visible:
 			dialog.hide()
-			dialog.file_selected.emit(DATA)
+			dialog.file_selected.emit(_data_path)
 	await _wait(2.0)
 	if lightmap.light_data == null:
 		_fail("el horneado no produjo datos")

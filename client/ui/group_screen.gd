@@ -5,6 +5,7 @@ signal closed
 signal friends_requested
 signal invite_accepted(entry: Dictionary)
 
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const Selector: GDScript = preload("res://ui/selector.gd")
 const ChoiceDialog: GDScript = preload("res://ui/choice_dialog.gd")
@@ -22,7 +23,6 @@ const PRIVACY_NAMES: Array[String] = ["Solo invitación", "Amigos", "Código"]
 const MODE_NAMES: Array[String] = ["Pública", "Privada"]
 ## En el orden de SocialData.CATEGORIES y de VehicleState.Category.
 const CATEGORY_NAMES: Array[String] = ["Autos", "Aviones", "Naves"]
-const TRACK_NAMES: Array[String] = ["Cocina", "Pista de prueba"]
 
 var social: Social
 var options: RaceOptions
@@ -178,7 +178,7 @@ func _build_full(parent: Control) -> void:
 		social.update_settings({"mode": SocialData.MODES[index]}))
 	_category = _selector(right, "Categoría", CATEGORY_NAMES, func(index: int) -> void:
 		social.update_settings({"category": SocialData.CATEGORIES[index]}))
-	_track = _selector(right, "Pista", TRACK_NAMES, func(index: int) -> void:
+	_track = _selector(right, "Pista", TrackRegistry.titles(), func(index: int) -> void:
 		social.update_settings({"track": SocialData.TRACKS[index]}))
 	_laps = _selector(right, "Vueltas", range(1, 11).map(_text), func(index: int) -> void:
 		social.update_settings({"laps": index + 1}))

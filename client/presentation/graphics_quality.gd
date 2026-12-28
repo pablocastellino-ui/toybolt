@@ -45,6 +45,10 @@ const SUBSURFACE: Dictionary[Level, RenderingServer.SubSurfaceScatteringQuality]
 }
 ## Marca el Environment que calibró el fixer.
 const CALIBRATED_META: StringName = &"render_calibrated"
+## Escenario exterior sin niebla volumétrica en ningún nivel.
+const NO_FOG_META: StringName = &"no_volumetric_fog"
+## Escenario sin reflejos en pantalla en ningún nivel.
+const NO_SSR_META: StringName = &"no_screen_reflections"
 
 ## Último nivel aplicado; los efectos ajustan su cantidad con él.
 static var current: Level = Level.HIGH
@@ -77,7 +81,7 @@ static func apply_custom(viewport: Viewport, level: Level, shadows: Level,
 	environment.ssao_radius = 0.8
 	environment.ssao_intensity = 2.0
 	environment.ssao_light_affect = 0.25
-	environment.ssr_enabled = screen_reflections
+	environment.ssr_enabled = screen_reflections and not environment.has_meta(NO_SSR_META)
 	environment.ssr_max_steps = 48
 	environment.volumetric_fog_enabled = VOLUMETRIC_FOG[level] \
-			and environment.has_meta(CALIBRATED_META)
+			and environment.has_meta(CALIBRATED_META) and not environment.has_meta(NO_FOG_META)

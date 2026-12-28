@@ -116,6 +116,9 @@ public sealed class GroupTests
         Assert.Equal("test_track", own.GetProperty("track").GetString());
         Assert.Equal(10, own.GetProperty("laps").GetInt32());
         Assert.Equal(2, own.GetProperty("participants").GetInt32());
+
+        var yard = (await ana.OkAsync(HttpMethod.Put, "groups/settings", new { track = "backyard" })).Body;
+        Assert.Equal("backyard", yard.GetProperty("track").GetString());
         Assert.True(own.GetProperty("revision").GetInt64() > fixedValues.GetProperty("revision").GetInt64());
 
         // Los integrantes marcan el mínimo.

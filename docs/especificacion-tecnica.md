@@ -196,7 +196,8 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - La búsqueda del avance en la curva es local, a partir del valor anterior. Así un recorrido que pasa sobre sí mismo no confunde niveles.
 - Un auto que queda cierta distancia por debajo de la curva (`fall_depth`; 9 u en Cocina) pasa a `falling`: sigue cayendo, sin contar puntos de control. Al golpear algo, `Respawn.update_crash` lo destruye (integridad 0, hechos `WRECKED` y `RESPAWN_STARTED` con causa `FALL`) y vuelve sin daño. Bajar de una altura absoluta (`fall_height`) lo hace reaparecer enseguida, por si no hubiera suelo. `falling` viaja en el estado propio (protocolo 11).
 - Por caída, atasco o pedido manual se vuelve al último punto de control. Al desarmarse, se reaparece en el punto más cercano de la pista.
-- Las pistas heredan de `track_builder.gd` y se inscriben en `track_registry.gd`.
+- Las pistas heredan de `track_builder.gd` y se inscriben en `track_registry.gd`, que también da su nombre a los menús. El backend tiene su propia lista (`GroupService.Tracks`): hay que agregarlas en los dos lugares.
+- Las pistas temáticas usan `theme/themed_track.gd` y se definen con datos en `<id>.json`: trazado, muebles, superficies, saltos, sueltos, objetos y luces. El servidor arma las colisiones con esos datos y no carga arte. `tools/track_check.gd` valida el trazado. Procedimiento en [flujo-escenarios.md](flujo-escenarios.md).
 
 - Sin barandas (RF-85), un auto puede alejarse de la curva. Si queda lejos de su tramo, el avance se vuelve a ubicar en el tramo más cercano de su altura. Eso nunca cuenta puntos de control.
 - Acortar camino (RF-91): fuera de la pista (4 u más allá del borde) `RaceProgress` suma lo que avanza el vehículo sobre la curva y resta lo que recorre. Si gana más de 100 u (`MAX_SAVED`), o pasa un control a más de 100 u de costado (`MAX_STRAY`), queda en `must_return`: no cuenta controles y su puesto se calcula desde `exit_offset`. Se libera al volver a ese punto. Reaparecer, también tras desarmarse, nunca lo deja más adelante. El servidor decide y el cliente lo predice.
@@ -462,7 +463,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
-| Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. Las rampas de salto y los objetos grandes salen de `jumps.glb`. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz |
+| Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. Las rampas de salto y los objetos grandes salen de `jumps.glb`. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz. Con `-Track <id>` hornea una pista temática, con los modelos de su `.glb` y las texturas compartidas de `client/assets/tracks/` |
 | Ajustes de imagen | `render_pipeline_fixer.gd` los aplica al cargar la pista, solo en el cliente: ACES, resplandor, niebla volumétrica, sombras del sol, agua y oclusión de los materiales. Asigna valores fijos: aplicarlo dos veces da lo mismo. La vitrina conserva su propio ambiente (AgX) |
 | Agua y reflejo plano | `planar_reflection.gd` dibuja la escena desde una cámara espejo en un `SubViewport` HDR, solo mientras el agua está en pantalla. La capa de dibujo 18 excluye el agua y lo que está debajo. Las cáusticas (`caustics.gdshader`) comparten su reloj. Detalle en [flujo-pistas.md](flujo-pistas.md) |
 | Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81). La vitrina `vehicle_showcase.tscn` ya la usa |
@@ -711,7 +712,8 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 
 **Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos, los cuatro aviones y las cuatro naves, uno por arquetipo, los doce powerups y los ataques hacia atrás (RF-17). Faltan:
 
-- Trece pistas: el segundo recorrido de Cocina y los otros seis escenarios.
+- Doce pistas. Están Cocina y Patio con jardín; siguen Habitación, Hospital, Escuela, Camping, Vereda, Plaza, Parque, Sala de juguetes y Finca, y después Barco y dos segundos recorridos.
+- Atajos y rutas alternativas (RF-08) y peligros ambientales (RF-09), en todas las pistas.
 - Desbloqueo de los vehículos no equilibrados (RF-04), que depende de la progresión de la etapa 8. Hoy están todos disponibles.
 
 La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un fallo obligaría a revisar DT-01.

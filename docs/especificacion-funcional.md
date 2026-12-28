@@ -130,7 +130,7 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 
 ### 4.1 Escenarios de lanzamiento
 
-Siete escenarios con dos recorridos cada uno: **14 pistas**.
+Doce escenarios y **14 pistas**: un recorrido por escenario y un segundo recorrido en dos de ellos, por definir.
 
 | Escenario | Elementos del recorrido | Peligro característico |
 |---|---|---|
@@ -140,11 +140,16 @@ Siete escenarios con dos recorridos cada uno: **14 pistas**.
 | Cocina | Mesada, bacha, cubiertos, especias | Hornallas encendidas por turnos y aceite |
 | Hospital | Pasillos, camillas, bandejas, tubos | Camillas en movimiento y puertas automáticas |
 | Barco | Cubierta, sogas, sala de máquinas, camarotes | El balanceo inclina la pista |
-| Patio de la casa | Manguera, macetas, pileta de lona, parrilla | Aspersores y cortadora de césped |
+| Patio con jardín | Mesa de jardín, muro, macetas, pileta de lona, parrilla | Aspersores y cortadora de césped |
+| Escuela | Pupitres, mochilas, útiles, pizarrón | Por definir |
+| Camping | Carpa, fogón, heladera portátil, troncos | Por definir |
+| Vereda | Baldosas, cordón, canteros, bancos | Por definir |
+| Sala de juguetes | Bloques, vías de tren, estantes, alfombra | Por definir |
+| Finca | Fardos, cercas, huerta, tractor | Por definir |
 
 El hospital se presenta en tono de juguete: sin pacientes sufriendo, sangre ni agujas utilizadas como arma.
 
-Candidatos para temporadas: garaje, escuela, supermercado, biblioteca, playa y aeropuerto.
+Candidatos para temporadas: garaje, supermercado, biblioteca, playa y aeropuerto.
 
 ### 4.2 Diseño de pista
 

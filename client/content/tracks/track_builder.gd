@@ -38,6 +38,11 @@ func create_world() -> SimWorld:
 	return SimWorld.new(get_world_3d().space)
 
 
+## Rampas y saltos ("at", "length", "half", "lateral"...; ver RAMPS en kitchen_road.gd).
+func ramps() -> Array[Dictionary]:
+	return []
+
+
 ## Cada pista arma aquí la curva, la geometría y los puntos de carrera.
 func _populate() -> void:
 	pass

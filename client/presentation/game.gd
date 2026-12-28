@@ -333,13 +333,15 @@ func _online_session() -> OnlineSession:
 ## Si hace falta, muestra la pantalla de carga y sigue con `next`. Cambiar la calidad obliga a
 ## compilar otra vez.
 func _load_first(next: Callable, track_id: String = "") -> bool:
-	var needed: Array = _settings.shader_key()
+	var id: String = _options.track_id if track_id.is_empty() else track_id
+	# Cada pista compila sus sombreadores.
+	var needed: Array = _settings.shader_key() + [id]
 	if _prepared == needed:
 		return false
 	var screen: LoadingScreen = LoadingScreen.new()
 	screen.audio = _audio
 	screen.settings = _settings
-	screen.track_id = _options.track_id if track_id.is_empty() else track_id
+	screen.track_id = id
 	screen.finished.connect(func() -> void:
 		_prepared = needed
 		next.call())
