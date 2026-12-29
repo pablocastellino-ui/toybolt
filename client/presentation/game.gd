@@ -1,5 +1,6 @@
 extends Node
-## Flujo del juego: preparación, opciones, carrera y resultados.
+## Flujo del juego: menú principal, preparación de un jugador, carrera y resultados; desde el
+## menú, en línea, grupo, tienda y opciones.
 ## Argumentos tras "--": --autopilot --category=ground|air|space --track=ID --drive-test
 ## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
 ## --bench (mide el dibujo; el resto de los argumentos son los de tools/visual_bench.gd)
@@ -8,6 +9,7 @@ extends Node
 
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
+const MenuScreen: GDScript = preload("res://ui/menu_screen.gd")
 const SetupScreen: GDScript = preload("res://ui/setup_screen.gd")
 const ResultsScreen: GDScript = preload("res://ui/results_screen.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
@@ -32,6 +34,8 @@ var _options: RaceOptions = RaceOptions.new()
 var _settings: GraphicsSettings = GraphicsSettings.new()
 var _audio: AudioDirector
 var _screen: Node
+## Entrada del menú desde la que se abrió el grupo.
+var _group_entry: String = "friends"
 ## Ajustes con los que ya se compilaron los sombreadores.
 var _prepared: Array = []
 var _address: String = "127.0.0.1"
@@ -87,7 +91,7 @@ func _ready() -> void:
 	if _auto_connect:
 		start_online()
 	else:
-		show_setup()
+		show_menu()
 
 
 func _is_store_value(argument: String) -> bool:
@@ -115,21 +119,29 @@ func _process(delta: float) -> void:
 		_decliner.update(delta)
 
 
-func show_setup(focus_options: bool = false, focus_store: bool = false,
-		focus_group: bool = false) -> void:
+func show_menu(focus: String = "solo") -> void:
+	var screen: MenuScreen = MenuScreen.new()
+	screen.options = _options
+	screen.audio = _audio
+	screen.account = _account
+	screen.focus_entry = focus
+	screen.race_setup_requested.connect(show_setup)
+	screen.online_requested.connect(start_online)
+	screen.group_requested.connect(func(from: String) -> void:
+		_group_entry = from
+		show_group())
+	screen.store_requested.connect(show_store)
+	screen.options_requested.connect(show_options)
+	screen.invite_accepted.connect(accept_invite)
+	_show(screen)
+
+
+func show_setup() -> void:
 	var screen: SetupScreen = SetupScreen.new()
 	screen.options = _options
 	screen.audio = _audio
-	screen.focus_options = focus_options
-	screen.focus_store = focus_store
-	screen.focus_group = focus_group
-	screen.account = _account
-	screen.group_requested.connect(show_group)
-	screen.store_requested.connect(show_store)
-	screen.invite_accepted.connect(accept_invite)
-	screen.options_requested.connect(show_options)
 	screen.race_requested.connect(start_race)
-	screen.online_requested.connect(start_online)
+	screen.closed.connect(show_menu)
 	_show(screen)
 
 
@@ -137,7 +149,7 @@ func show_options() -> void:
 	var screen: OptionsScreen = OptionsScreen.new()
 	screen.settings = _settings
 	screen.audio = _audio
-	screen.closed.connect(show_setup.bind(true))
+	screen.closed.connect(show_menu.bind("options"))
 	_show(screen)
 
 
@@ -145,7 +157,7 @@ func show_store() -> void:
 	var screen: StoreScreen = StoreScreen.new()
 	screen.account = _account
 	screen.audio = _audio
-	screen.closed.connect(show_setup.bind(false, true))
+	screen.closed.connect(show_menu.bind("store"))
 	_show(screen)
 
 
@@ -154,7 +166,7 @@ func show_group() -> void:
 	screen.social = _social()
 	screen.options = _options
 	screen.audio = _audio
-	screen.closed.connect(show_setup.bind(false, false, true))
+	screen.closed.connect(func() -> void: show_menu(_group_entry))
 	screen.friends_requested.connect(show_friends)
 	screen.invite_accepted.connect(accept_invite)
 	_show(screen)
@@ -184,14 +196,14 @@ func accept_invite(entry: Dictionary) -> void:
 func _join_invite(entry: Dictionary) -> void:
 	await _social().accept_invite(entry)
 	# Mientras tanto pudo empezar una carrera.
-	if _screen is SetupScreen or _screen is GroupScreen:
+	if _screen is MenuScreen or _screen is SetupScreen or _screen is GroupScreen:
 		show_group()
 
 
 # RF-42: al abrir el juego desde una invitación, se ofrece enseguida.
 func _offer_startup_invite() -> void:
 	if Time.get_ticks_msec() > _offer_until or _prompt != null or not _account.is_online() \
-			or not _screen is SetupScreen:
+			or not (_screen is MenuScreen or _screen is SetupScreen):
 		return
 	for entry: Dictionary in _social().pending_invites():
 		if entry["source"] == "store":
@@ -304,7 +316,7 @@ func start_race() -> void:
 	race.settings = _settings
 	race.finished.connect(show_results)
 	race.restart_requested.connect(start_race)
-	race.quit_requested.connect(show_setup)
+	race.quit_requested.connect(show_menu)
 	_show(race)
 
 
@@ -326,7 +338,7 @@ func _online_session() -> OnlineSession:
 	session.options = _options
 	session.audio = _audio
 	session.settings = _settings
-	session.exit_requested.connect(show_setup)
+	session.exit_requested.connect(show_menu.bind("online"))
 	return session
 
 
@@ -372,7 +384,8 @@ func show_results(rows: Array[Dictionary]) -> void:
 func _show(screen: Node) -> void:
 	_close_prompt()
 	get_tree().paused = false
-	if screen is SetupScreen or screen is GroupScreen or screen is FriendsScreen:
+	if screen is MenuScreen or screen is SetupScreen or screen is GroupScreen \
+			or screen is FriendsScreen:
 		_match_id = ""
 	if _screen != null:
 		_audio.stop_race_sounds()

@@ -9,7 +9,7 @@ const InviteLink: GDScript = preload("res://platform/invite_link.gd")
 const ExternalText: GDScript = preload("res://platform/external_text.gd")
 const StoreScreen: GDScript = preload("res://ui/store_screen.gd")
 const FriendsScreen: GDScript = preload("res://ui/friends_screen.gd")
-const SetupScreen: GDScript = preload("res://ui/setup_screen.gd")
+const MenuScreen: GDScript = preload("res://ui/menu_screen.gd")
 const GroupScreen: GDScript = preload("res://ui/group_screen.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
@@ -212,11 +212,11 @@ func test_screens_survive_requests_in_flight() -> void:
 	platform.add_invite("i1", "group:t1")
 	var account: Account = _account(platform, Stubs.Http.new())
 	var audio: AudioDirector = _add(AudioDirector.new()) as AudioDirector
-	var setup: SetupScreen = SetupScreen.new()
-	setup.options = RaceOptions.new()
-	setup.audio = audio
-	setup.account = account
-	_add(setup)
+	var menu: MenuScreen = MenuScreen.new()
+	menu.options = RaceOptions.new()
+	menu.audio = audio
+	menu.account = account
+	_add(menu)
 	await account.connect_account()
 	await _frames(3)
 	var store: StoreScreen = StoreScreen.new()

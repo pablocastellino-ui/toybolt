@@ -9,6 +9,7 @@ const Game: GDScript = preload("res://presentation/game.gd")
 const RaceView: GDScript = preload("res://presentation/race_view.gd")
 const OnlineSession: GDScript = preload("res://presentation/online_session.gd")
 const RaceOptions: GDScript = preload("res://presentation/race_options.gd")
+const MenuScreen: GDScript = preload("res://ui/menu_screen.gd")
 const SetupScreen: GDScript = preload("res://ui/setup_screen.gd")
 const GroupScreen: GDScript = preload("res://ui/group_screen.gd")
 const ResultsScreen: GDScript = preload("res://ui/results_screen.gd")
@@ -58,7 +59,7 @@ func _game() -> Game:
 	var game: Game = _add(Game.new()) as Game
 	game.set("_account", _account)
 	game.bind_social()
-	game.show_setup()
+	game.show_menu()
 	# Sin compilar sombreadores antes de cada carrera.
 	game.set("_prepared", game.get("_settings").shader_key() + ["test_track"])
 	game.get("_options").track_id = "test_track"
@@ -242,13 +243,13 @@ func test_group_screen_reflects_the_group() -> void:
 	assert_true(focused == screen.get("_ready_button"), "foco inicial")
 
 
-func test_without_store_there_is_no_group_button() -> void:
+func test_without_store_group_and_shop_are_disabled() -> void:
 	var game: Game = _add(Game.new()) as Game
 	await _frames(3)
-	assert_true(game.get("_account") == null and _screen(game) is SetupScreen, "como siempre")
-	var texts: Array = _screen(game).find_children("*", "Button", true, false).map(
-			func(button: Node) -> String: return (button as Button).text)
-	assert_true(not texts.has("Grupo") and not texts.has("Tienda"), str(texts))
+	assert_true(game.get("_account") == null and _screen(game) is MenuScreen, "menú")
+	var menu: MenuScreen = _screen(game)
+	for id: String in ["private", "store", "friends"]:
+		assert_true(menu.buttons[id].disabled, id)
 
 
 # La pantalla que se retira sigue recibiendo avisos hasta el final del fotograma: un error
@@ -265,6 +266,13 @@ func test_changing_screens_ignores_the_old_one() -> void:
 	game.show_setup()
 	_account.changed.emit()
 	assert_equal(_screen(game).get_script(), Game.SetupScreen, "preparación")
+	game.show_menu()
+	_account.social.handle_message({"type": "group", "group": null})
+	game.show_setup()
+	_account.changed.emit()
+	_account.social.handle_message({"type": "group", "group": null})
+	game.show_menu()
+	assert_equal(_screen(game).get_script(), Game.MenuScreen, "menú")
 	await _frames(2)
 
 

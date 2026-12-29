@@ -1,5 +1,5 @@
 extends PanelContainer
-## Cuenta, grupo actual e invitaciones, a un costado de la preparación.
+## Cuenta, grupo actual e invitaciones, sobre el menú principal; solo se ve si pide atención.
 
 signal invite_accepted(entry: Dictionary)
 ## Cambiaron los botones visibles.
@@ -54,7 +54,7 @@ func _ready() -> void:
 	UiStyle.primary(_accept)
 	_reject = _button(_invite, "Rechazar", func() -> void:
 		account.social.reject_invite(_entry))
-	_label(_invite, 20, UiStyle.SECONDARY).text = "Desde «Un jugador», pulsa derecha."
+	_label(_invite, 20, UiStyle.SECONDARY).text = "Desde la lista, pulsa derecha."
 	account.changed.connect(_refresh)
 	account.store_changed.connect(_refresh)
 	account.invites_changed.connect(_refresh)
@@ -70,6 +70,13 @@ func first_button() -> Button:
 	if _invite.visible:
 		return _accept
 	return _retry if _retry.visible else null
+
+
+## Botón de la pantalla al que se vuelve con izquierda.
+func set_home(control: Control) -> void:
+	home = control
+	for button: Button in [_retry, _accept, _reject]:
+		button.focus_neighbor_left = button.get_path_to(home)
 
 
 func _refresh() -> void:
@@ -98,10 +105,12 @@ func _refresh() -> void:
 	if _invite.visible:
 		_entry = pending[0]
 		_invite_text.text = "%s te invita a su grupo" % _entry["name"]
+	visible = _invite.visible or _retry.visible or _problem.visible or _refund.visible
 	if inside and not focused.is_visible_in_tree():
 		UiStyle.focus_later(home)
-	for button: Button in [_retry, _accept, _reject]:
-		button.focus_neighbor_left = button.get_path_to(home)
+	set_home(home)
+	# Se encoge si ahora muestra menos.
+	reset_size.call_deferred()
 	focus_changed.emit()
 
 

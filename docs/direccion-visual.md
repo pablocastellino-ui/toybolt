@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.8 (borrador para revisión) |
-| Fecha | 27/12/2026 |
+| Versión | 0.9 (borrador para revisión) |
+| Fecha | 29/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-84), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
 Define la paleta y las referencias del acabado **juguete realista**. Los colores son puntos de partida: se confirman con la prueba P5.
@@ -219,6 +219,8 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 ## 10. Interfaz con aspecto de empaque
 
 - **Menús:** cartón impreso, etiquetas, troqueles y blísteres. El garaje presenta cada vehículo como un juguete en su caja.
+- **Menú principal, «El blíster»:** la pantalla es el cartón de un juguete colgado en la tienda. A la izquierda va la lista sobre el cartón, en el color del vehículo elegido, oscurecido hasta un contraste de 5:1 con el texto crema. A la derecha, el vehículo en 3D dentro de su burbuja de plástico, con su nombre, su número y sus estadísticas. La opción enfocada es amarilla con texto tinta. El garaje se abre en el mismo lugar, para ver los cambios en el blíster.
+- **Tipografías del menú principal:** Bowlby One para el nombre del juego y Barlow Condensed para el resto, ambas con licencia OFL. Las demás pantallas siguen con la fuente de Godot.
 - **HUD de carrera:** simple y limpio, sin texturas de cartón, para no competir con la pista.
 - **Medidor de daño:** barra que se llena en degradé de verde `#4CC98F` a amarillo `#FFC91F` y rojo `#E23B2E`, con el porcentaje escrito y una marca crema en el valor actual.
 - Las texturas quedan detrás del texto y conservan los contrastes de la sección 5.

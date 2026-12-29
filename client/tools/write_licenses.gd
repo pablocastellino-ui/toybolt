@@ -1,6 +1,14 @@
 extends SceneTree
-## Escribe las licencias de Godot y de sus componentes, que deben acompañar al juego.
+## Escribe las licencias de Godot, de sus componentes y de las tipografías, que deben acompañar
+## al juego.
 ## Argumento tras "--": ruta del archivo.
+
+
+## Nombre y licencia OFL de cada tipografía del juego.
+const FONT_LICENSES: Dictionary[String, String] = {
+	"Bowlby One": "res://assets/fonts/BowlbyOne-OFL.txt",
+	"Barlow Condensed": "res://assets/fonts/BarlowCondensed-OFL.txt",
+}
 
 
 func _initialize() -> void:
@@ -22,5 +30,12 @@ func _initialize() -> void:
 	var licenses: Dictionary = Engine.get_license_info()
 	for name: String in licenses:
 		file.store_string("\n---- %s ----\n%s\n" % [name, licenses[name]])
+	for font: String in FONT_LICENSES:
+		var text: String = FileAccess.get_file_as_string(FONT_LICENSES[font])
+		if text.is_empty():
+			printerr("Falta la licencia de %s" % font)
+			quit(1)
+			return
+		file.store_string("\n---- Tipografía %s ----\n%s\n" % [font, text])
 	file.close()
 	quit()

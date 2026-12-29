@@ -473,7 +473,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 
 Medidos en P5 en el equipo recomendado; falta confirmarlos en el equipo mínimo. El juego empieza en Alta.
 
-La pantalla de opciones se abre desde la preparación y desde la pausa, donde los cambios se ven al momento. Elegir un nivel fija sombras, reflejos, antialiasing y escala de resolución; después cada uno se cambia por separado. La oclusión de contacto, la cantidad de partículas, la niebla, el reflejo del agua, el filtro de sombras y la dispersión bajo la superficie siguen al nivel. Los destellos (RF-75) se ajustan aparte: 0, 50 o 100 %, y atenúan la luz de las explosiones; en Baja no hay esa luz. Todo se guarda en `user://options.json`; un archivo dañado o de otra versión da los valores iniciales.
+La pantalla de opciones se abre desde el menú principal y desde la pausa, donde los cambios se ven al momento. Elegir un nivel fija sombras, reflejos, antialiasing y escala de resolución; después cada uno se cambia por separado. La oclusión de contacto, la cantidad de partículas, la niebla, el reflejo del agua, el filtro de sombras y la dispersión bajo la superficie siguen al nivel. Los destellos (RF-75) se ajustan aparte: 0, 50 o 100 %, y atenúan la luz de las explosiones; en Baja no hay esa luz. Todo se guarda en `user://options.json`; un archivo dañado o de otra versión da los valores iniciales.
 
 | Ajuste | Baja | Media | Alta |
 |---|---|---|---|

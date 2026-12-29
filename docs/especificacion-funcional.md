@@ -434,6 +434,8 @@ Inicio
 
 Desde Resultados se puede repetir, cambiar de vehículo o volver al menú con el mismo grupo.
 
+Las entradas cuya función todavía no está disponible se ven atenuadas, con la palabra «Próximamente», y no reciben el foco.
+
 ### 12.2 Información en carrera
 
 Posición, vuelta, tiempo, powerups disponibles, daño, minimapa, velocidad y avisos de ataque. En vehículos voladores se agrega el nivel de altura.

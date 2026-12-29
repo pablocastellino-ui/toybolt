@@ -8,6 +8,10 @@ const SECONDARY: Color = Color("#A9B4C0")
 const ERROR: Color = Color("#FF6B57")
 const OK: Color = Color("#4CC98F")
 const CARDBOARD: Color = Color("#B39670")
+## Tipografías del menú principal (licencia OFL, en assets/fonts).
+const TITLE_FONT: FontFile = preload("res://assets/fonts/BowlbyOne-Regular.ttf")
+const TEXT_FONT: FontFile = preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
+const BOLD_FONT: FontFile = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 
 
 static func theme() -> Theme:
@@ -29,6 +33,13 @@ static func theme() -> Theme:
 	theme.set_stylebox("focus", "LineEdit", focus)
 	theme.set_color("font_color", "LineEdit", CREAM)
 	return theme
+
+
+## El tema común con la tipografía del menú principal.
+static func menu_theme() -> Theme:
+	var result: Theme = theme()
+	result.default_font = TEXT_FONT
+	return result
 
 
 ## Menos margen en los botones y letra menor, para las pantallas con muchas filas.
