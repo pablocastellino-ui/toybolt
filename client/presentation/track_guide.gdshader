@@ -7,6 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform float spacing = 24.0;
 uniform float speed = 0.7;
 uniform float pulse_opacity = 0.24;
+uniform float contrast = 1.0;
 
 void fragment() {
 	float along = (UV.y + 14.0 - abs(UV.x) * 0.7) / spacing;
@@ -17,5 +18,5 @@ void fragment() {
 	// De lejos las franjas no se distinguen: se apagan antes de titilar.
 	band *= 1.0 - smoothstep(0.2, 0.5, soft);
 	ALBEDO = COLOR.rgb;
-	ALPHA = clamp(COLOR.a + band * pulse_opacity * UV2.x, 0.0, 1.0);
+	ALPHA = clamp((COLOR.a + band * pulse_opacity * UV2.x) * contrast, 0.0, 1.0);
 }

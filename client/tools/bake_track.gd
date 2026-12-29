@@ -12,6 +12,8 @@ const Colors: GDScript = preload("res://content/tracks/kitchen/kitchen_colors.gd
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const Dressing: GDScript = preload("res://tools/kitchen_dressing.gd")
+const Ceiling: GDScript = preload("res://tools/kitchen_ceiling.gd")
+const Probes: GDScript = preload("res://tools/kitchen_probes.gd")
 
 const MESH_DIR: String = "res://content/tracks/kitchen/kitchen_baked_meshes"
 const TEXTURE_PATH: String = "res://assets/kitchen/textures/%s_%s.png"
@@ -19,7 +21,8 @@ const TEXTURE_PATH: String = "res://assets/kitchen/textures/%s_%s.png"
 ## Familias de material: unidades que cubre la textura, rugosidad, metálico y barniz.
 const FAMILIES: Dictionary[String, Dictionary] = {
 	"floor": {"units": 48.0, "roughness": 0.35, "metallic": 0.0, "clearcoat": 0.0},
-	"wood": {"units": 24.0, "roughness": 0.45, "metallic": 0.0, "clearcoat": 0.2},
+	"wood": {"units": 24.0, "roughness": 0.45, "metallic": 0.0, "clearcoat": 0.2,
+			"clearcoat_roughness": 0.5},
 	"paper": {"units": 16.0, "roughness": 0.9, "metallic": 0.0, "clearcoat": 0.0},
 	"steel": {"units": 16.0, "roughness": 0.35, "metallic": 1.0, "clearcoat": 0.0},
 	"plaster": {"units": 32.0, "roughness": 0.95, "metallic": 0.0, "clearcoat": 0.0},
@@ -30,6 +33,8 @@ const FAMILIES: Dictionary[String, Dictionary] = {
 	"plastic": {"units": 16.0, "roughness": 0.35, "metallic": 0.0, "clearcoat": 0.25},
 	"water": {"units": 24.0, "roughness": 0.06, "metallic": 0.0, "clearcoat": 0.0},
 }
+## Barniz de las familias que no indican otro. En la madera, el sol dejaba una mancha blanca.
+const CLEARCOAT_ROUGHNESS: float = 0.2
 ## Las baldosas claras al sol se quemaban.
 const FLOOR_ALBEDO: float = 0.8
 ## Relleno horneado bajo la mesa: posiciones en planta, altura y valores.
@@ -37,7 +42,7 @@ const UNDER_TABLE_X: Array[float] = [-240.0, -170.0, -100.0, -30.0, 40.0, 95.0]
 const UNDER_TABLE_Z: Array[float] = [80.0, 175.0]
 const UNDER_TABLE_HEIGHT: float = 22.0
 const UNDER_TABLE_RANGE: float = 80.0
-const UNDER_TABLE_ENERGY: float = 1.35
+const UNDER_TABLE_ENERGY: float = 1.8
 ## Colores (hex sin #) de cada familia; los que no figuran son "painted".
 const FAMILY_COLORS: Dictionary[String, Array] = {
 	"wood": ["b98a5e", "8c6b4e", "d2b48c", "ad8057"],
@@ -114,7 +119,9 @@ func _initialize() -> void:
 	_add_floor(baked)
 	_save_blocks(baked)
 	_add_dressing(baked, props)
+	Ceiling.add(baked)
 	_add_light_nodes(baked)
+	Probes.add(baked)
 	var packed := PackedScene.new()
 	_own(baked, baked)
 	var error: Error = packed.pack(baked)
@@ -756,7 +763,7 @@ func _material(family: String) -> StandardMaterial3D:
 	material.metallic = data["metallic"]
 	material.clearcoat_enabled = data["clearcoat"] > 0.0
 	material.clearcoat = data["clearcoat"]
-	material.clearcoat_roughness = 0.2
+	material.clearcoat_roughness = data.get("clearcoat_roughness", CLEARCOAT_ROUGHNESS)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	# La calzada son láminas: se ven de ambos lados.
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -825,7 +832,7 @@ func _add_under_table_lights(baked: Node3D) -> void:
 			baked.add_child(light, true)
 
 
-# Luces, ambiente, sondas y LightmapGI: quedan en la escena, con el mismo ajuste horneado.
+# Luces, ambiente, sondas de luz y LightmapGI: quedan en la escena, con el mismo ajuste horneado.
 func _add_light_nodes(baked: Node3D) -> void:
 	var lights := Node3D.new()
 	_track.add_lights(lights)
@@ -845,7 +852,7 @@ func _add_light_nodes(baked: Node3D) -> void:
 	lightmap.max_texture_size = 4096
 	lightmap.environment_mode = LightmapGI.ENVIRONMENT_MODE_CUSTOM_COLOR
 	lightmap.environment_custom_color = Color(0.8, 0.8, 0.84)
-	lightmap.environment_custom_energy = 2.2
+	lightmap.environment_custom_energy = 1.5
 	lightmap.bounce_indirect_energy = 2.0
 	lightmap.generate_probes_subdiv = LightmapGI.GENERATE_PROBES_SUBDIV_8
 	baked.add_child(lightmap)
@@ -859,12 +866,3 @@ func _add_light_nodes(baked: Node3D) -> void:
 			probe.position = track.point_at(offset) + Vector3.UP * height
 			baked.add_child(probe, true)
 		offset += 20.0
-
-	for x: float in [-130.0, 30.0]:
-		var reflection := ReflectionProbe.new()
-		reflection.position = Vector3(x, 14.0, 175.0)
-		reflection.size = Vector3(160.0, 32.0, 70.0)
-		reflection.box_projection = true
-		reflection.update_mode = ReflectionProbe.UPDATE_ONCE
-		reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-		baked.add_child(reflection, true)

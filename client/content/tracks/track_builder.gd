@@ -13,6 +13,8 @@ const SPAWN_COUNT: int = 16
 const CHECKPOINT_SPACING: float = 180.0
 ## Capa visual 18: el agua y lo que queda debajo. La cámara del reflejo no la ve.
 const NO_REFLECTION_LAYER: int = 1 << 17
+## Capa de dibujo 19: lo que capturan las sondas de reflejo de la Cocina.
+const REFLECTION_PROBE_LAYER: int = 1 << 18
 ## Energía de las lámparas encendidas (supera el umbral del resplandor).
 const GLOW_ENERGY: float = 3.0
 ## Alturas de las cápsulas sobre la curva: la primera para autos y el resto para los

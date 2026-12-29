@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.9 (borrador para revisión) |
+| Versión | 0.10 (borrador para revisión) |
 | Fecha | 29/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-84), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
@@ -82,11 +82,11 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 | Vereda | Baldosa `#B7AB97` | Asfalto `#7E7F80` | Rojo toldo `#B0503C` | Mañana de sol, 5.000 K |
 | Finca | Pasto `#8A9150` | Heno `#CDA95C` | Rojo galpón `#9C4A38` | Tarde dorada, 4.300 K |
 
-**Recorrido virtual (RF-85).** La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
+**Recorrido virtual (RF-85).** En la Cocina, la opacidad se multiplica por 1,4 por sus superficies claras. La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
 
 **Saltos.** Las rampas y sus recepciones son piezas de plástico naranja apagado `#B9683F`, con huellas de goma, rayones a lo largo y polvo en los bordes. Lo que se salta es un objeto del escenario: en la Cocina, un repasador, una fuente con agua o una tabla. Los objetos grandes de alrededor (tostadora, pava, frascos, jarra) van a tamaño real y lejos de la calzada: dan la escala sin tapar la carrera. Detalle en [flujo-pistas.md](flujo-pistas.md).
 
-**Luz de la Cocina.** A la mañana por la ventana se suman lámparas cálidas: tiras bajo las alacenas (2.700 K) y la colgante de la mesa (3.000 K).
+**Luz de la Cocina.** A la mañana por la ventana se suman lámparas cálidas: tiras bajo las alacenas (2.700 K) y la colgante de la mesa (3.000 K). El sol manda: marca sombras bajo los autos y los objetos, y el relleno es bajo. El techo es crema, con molduras y un plafón encendido, y se refleja en las carrocerías.
 
 **Imagen de carrera.** Tonos ACES con exposición 0,85 y blanco 6: con más exposición, la mesada al sol lava la guía (RF-85). El resplandor queda reservado para lo que emite luz (ventana, lámparas, faros, fuego): una carrocería o una mesa iluminada no debe brillar. La niebla es apenas visible y cálida, y nunca tapa rivales ni curvas (RF-81).
 
@@ -120,7 +120,7 @@ Valores iniciales de `StandardMaterial3D`.
 | Cromo | 1 | 0,12 | 0 |
 | Plástico usado de las rampas | 0 | 0,26 a 0,75 | 0,25 |
 | Goma | 0 | 0,85 | 0 |
-| Madera barnizada (escenario) | 0 | 0,45 | 0,2 |
+| Madera barnizada (escenario; barniz con rugosidad 0,5 para que el sol no deje una mancha) | 0 | 0,45 | 0,2 |
 
 Los autos rojo, azul, violeta y blanco llevan escamas de metal muy sutiles, como una miniatura de colección; los valores están en [flujo-autos.md](flujo-autos.md). El resto del metal pintado no es metálico en la superficie: solo muestra metal donde la pintura saltó. El desgaste es de **uso leve**, sin cubrir más del 10 % del vehículo. El auto actual es de colección: tiene pelos de lustrado, polvo en las uniones y huellas en los vidrios, casi sin pintura saltada.
 

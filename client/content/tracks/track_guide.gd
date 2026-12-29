@@ -23,7 +23,9 @@ var _tool: SurfaceTool = SurfaceTool.new()
 
 
 ## ramps: {start, length, height, half, lateral}, con start en distancia sobre la curva.
-func build(builder: TrackBuilder, ramps: Array[Dictionary]) -> MeshInstance3D:
+## contrast: multiplica la opacidad, para suelos claros al sol.
+func build(builder: TrackBuilder, ramps: Array[Dictionary],
+		contrast: float = 1.0) -> MeshInstance3D:
 	_builder = builder
 	_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_add_lane()
@@ -36,6 +38,7 @@ func build(builder: TrackBuilder, ramps: Array[Dictionary]) -> MeshInstance3D:
 	# Entero en la vuelta: sin salto de las franjas en la meta.
 	var length: float = builder.definition.length()
 	material.set_shader_parameter("spacing", length / roundf(length / PULSE_SPACING))
+	material.set_shader_parameter("contrast", contrast)
 	# Antes que el resto de lo transparente: humo, cápsulas y pegamento van encima.
 	material.render_priority = -10
 	_tool.set_material(material)

@@ -52,6 +52,8 @@ const BAKED_SCENE: String = "res://content/tracks/kitchen/kitchen_baked.tscn"
 const BAKED_LAYOUT: String = "res://content/tracks/%s/%s_baked.scn"
 ## Ajustes de dibujo (tonos, resplandor, niebla, sombras y agua); también solo en el cliente.
 const RENDER_FIXER: String = "res://presentation/render_pipeline_fixer.gd"
+## La madera y la piedra claras al sol lavan la guía (RF-85).
+const GUIDE_CONTRAST: float = 1.4
 
 
 @export var track_id: String = "kitchen"
@@ -156,7 +158,7 @@ func _add_guide() -> void:
 		var placed: Dictionary = ramp.duplicate()
 		placed["start"] = Road.ramp_start(definition, ramp)
 		marks.append(placed)
-	TrackGuide.new().build(self, marks)
+	TrackGuide.new().build(self, marks, GUIDE_CONTRAST)
 
 
 ## Mañana cálida (4.500 K) desde la ventana del este, con relleno suave.
@@ -166,7 +168,7 @@ func add_lights(parent: Node3D) -> void:
 	environment.background_color = Color("#B9C4CC")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.8, 0.8, 0.84)
-	environment.ambient_light_energy = 0.52
+	environment.ambient_light_energy = 0.42
 	# El cielo no se ve: solo da reflejos al cromo y al plástico.
 	var sky_material := ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color("#CBD3DA")
@@ -182,7 +184,9 @@ func add_lights(parent: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, 62.0, 0.0)
 	sun.light_color = Color(1.0, 0.89, 0.77)
-	sun.light_energy = 0.7
+	sun.light_energy = 1.6
+	# El rebote no crece tanto como el sol: así se marcan las sombras.
+	sun.light_indirect_energy = 0.6
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 220.0
 	# Indirecta horneada; directa y sombras en tiempo real, también sobre los autos.
@@ -191,7 +195,7 @@ func add_lights(parent: Node3D) -> void:
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-30.0, -120.0, 0.0)
 	fill.light_color = Color(0.8, 0.86, 1.0)
-	fill.light_energy = 0.22
+	fill.light_energy = 0.15
 	fill.light_bake_mode = Light3D.BAKE_STATIC
 	parent.add_child(fill)
 	_add_lamps(parent)

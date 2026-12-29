@@ -136,4 +136,7 @@ static func _add_hanging(builder: TrackBuilder) -> void:
 			continue
 		var bottom: Vector3 = builder.at(offset, data[1], 10.0)
 		builder.add_cylinder(bottom + Vector3.UP * 2.0, 1.6, 4.0, Colors.WOOD, true, 2.4)
-		builder.add_cylinder(bottom + Vector3.UP * 34.0, 0.15, 60.0, Colors.INK, false)
+		# El hilo llega al techo.
+		var thread: float = Counter.CEILING - bottom.y - 4.0
+		builder.add_cylinder(bottom + Vector3.UP * (4.0 + thread * 0.5), 0.15, thread,
+				Colors.INK, false)

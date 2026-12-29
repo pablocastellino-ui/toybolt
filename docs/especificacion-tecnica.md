@@ -462,7 +462,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Powerups y efectos | Cápsulas, misil, pegamento, pila, banda, canicas, imán, resorte y reloj en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
 | Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
-| Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales. El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
+| Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales; en la Cocina cubren todo el circuito y solo capturan la escena horneada (capa de dibujo 19). El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
 | Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. Las rampas de salto y los objetos grandes salen de `jumps.glb`. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz. Con `-Track <id>` hornea una pista temática, con los modelos de su `.glb` y las texturas compartidas de `client/assets/tracks/` |
 | Ajustes de imagen | `render_pipeline_fixer.gd` los aplica al cargar la pista, solo en el cliente: ACES, resplandor, niebla volumétrica, sombras del sol, agua y oclusión de los materiales. Asigna valores fijos: aplicarlo dos veces da lo mismo. La vitrina conserva su propio ambiente (AgX) |
 | Agua y reflejo plano | `planar_reflection.gd` dibuja la escena desde una cámara espejo en un `SubViewport` HDR, solo mientras el agua está en pantalla. La capa de dibujo 18 excluye el agua y lo que está debajo. Las cáusticas (`caustics.gdshader`) comparten su reloj. Detalle en [flujo-pistas.md](flujo-pistas.md) |
@@ -488,6 +488,8 @@ La pantalla de opciones se abre desde el menú principal y desde la pausa, donde
 | Dispersión bajo la superficie | No | Media | Alta |
 | GPU por fotograma a 1080p, salida de Cocina con 8 autos (mediana) | 2,0 ms | 4,3 ms | 7,0 ms |
 | Memoria de video | 1.054 MB | 1.232 MB | 1.419 MB |
+
+Con las sondas en todo el circuito, el techo y 16 autos, la Cocina suma entre 0,4 y 0,6 ms de GPU en Alta (de 8,2 a 8,6 ms y de 8,8 a 9,4 ms en dos mediciones); en Baja y Media la diferencia queda dentro del ruido, y la memoria no cambia. Medido el 29/12/2026 con otros procesos en marcha.
 
 Antes de las correcciones visuales, la misma medición de 8 segundos daba 1,5, 2,8 y 3,8 ms de GPU, y 1.009, 1.129 y 1.262 MB.
 

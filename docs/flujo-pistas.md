@@ -92,12 +92,16 @@ Los objetos grandes (taza, jarra, frasco, tostadora, pava, cuchara, pote de uten
 
 | Luz | Nodo | Color | `Energy` | `Bake Mode` |
 |---|---|---|---:|---|
-| Sol por la ventana, 4.500 K | `DirectionalLight3D` (-48°, 62°) | `(1.0, 0.89, 0.77)` | 0,7 | `Dynamic` |
-| Relleno de cielo | `DirectionalLight3D` (-30°, -120°) | `(0.8, 0.86, 1.0)` | 0,22 | `Static` |
+| Sol por la ventana, 4.500 K | `DirectionalLight3D` (-48°, 62°) | `(1.0, 0.89, 0.77)` | 1,6; `Indirect Energy` 0,6 | `Dynamic` |
+| Relleno de cielo | `DirectionalLight3D` (-30°, -120°) | `(0.8, 0.86, 1.0)` | 0,15 | `Static` |
 | Bajo cada alacena, 2.700 K (2) | `SpotLight3D`, `Range` 45, `Angle` 70° | `(1.0, 0.66, 0.34)` | 7 | `Static` |
 | Lámpara de mesa, 3.000 K | `OmniLight3D`, `Range` 90 | `(1.0, 0.71, 0.42)` | 2 | `Static` |
 
 - Las lámparas cálidas solo se hornean: no cuestan nada por fotograma y los autos las reciben por las sondas. De día se notan bajo las alacenas y en la pantalla de la lámpara; más energía sobre la mesa lava la madera.
+- **Sol fuerte y relleno bajo.** El ambiente del horneado va en 1,5 (antes 2,2): con más relleno, las sombras bajo los autos y los objetos desaparecen. Bajo la mesa, el rebote horneado va en 1,8 para que la calzada no quede negra.
+- **Sondas de reflejo:** `kitchen_probes.gd` reparte 19 cajas por piso, mesa y mesada, y una prueba comprueba que cubran los tres recorridos. Se dibujan una sola vez y solo capturan la capa 19 (la escena horneada), sin autos, cápsulas ni guía. Fuera de ellas los autos reflejan un cielo genérico y la pintura se ve lavada.
+- **Techo:** `kitchen_ceiling.gd` agrega cielorraso, molduras y plafón. Es solo visual: no choca, no da sombra y no se hornea, porque el relleno del horneado entra desde arriba. Su claridad está pintada por vértice, y el plafón brilla pero no ilumina.
+- **Guía:** en la Cocina lleva 1,4 veces la opacidad normal (`GUIDE_CONTRAST`), porque la madera y la piedra claras la lavan (RF-85).
 - **`LightmapGI`, no `SDFGI` ni `VoxelGI`.** El escenario no se mueve y el horneado da rebote de calidad. `SDFGI` filtra luz por láminas finas y `VoxelGI` cubriría 680 unidades con vóxeles demasiado grandes.
 - `Tonemap Mode` es `ACES`, con `Exposure` 0,85 y `White` 6. No se hornea: lo asigna `render_pipeline_fixer.gd`.
 - En carrera no hay desenfoque ni corte lateral: tapan rivales y quitan el control (RF-81).

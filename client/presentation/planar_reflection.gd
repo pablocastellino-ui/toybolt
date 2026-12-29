@@ -142,7 +142,8 @@ func _process(_delta: float) -> void:
 			nearest = minf(nearest, (corner - _camera.global_position).dot(forward))
 	_camera.near = clampf(nearest - NEAR_MARGIN, main.near, main.far * 0.5)
 	_camera.far = main.far
-	_camera.cull_mask = reflection_mask & main.cull_mask & ~TrackBuilder.NO_REFLECTION_LAYER
+	_camera.cull_mask = reflection_mask & main.cull_mask \
+			& ~(TrackBuilder.NO_REFLECTION_LAYER | TrackBuilder.REFLECTION_PROBE_LAYER)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 

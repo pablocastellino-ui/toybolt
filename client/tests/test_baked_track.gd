@@ -52,6 +52,34 @@ func _check_lighting(id: String) -> void:
 	track.free()
 
 
+## Fuera de una sonda, los autos reflejan un cielo genérico y la pintura se ve lavada.
+func test_reflection_probes_cover_the_track() -> void:
+	for id: String in TrackRegistry.layouts("kitchen"):
+		_check_probes(id)
+
+
+func _check_probes(id: String) -> void:
+	var scene: Node = (load(Kitchen.baked_path(id)) as PackedScene).instantiate()
+	var zones: Array[AABB] = []
+	for node: Node in scene.find_children("*", "ReflectionProbe"):
+		var probe := node as ReflectionProbe
+		zones.append(AABB(probe.position - probe.size * 0.5, probe.size))
+		assert_equal(probe.cull_mask, TrackBuilder.REFLECTION_PROBE_LAYER,
+				"%s: la sonda captura autos o guía" % id)
+	assert_true(scene.has_node(^"Techo"), "%s: sin techo" % id)
+	scene.free()
+	var track: Kitchen = TrackRegistry.scene(id).instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(track)
+	var definition: TrackDefinition = track.build()
+	var offset: float = 0.0
+	while offset < definition.length():
+		var spot: Vector3 = definition.point_at(offset) + Vector3.UP
+		assert_true(zones.any(func(zone: AABB) -> bool: return zone.has_point(spot)),
+				"%s: sin reflejos en %s" % [id, spot])
+		offset += 10.0
+	track.free()
+
+
 ## Las medidas de los saltos están en kitchen_road.gd y en build_jumps.py: lo que se ve tiene
 ## que coincidir con lo que se pisa.
 func test_jump_models_match_their_collision() -> void:

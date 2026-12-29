@@ -16,6 +16,8 @@ const SOUTH: float = 96.0
 ## Alacenas: centro sobre el eje X y altura de su base sobre la mesada.
 const CABINETS: Array[float] = [140.0, -124.0]
 const CABINET_LIFT: float = 14.0
+## Igual que Room.HEIGHT, que no se puede precargar aquí: depende de este script.
+const CEILING: float = 110.0
 
 
 static func build(builder: TrackBuilder) -> void:
@@ -107,4 +109,7 @@ static func _add_hanging(builder: TrackBuilder) -> void:
 static func _add_utensil(builder: TrackBuilder, bottom: Vector3) -> void:
 	builder.add_cylinder(bottom + Vector3.UP * 1.5, 2.3, 3.0, Colors.STEEL)
 	builder.add_cylinder(bottom + Vector3.UP * 11.0, 0.6, 16.0, Colors.WOOD_DARK, false)
-	builder.add_cylinder(bottom + Vector3.UP * 30.0, 0.15, 24.0, Colors.INK, false)
+	# El hilo llega al techo.
+	var thread: float = CEILING - bottom.y - 18.0
+	builder.add_cylinder(bottom + Vector3.UP * (18.0 + thread * 0.5), 0.15, thread, Colors.INK,
+			false)
