@@ -37,8 +37,12 @@ static func load_meshes(path: String = PROPS) -> Dictionary[String, Mesh]:
 	return result
 
 
-static func add_loose(root: Node3D, meshes: Dictionary[String, Mesh]) -> void:
+## En los otros recorridos se quita lo que caería sobre la calzada.
+static func add_loose(root: Node3D, meshes: Dictionary[String, Mesh],
+		track: TrackDefinition) -> void:
 	for data: Array in LOOSE:
+		if Road.clearance(track, Vector3(data[1].x, 0.0, data[1].y)) < ROAD_CLEARANCE:
+			continue
 		var node := MeshInstance3D.new()
 		node.name = data[0]
 		node.mesh = meshes[data[0]]

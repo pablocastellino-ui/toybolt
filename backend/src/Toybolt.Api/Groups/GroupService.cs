@@ -30,13 +30,13 @@ public sealed class GroupService(
     private static readonly string[] Categories = ["ground", "air", "space"];
     private static readonly string[] Environments =
     [
-        "backyard", "bedroom", "hospital", "school", "playroom", "camping", "park", "sidewalk", "square", "farm",
-        "ship",
+        "kitchen", "backyard", "bedroom", "hospital", "school", "playroom", "camping", "park", "sidewalk", "square",
+        "farm", "ship",
     ];
-    // Cada ambiente tiene tres recorridos: el propio, _2 y _3. La Cocina tiene uno.
+    // Cada ambiente tiene tres recorridos: el propio, _2 y _3.
     private static readonly string[] Tracks =
     [
-        PublicRace.Track, .. Environments.SelectMany(id => new[] { id, $"{id}_2", $"{id}_3" }), "test_track",
+        .. Environments.SelectMany(id => new[] { id, $"{id}_2", $"{id}_3" }), "test_track",
     ];
 
     private sealed record Locked(Party Party, List<PartyMember> Members);

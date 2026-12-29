@@ -1,7 +1,8 @@
 extends SceneTree
 ## Genera la escena visual de la Cocina (sin colisiones ni scripts) lista para hornear la luz.
-## Uso: godot --path client --script res://tools/bake_track.gd (con ventana: lee mallas y
-## texturas de la GPU). El horneado lo hace addons/bake_track; ver tools/bake_track.ps1.
+## Uso: godot --path client --script res://tools/bake_track.gd [-- --track=kitchen_2]
+## (con ventana: lee mallas y texturas de la GPU). El horneado lo hace addons/bake_track; ver
+## tools/bake_track.ps1.
 
 const Kitchen: GDScript = preload("res://content/tracks/kitchen/kitchen_track.gd")
 const Room: GDScript = preload("res://content/tracks/kitchen/kitchen_room.gd")
@@ -9,6 +10,7 @@ const Road: GDScript = preload("res://content/tracks/kitchen/kitchen_road.gd")
 const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Colors: GDScript = preload("res://content/tracks/kitchen/kitchen_colors.gd")
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const Dressing: GDScript = preload("res://tools/kitchen_dressing.gd")
 
 const MESH_DIR: String = "res://content/tracks/kitchen/kitchen_baked_meshes"
@@ -52,8 +54,6 @@ const CLOTH_ROADS: Array[String] = ["8e9c86", "c9cbb8"]
 const TEXEL_START: float = 0.4
 const TEXEL_REST: float = 1.2
 const TEXEL_WALL: float = 3.0
-## Sector de salida, en planta.
-const START_SECTOR: Rect2 = Rect2(-200.0, 155.0, 300.0, 40.0)
 ## Lado de los bloques en que se agrupan las mallas, para descartar lo que no se ve.
 const CHUNK: float = 120.0
 const BEVEL: float = 0.3
@@ -77,6 +77,9 @@ class Block:
 
 
 var _track: Kitchen
+var _id: String = "kitchen"
+## Sector de salida, en planta.
+var _start_sector: Rect2
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _blocks: Dictionary[String, Block] = {}
 var _materials: Dictionary[String, StandardMaterial3D] = {}
@@ -87,15 +90,24 @@ var _water: Array[Dictionary] = []
 func _initialize() -> void:
 	await process_frame
 	_random.seed = 5
-	_track = (load("res://content/tracks/kitchen/kitchen.tscn") as PackedScene).instantiate()
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--track="):
+			_id = argument.trim_prefix("--track=")
+	if TrackRegistry.environment(_id) != "kitchen" or not TrackRegistry.has(_id):
+		printerr("Uso: [-- --track=ID de un recorrido de la Cocina]")
+		quit(2)
+		return
+	_track = TrackRegistry.scene(_id).instantiate() as Kitchen
 	root.add_child(_track)
 	_track.build()
 	_track.definition.prepare()
+	_start_sector = _track.layout["start_sector"]
 	_add_caps()
 	var baked := Node3D.new()
 	baked.name = "KitchenBaked"
 	root.add_child(baked)
-	_prepare_mesh_dir()
+	if _has_mesh_dir():
+		_prepare_mesh_dir()
 	_convert_geometry(baked)
 	var props: Dictionary[String, Mesh] = Dressing.load_meshes()
 	_add_models(baked)
@@ -107,7 +119,8 @@ func _initialize() -> void:
 	_own(baked, baked)
 	var error: Error = packed.pack(baked)
 	if error == OK:
-		error = ResourceSaver.save(packed, Kitchen.BAKED_SCENE)
+		error = ResourceSaver.save(packed, Kitchen.baked_path(_id),
+				ResourceSaver.FLAG_NONE if _has_mesh_dir() else ResourceSaver.FLAG_COMPRESS)
 	if error != OK:
 		printerr("No se pudo guardar la escena: %s" % error_string(error))
 	print("Escena generada: %d bloques" % _blocks.size())
@@ -125,12 +138,10 @@ func _add_dressing(baked: Node3D, props: Dictionary[String, Mesh]) -> void:
 			# Colores por vértice en lineal, como los escribe Blender en glTF.
 			material.vertex_color_use_as_albedo = true
 			mesh.surface_set_material(surface, material)
-		var path: String = MESH_DIR.path_join("objeto_%s.res" % label.to_lower())
-		ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
-		mesh.take_over_path(path)
+		_store(mesh, "objeto_%s" % label.to_lower())
 		props[label] = mesh
-	Dressing.add_loose(baked, props)
-	Dressing.add_crumbs(baked, props, START_SECTOR.grow(6.0), 80, 23, _track.definition)
+	Dressing.add_loose(baked, props, _track.definition)
+	Dressing.add_crumbs(baked, props, _start_sector.grow(6.0), 80, 23, _track.definition)
 	Dressing.add_crumbs(baked, props, Rect2(Room.WEST + 10.0, -130.0, 560.0, 270.0), 90, 24,
 			_track.definition)
 
@@ -139,6 +150,19 @@ func _own(node: Node, owner_node: Node) -> void:
 	for child: Node in node.get_children():
 		child.owner = owner_node
 		_own(child, owner_node)
+
+
+# Los otros recorridos llevan las mallas dentro de la escena, como las pistas temáticas.
+func _has_mesh_dir() -> bool:
+	return _id == "kitchen"
+
+
+func _store(mesh: Mesh, label: String) -> void:
+	if not _has_mesh_dir():
+		return
+	var path: String = MESH_DIR.path_join(label + ".res")
+	ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
+	mesh.take_over_path(path)
 
 
 func _prepare_mesh_dir() -> void:
@@ -161,7 +185,7 @@ func _convert_geometry(baked: Node3D) -> void:
 # lo visual, con las caras ya orientadas hacia afuera.
 func _add_caps() -> void:
 	var sides := PackedVector3Array()
-	for ramp: Dictionary in Road.RAMPS:
+	for ramp: Dictionary in _track.ramps():
 		if ramp.has("gap"):
 			continue
 		var start: float = Road.ramp_start(_track.definition, ramp)
@@ -181,14 +205,15 @@ func _add_caps() -> void:
 					Kitchen.add_quad(sides, a, d, c, b)
 				else:
 					Kitchen.add_quad(sides, a, b, c, d)
-	_track.add_faces(sides, Colors.CARDBOARD_DARK).set_meta(KEEP_WINDING, true)
+	if not sides.is_empty():
+		_track.add_faces(sides, Colors.CARDBOARD_DARK).set_meta(KEEP_WINDING, true)
 
 
 # Saltos y objetos grandes, de art/kitchen/build_jumps.py: se funden con los bloques. Cada
 # material lleva el nombre de su familia; las UV vienen en unidades y el color por vértice.
 func _add_models(baked: Node3D) -> void:
 	var models: Dictionary[String, Mesh] = Dressing.load_meshes(Dressing.MODELS)
-	for ramp: Dictionary in Road.RAMPS:
+	for ramp: Dictionary in _track.ramps():
 		if not ramp.has("gap"):
 			continue
 		var start: float = Road.ramp_start(_track.definition, ramp)
@@ -204,6 +229,8 @@ func _add_models(baked: Node3D) -> void:
 		if models.has(basin):
 			_add_basin(baked, models[basin], placement, basin)
 	for data: Array in Props.GIANTS:
+		if not Props.giant_fits(_track.definition, data):
+			continue
 		_add_model(models["big_%s" % data[0]],
 				Transform3D(Basis(Vector3.UP, data[2]), data[1]))
 
@@ -277,9 +304,7 @@ func _model_node(source: Mesh, placement: Transform3D, label: String) -> MeshIns
 		tool.generate_tangents()
 		tool.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(family))
-	var path: String = MESH_DIR.path_join(label.to_lower() + ".res")
-	ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
-	mesh.take_over_path(path)
+	_store(mesh, label.to_lower())
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = mesh
@@ -388,7 +413,7 @@ func _family(color: Color) -> String:
 
 
 func _texel(center: Vector3, size: Vector3) -> float:
-	var near: bool = START_SECTOR.grow(maxf(size.x, size.z) * 0.5).has_point(
+	var near: bool = _start_sector.grow(maxf(size.x, size.z) * 0.5).has_point(
 			Vector2(center.x, center.z))
 	# Las piezas muy grandes (paredes, mesa) no suben de densidad por rozar el sector.
 	return TEXEL_START if near and maxf(size.x, size.z) < 60.0 and center.y < 40.0 else TEXEL_REST
@@ -480,7 +505,7 @@ func _convert_faces(instance: MeshInstance3D) -> void:
 			normal = -normal
 		normals.append(normal)
 		offsets.append(offset)
-		var near: bool = START_SECTOR.has_point(Vector2(middle.x, middle.z)) and middle.y < 5.0
+		var near: bool = _start_sector.has_point(Vector2(middle.x, middle.z)) and middle.y < 5.0
 		var cell := Vector3i(floori(middle.x / CHUNK), floori(middle.z / CHUNK), int(near))
 		if not cells.has(cell):
 			cells[cell] = PackedInt32Array()
@@ -647,7 +672,7 @@ func _add_floor(baked: Node3D) -> void:
 	var east: float = Room.EAST
 	var north: float = Room.NORTH
 	var south: float = Room.SOUTH
-	var start: Rect2 = START_SECTOR.intersection(Rect2(west, north, east - west, south - north))
+	var start: Rect2 = _start_sector.intersection(Rect2(west, north, east - west, south - north))
 	var parts: Array[Rect2] = [
 		start,
 		Rect2(west, north, east - west, start.position.y - north),
@@ -708,9 +733,7 @@ func _save_blocks(baked: Node3D) -> void:
 func _add_instance(baked: Node3D, mesh: ArrayMesh, family: String, label: String,
 		shadow: bool) -> MeshInstance3D:
 	mesh.surface_set_material(0, _material(family))
-	var path: String = MESH_DIR.path_join(label + ".res")
-	ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
-	mesh.take_over_path(path)
+	_store(mesh, label)
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = mesh

@@ -11,7 +11,7 @@ if (-not $Godot) {
 }
 $project = Join-Path (Split-Path -Parent $PSScriptRoot) "client"
 $folder = Join-Path $project "content/tracks/$Track"
-$tool = if ($Track -eq "kitchen") { "bake_track" } else { "bake_theme" }
+$tool = if ($Track -match "^kitchen(_\d)?$") { "bake_track" } else { "bake_theme" }
 $log = Join-Path ([IO.Path]::GetTempPath()) "toybolt_bake_$PID"
 
 function Invoke-Step {

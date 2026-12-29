@@ -22,11 +22,19 @@ const SMALL_CLEARANCE: float = 30.0
 
 static func build(builder: TrackBuilder) -> void:
 	_add_table(builder)
+	# En los otros recorridos la calzada pasa por otro lado: se quita lo que estorba.
 	for x: float in [-120.0, -10.0]:
-		_add_stool(builder, x, 175.0)
-	_add_chair(builder, 150.0, -108.0)
+		if _has_room(builder, Vector3(x, 0.0, 175.0), 38.0) \
+				or Road.clearance(builder.definition, Vector3(x, 0.0, 175.0)) < 3.0:
+			_add_stool(builder, x, 175.0)
+	if _has_room(builder, Vector3(150.0, 0.0, -108.0), 31.0):
+		_add_chair(builder, 150.0, -108.0)
 	_add_settings(builder)
 	_add_lamp(builder, LAMP)
+
+
+static func _has_room(builder: TrackBuilder, spot: Vector3, room: float) -> bool:
+	return Road.clearance(builder.definition, spot) >= room
 
 
 static func covers(point: Vector3) -> bool:

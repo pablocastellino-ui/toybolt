@@ -11,6 +11,7 @@ const Counter: GDScript = preload("res://content/tracks/kitchen/kitchen_counter.
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
 const CapsuleScatter: GDScript = preload("res://content/tracks/capsule_scatter.gd")
 const TrackGuide: GDScript = preload("res://content/tracks/track_guide.gd")
+const Layouts: GDScript = preload("res://content/tracks/kitchen/kitchen_layouts.gd")
 const LooseObstacles: GDScript = preload("res://content/tracks/kitchen/kitchen_movables.gd")
 
 ## Distancias desde la salida, en unidades.
@@ -46,17 +47,30 @@ const FALL_DEPTH: float = 9.0
 ## Escena visual con la luz horneada (tools/bake_track.ps1). Se carga con load() y solo en
 ## el cliente: el servidor no lleva arte.
 const AMBIENCE: String = "res://presentation/kitchen_ambience.gd"
+## La original guarda sus mallas aparte; los otros recorridos, dentro de una escena binaria.
 const BAKED_SCENE: String = "res://content/tracks/kitchen/kitchen_baked.tscn"
+const BAKED_LAYOUT: String = "res://content/tracks/%s/%s_baked.scn"
 ## Ajustes de dibujo (tonos, resplandor, niebla, sombras y agua); también solo en el cliente.
 const RENDER_FIXER: String = "res://presentation/render_pipeline_fixer.gd"
 
 
+@export var track_id: String = "kitchen"
+
+## Trazado de este recorrido (kitchen_layouts.gd).
+var layout: Dictionary = {}
+
+
+static func baked_path(id: String) -> String:
+	return BAKED_SCENE if id == "kitchen" else BAKED_LAYOUT % [id, id]
+
+
 func ramps() -> Array[Dictionary]:
-	return Road.RAMPS
+	return layout["ramps"]
 
 
 func _populate() -> void:
-	definition.curve = KitchenPath.create()
+	layout = Layouts.of(track_id)
+	definition.curve = KitchenPath.create(layout["vertices"])
 	definition.half_width = Road.HALF_WIDTH
 	definition.corridor_half_width = CORRIDOR_HALF_WIDTH
 	definition.gate_half_width = GATE_HALF_WIDTH
@@ -64,18 +78,20 @@ func _populate() -> void:
 	definition.corridor_max_height = 20.0
 	definition.fall_depth = FALL_DEPTH
 	definition.prepare()
-	Road.build(self)
+	Road.build(self, layout["ramps"], layout["zones"])
 	Room.build(self)
 	Table.build(self)
 	Counter.build(self)
 	Props.build(self)
-	var length: float = definition.length()
-	place_checkpoints(_fractions(CHECKPOINTS, length))
+	if track_id == "kitchen":
+		place_checkpoints(_fractions(CHECKPOINTS, definition.length()))
+	else:
+		spread_checkpoints()
 	place_spawns()
 	var world: SimWorld = create_world()
 	CapsuleScatter.build(definition, world, CAPSULE_SEED, CAPSULE_CELLS, CAPSULE_OUTSIDE,
 			REPAIRS_PER_LAP)
-	LooseObstacles.build(definition, world, LOOSE_ZONES)
+	LooseObstacles.build(definition, world, layout.get("loose", LOOSE_ZONES))
 
 
 static func _fractions(offsets: Array[float], length: float) -> Array[float]:
@@ -88,7 +104,7 @@ static func _fractions(offsets: Array[float], length: float) -> Array[float]:
 ## Cambia las mallas armadas por código por la escena horneada, que trae sus luces, y agrega
 ## la guía virtual. Las colisiones quedan.
 func add_lighting() -> void:
-	if not ResourceLoader.exists(BAKED_SCENE):
+	if not ResourceLoader.exists(baked_path(track_id)):
 		add_lights(self)
 		_add_guide()
 		_fix_rendering()
@@ -97,7 +113,7 @@ func add_lighting() -> void:
 		if child is GeometryInstance3D:
 			remove_child(child)
 			child.free()
-	var baked: Node = (load(BAKED_SCENE) as PackedScene).instantiate()
+	var baked: Node = (load(baked_path(track_id)) as PackedScene).instantiate()
 	add_child(baked)
 	_add_guide()
 	_add_ambience(baked)
@@ -120,7 +136,7 @@ func _add_ambience(baked: Node) -> void:
 		if (light as Light3D).light_bake_mode == Light3D.BAKE_DYNAMIC:
 			ambience.set("sun", light)
 	var lips: Array[Node3D] = []
-	for ramp: Dictionary in Road.RAMPS:
+	for ramp: Dictionary in ramps():
 		var lip := Marker3D.new()
 		var offset: float = Road.ramp_start(definition, ramp) + float(ramp["length"])
 		lip.transform = Transform3D(heading_at(offset), at(offset, ramp["lateral"], ramp["height"]))
@@ -135,12 +151,12 @@ func _add_ambience(baked: Node) -> void:
 
 
 func _add_guide() -> void:
-	var ramps: Array[Dictionary] = []
-	for ramp: Dictionary in Road.RAMPS:
+	var marks: Array[Dictionary] = []
+	for ramp: Dictionary in ramps():
 		var placed: Dictionary = ramp.duplicate()
 		placed["start"] = Road.ramp_start(definition, ramp)
-		ramps.append(placed)
-	TrackGuide.new().build(self, ramps)
+		marks.append(placed)
+	TrackGuide.new().build(self, marks)
 
 
 ## Mañana cálida (4.500 K) desde la ventana del este, con relleno suave.

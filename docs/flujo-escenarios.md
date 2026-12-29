@@ -46,6 +46,8 @@ Cada ambiente tiene tres recorridos: `<id>`, `<id>_2` y `<id>_3`. Los dos últim
 3. Copiar la escena del ambiente con el `track_id` nuevo.
 4. Revisar con `track_check.gd` y hornear con `tools/bake_track.ps1 -Track <id>_2`.
 
+La Cocina se arma por código: sus otros recorridos están en `kitchen/kitchen_layouts.gd` (vértices, saltos, sueltos y sector de salida) y lo que estorba a la calzada se quita solo. `kitchen_2/` y `kitchen_3/` llevan la escena y el horneado, con las mallas dentro del `.scn`.
+
 Un cambio en los muebles, los modelos o las luces del ambiente obliga a hornear otra vez sus tres recorridos.
 
 ## 3. Reglas de trazado

@@ -3,15 +3,22 @@ extends "res://tests/base_test.gd"
 
 const JumpModels: GDScript = preload("res://tests/jump_models.gd")
 const Road: GDScript = preload("res://content/tracks/kitchen/kitchen_road.gd")
+const Layouts: GDScript = preload("res://content/tracks/kitchen/kitchen_layouts.gd")
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
 const Dressing: GDScript = preload("res://tools/kitchen_dressing.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
+const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const Kitchen: GDScript = preload("res://content/tracks/kitchen/kitchen_track.gd")
 
 
 func test_baked_scene_has_only_visuals() -> void:
-	assert_true(ResourceLoader.exists(Kitchen.BAKED_SCENE), "falta la escena horneada")
-	var scene: Node = (load(Kitchen.BAKED_SCENE) as PackedScene).instantiate()
+	for id: String in TrackRegistry.layouts("kitchen"):
+		_check_baked(id)
+
+
+func _check_baked(id: String) -> void:
+	assert_true(ResourceLoader.exists(Kitchen.baked_path(id)), "%s: falta la escena horneada" % id)
+	var scene: Node = (load(Kitchen.baked_path(id)) as PackedScene).instantiate()
 	var lightmaps: Array[Node] = scene.find_children("*", "LightmapGI")
 	assert_equal(lightmaps.size(), 1, "LightmapGI")
 	assert_true(not lightmaps.is_empty() and (lightmaps[0] as LightmapGI).light_data != null,
@@ -26,8 +33,12 @@ func test_baked_scene_has_only_visuals() -> void:
 
 
 func test_lighting_keeps_collisions() -> void:
-	var track: Kitchen = (load("res://content/tracks/kitchen/kitchen.tscn")
-			as PackedScene).instantiate()
+	for id: String in TrackRegistry.layouts("kitchen"):
+		_check_lighting(id)
+
+
+func _check_lighting(id: String) -> void:
+	var track: Kitchen = TrackRegistry.scene(id).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(track)
 	track.build()
 	var bodies: Array[Node] = track.find_children("*", "StaticBody3D", false, false)
@@ -45,8 +56,13 @@ func test_lighting_keeps_collisions() -> void:
 ## que coincidir con lo que se pisa.
 func test_jump_models_match_their_collision() -> void:
 	var models: Dictionary[String, Mesh] = Dressing.load_meshes(Dressing.MODELS)
+	for id: String in TrackRegistry.layouts("kitchen"):
+		_check_jumps(id, models, 3 if id == "kitchen" else 2)
+
+
+func _check_jumps(id: String, models: Dictionary[String, Mesh], expected: int) -> void:
 	var jumps: int = 0
-	for ramp: Dictionary in Road.RAMPS:
+	for ramp: Dictionary in Layouts.of(id)["ramps"]:
 		if not ramp.has("gap"):
 			continue
 		jumps += 1
@@ -57,7 +73,7 @@ func test_jump_models_match_their_collision() -> void:
 			if part != null:
 				parts.append(part)
 		JumpModels.check(self, ramp, models["jump_%s" % ramp["model"]], parts)
-	assert_equal(jumps, 3, "saltos")
+	assert_equal(jumps, expected, "%s: saltos" % id)
 
 
 func test_big_props_stay_off_the_road() -> void:

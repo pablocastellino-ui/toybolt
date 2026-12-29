@@ -11,6 +11,7 @@ Cómo están hechos los saltos de la Cocina y cómo agregar otro. Los nombres de
 | Textura del plástico: rayones, roces y polvo | `plastic()` en `art/kitchen/build_textures.py` |
 | Lugar y colisión de los objetos grandes | `GIANTS` en `kitchen_props.gd` |
 | Guía virtual sobre las rampas | `track_guide.gd` |
+| Trazado de los otros dos recorridos | `kitchen_layouts.gd`; hornear con `tools/bake_track.ps1 -Track kitchen_2` (o `kitchen_3`) |
 | Luz y horneado | `add_lights()` en `kitchen_track.gd`, `client/tools/bake_track.gd` |
 | Tonos, resplandor, niebla, sombras, agua y cáusticas | `client/presentation/render_pipeline_fixer.gd` |
 | Reflejo del agua | `planar_reflection.gd` y `.gdshader`; cáusticas en `caustics.gdshader` |

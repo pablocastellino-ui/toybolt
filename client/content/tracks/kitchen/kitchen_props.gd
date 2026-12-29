@@ -38,7 +38,7 @@ static func build(builder: TrackBuilder) -> void:
 static func _add_giants(builder: TrackBuilder) -> void:
 	for data: Array in GIANTS:
 		var half: Vector3 = data[3]
-		if half == Vector3.ZERO:
+		if half == Vector3.ZERO or not giant_fits(builder.definition, data):
 			continue
 		var center: Vector3 = data[1] + Vector3.UP * half.y
 		if data[0] == "toaster":
@@ -47,6 +47,12 @@ static func _add_giants(builder: TrackBuilder) -> void:
 			builder.add_cylinder(center, half.x, half.y * 2.0, Colors.CLAY)
 		# La malla simple solo se ve sin la escena horneada.
 		builder.get_child(builder.get_child_count() - 1).set_meta(TrackBuilder.MODELED, true)
+
+
+## Si un objeto grande queda lejos de la calzada de este recorrido.
+static func giant_fits(track: TrackDefinition, data: Array) -> bool:
+	var half: Vector3 = data[3]
+	return Road.clearance(track, data[1]) > Road.SHOULDER + maxf(half.x, half.z) + 5.0
 
 
 # Pilas de libros bajo los puentes y rampas, sin invadir pasadas más bajas.
@@ -126,6 +132,8 @@ static func _add_hanging(builder: TrackBuilder) -> void:
 	var track: TrackDefinition = builder.definition
 	for data: Array in [[Vector3(216, 0, -35), 6.0], [Vector3(-150, 16, -118), -6.0]]:
 		var offset: float = track.closest_offset(data[0])
+		if track.point_at(offset).distance_to(data[0]) > 25.0:
+			continue
 		var bottom: Vector3 = builder.at(offset, data[1], 10.0)
 		builder.add_cylinder(bottom + Vector3.UP * 2.0, 1.6, 4.0, Colors.WOOD, true, 2.4)
 		builder.add_cylinder(bottom + Vector3.UP * 34.0, 0.15, 60.0, Colors.INK, false)

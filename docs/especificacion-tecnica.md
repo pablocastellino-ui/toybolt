@@ -714,7 +714,6 @@ P3 requiere cuentas de desarrollador en Steam y Epic.
 
 **Estado de la etapa 7 (27/12/2026):** terminados los cuatro autos, los cuatro aviones y las cuatro naves, uno por arquetipo, los doce powerups y los ataques hacia atrás (RF-17). Faltan:
 
-- Dos recorridos más en la Cocina, que se arma por código. Los otros once escenarios ya tienen tres: Patio con jardín, Habitación, Hospital, Escuela, Sala de juguetes, Camping, Parque, Vereda, Plaza, Finca y Barco.
 - Atajos y rutas alternativas (RF-08) y peligros ambientales (RF-09), en todas las pistas.
 - Desbloqueo de los vehículos no equilibrados (RF-04), que depende de la progresión de la etapa 8. Hoy están todos disponibles.
 

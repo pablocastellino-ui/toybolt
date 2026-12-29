@@ -131,7 +131,7 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 
 ### 4.1 Escenarios de lanzamiento
 
-Doce escenarios y **34 pistas**: tres recorridos por escenario, salvo la Cocina, que por ahora tiene uno.
+Doce escenarios y **36 pistas**: tres recorridos por escenario.
 
 | Escenario | Elementos del recorrido | Peligro característico |
 |---|---|---|
@@ -552,6 +552,6 @@ Verificado el 25/12/2026 mediante resúmenes de búsqueda, no en el texto comple
 |---|---|---|
 | MVP | Cocina, 2 vehículos, 4 powerups, bots en Normal y carrera en línea básica | Los participantes de las pruebas quieren volver a jugar y el vuelo resulta controlable |
 | Alfa | 3 categorías, 4 escenarios, todos los powerups, grupos | Todos los sistemas de 1.0 funcionan de principio a fin |
-| Beta | 34 pistas, crossplay, tienda y pase en entorno de prueba | Se cumplen los criterios de la sección 14 |
+| Beta | 36 pistas, crossplay, tienda y pase en entorno de prueba | Se cumplen los criterios de la sección 14 |
 | 1.0 | Lanzamiento simultáneo en Steam y Epic con la primera temporada | Aprobación de ambas tiendas |
 | Post | Temporadas, clasificatoria, vehículos acuáticos | Según métricas |

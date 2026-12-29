@@ -36,5 +36,5 @@ const VERTICES: Array[Vector4] = [
 	Vector4(-245, 0, 175, 0),
 ]
 
-static func create() -> Curve3D:
-	return TrackPath.create(VERTICES)
+static func create(vertices: Array[Vector4] = VERTICES) -> Curve3D:
+	return TrackPath.create(vertices)

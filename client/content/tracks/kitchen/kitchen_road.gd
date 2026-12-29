@@ -65,13 +65,14 @@ const ZONES: Array[Dictionary] = [
 ]
 
 
-static func build(builder: TrackBuilder) -> void:
+static func build(builder: TrackBuilder, ramps: Array[Dictionary],
+		zones: Array[Dictionary]) -> void:
 	var track: TrackDefinition = builder.definition
 	var count: int = builder.segment_count()
 	var step: float = track.length() / count
 	var starts := PackedFloat32Array()
-	for index: int in ZONES.size():
-		starts.append(track.closest_offset(ZONES[index]["from"]) if index > 0 else 0.0)
+	for index: int in zones.size():
+		starts.append(track.closest_offset(zones[index]["from"]) if index > 0 else 0.0)
 	# Los triángulos se agrupan por color para dibujarlos juntos.
 	var visible: Dictionary = {}
 	var hard := PackedVector3Array()
@@ -80,9 +81,9 @@ static func build(builder: TrackBuilder) -> void:
 	for index: int in count:
 		var from: float = index * step
 		var to: float = from + step
-		while zone < ZONES.size() - 1 and from >= starts[zone + 1]:
+		while zone < zones.size() - 1 and from >= starts[zone + 1]:
 			zone += 1
-		var data: Dictionary = ZONES[zone]
+		var data: Dictionary = zones[zone]
 		var tone: int = floori((from - starts[zone]) / float(data["block"])) % 2
 		var road: PackedVector3Array = _strip(builder, from, to, -HALF_WIDTH, HALF_WIDTH, 0.0)
 		if data.get("carpet", false):
@@ -103,7 +104,7 @@ static func build(builder: TrackBuilder) -> void:
 	builder.add_collision(carpet, TrackBuilder.CARPET)
 	for color: Color in visible:
 		builder.add_faces(visible[color], color)
-	for ramp: Dictionary in RAMPS:
+	for ramp: Dictionary in ramps:
 		if ramp.has("gap"):
 			builder.add_jump(ramp_start(track, ramp), ramp, Colors.CLAY)
 			continue

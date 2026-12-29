@@ -23,8 +23,7 @@ const ENVIRONMENTS: Dictionary[String, String] = {
 }
 ## Recorridos de cada ambiente. El primero lleva el id del ambiente; los otros agregan _2 y _3.
 const LAYOUTS: int = 3
-## La Cocina se arma por código (content/tracks/kitchen) y tiene uno solo.
-const SINGLE: Array[String] = ["kitchen", TEST]
+const SINGLE: Array[String] = [TEST]
 
 
 static func scene(id: String) -> PackedScene:
