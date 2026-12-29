@@ -113,7 +113,7 @@ func test_loose_rest_on_the_ground_and_leave_room() -> void:
 		_load(id)
 		var track: TrackDefinition = _node.definition
 		var world: SimWorld = _node.create_world()
-		assert_true(track.movables.size() >= 30, "%s: %d sueltos" % [id, track.movables.size()])
+		assert_true(track.movables.size() >= 90, "%s: %d sueltos" % [id, track.movables.size()])
 		for spot: MovableSpot in track.movables:
 			var bottom: float = spot.position.y - spot.def.size.y * 0.5
 			var hit: SimHit = world.raycast(spot.position,

@@ -166,7 +166,7 @@ Candidatos para temporadas: garaje, supermercado, biblioteca, playa y aeropuerto
 | RF-85 | El recorrido no tiene barandas ni protecciones laterales de ningún tipo. Lo único que lo muestra es una guía virtual transparente, proyectada sobre el suelo real. Autos y aviones pueden salirse para esquivar o rodear objetos; los puntos de control siguen siendo obligatorios. | MVP |
 | RF-91 | Quien se sale debe volver por el tramo que le toca. Si vuelve más adelante de lo que recorrió, se le avisa y nada cuenta (controles, vueltas ni puesto) hasta que regrese al punto por donde salió o reaparezca. Acortar es ahorrarse más de 100 u (2,5 m) de recorrido, o pasar un punto de control a más de 100 u de costado; por debajo de eso no se castiga y los controles cuentan. | MVP |
 | RF-95 | Fuera de la pista, el jugador ve un camino virtual de regreso, rosa y con flechas, distinto de la guía celeste, que termina en una baliza. Si acortó, lleva al punto por donde salió; si no, al tramo que le toca. Rodea lo que corta el paso. En aviones aparece solo si deben volver. | MVP |
-| RF-86 | Cada pista tiene obstáculos sueltos de su temática que, al chocarlos, se mueven, giran y caen según su masa, forma y fricción. | MVP |
+| RF-86 | Cada pista tiene más de cien obstáculos sueltos de su temática que, al chocarlos, se mueven, giran y caen según su masa, forma y fricción. | MVP |
 
 ### 4.3 Carreras de una categoría y mixtas
 

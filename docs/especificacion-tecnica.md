@@ -208,7 +208,7 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - Son cuerpos rígidos propios dentro de la simulación, no cuerpos de Jolt: así forman parte de `RaceState`, de su resumen SHA-256 y de la predicción.
 - Cada pista declara una lista de obstáculos con tipo (`MovableDef`: forma, medidas, masa, fricción y rebote) y posición. La forma es caja, cilindro o esfera.
 - El contacto se resuelve por impulsos en el punto de choque, con giro y fricción. Contra el escenario se prueban los puntos extremos de la forma.
-- Un obstáculo quieto se duerme y solo cuesta la prueba de cercanía. Si cae del escenario, vuelve a su lugar cuando no hay nadie cerca.
+- Un obstáculo quieto se duerme. La pista los reparte en celdas de 16 u por su lugar de origen (`SpotGrid`): cada vehículo y cada obstáculo despierto se prueba solo contra los cercanos y contra los desplazados, con el mismo resultado que probarlos todos. Su número viaja en 16 bits (protocolo 17). Si cae del escenario, vuelve a su lugar cuando no hay nadie cerca.
 - El servidor decide. El cliente simula los mismos obstáculos con las mismas funciones y corrige con lo que recibe.
 - Cada paso, tras los choques entre vehículos, cada vehículo activo choca en orden de id (auto: su cuerpo; avión: cuerpo y ala) y después avanzan los obstáculos. El vehículo recibe el impulso contrario según las masas; no causa daño ni lo levanta.
 - El estado lleva hasta 16 obstáculos despiertos, los más cercanos al destinatario, y en rotación 2 dormidos fuera de su lugar y 2 en su lugar, para que converja quien perdió paquetes o se reconecta.
@@ -218,7 +218,7 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - La guía virtual del recorrido (RF-85, `track_guide.gd`) es una malla sin luz ni sombra que se arma en el cliente al cargar la pista. No se hornea ni existe en el servidor.
 - El camino de regreso (RF-95, `return_path.gd`) es una cinta que el cliente rehace en cada cuadro sobre el suelo real. Prueba siete curvas con esferas y usa la primera libre.
 - La Cocina tiene tres saltos con hueco (`TrackBuilder.add_jump`): salida y recepción son arcos tangentes al suelo y la colisión incluye el objeto que se salta, para que quien no llega siga viaje. El modelo de Blender repite esas medidas y una prueba las compara. Detalle en [flujo-pistas.md](flujo-pistas.md).
-- La Cocina coloca 48 obstáculos con semilla fija: ningún grupo ocupa más de media calzada, los altos no se acercan al eje y la línea central y las cápsulas quedan libres.
+- Cada pista coloca entre 110 y 250 obstáculos con semilla fija (Cocina, 163), en grupos de cuatro cada 55 u y algunos más fuera de la calzada: ningún grupo ocupa más de media calzada, los altos no se acercan al eje y la línea central y las cápsulas quedan libres.
 
 ### 5.5 Powerups
 
@@ -273,7 +273,7 @@ El protocolo es binario, con número de versión. Una versión distinta se recha
 
 Con 16 jugadores, el servidor envía unos 1.600 kbit/s por carrera, sin contar eventos.
 
-**Medido el 27/12/2026** en Cocina con obstáculos sueltos (8 participantes, con eventos y transporte): bajada de 87 kbit/s y subida de 15 kbit/s por jugador; unos 700 kbit/s de salida por carrera con 8 jugadores. Incluye la compresión de ENet. **Con 16 participantes** (28/12/2026, Cocina, 8 clientes y 8 bots): bajada de 133 kbit/s y subida de 16 kbit/s por jugador; con 16 jugadores serían unos 2.100 kbit/s de salida por carrera. El estado tiene un tope de 1.100 bytes, para que nunca se fragmente.
+**Medido el 27/12/2026** en Cocina con obstáculos sueltos (8 participantes, con eventos y transporte): bajada de 87 kbit/s y subida de 15 kbit/s por jugador; unos 700 kbit/s de salida por carrera con 8 jugadores. Incluye la compresión de ENet. **Con 16 participantes** (28/12/2026, Cocina, 8 clientes y 8 bots): bajada de 149 kbit/s y subida de 17 kbit/s por jugador; con 16 jugadores serían unos 2.400 kbit/s de salida por carrera. Con el triple de obstáculos sueltos, las correcciones visibles (más de 0,3 u) del vehículo propio pasaron de 2 a 8 por minuto, casi todas al chocar. El estado tiene un tope de 1.100 bytes, para que nunca se fragmente.
 
 **Entrada a una carrera del backend.** La conexión usa DTLS. El GameHost genera un certificado por carrera y el backend se lo entrega a cada participante; el cliente solo acepta ese y nunca pasa a texto plano. Al entrar presenta un pase de 37 bytes: versión, carrera, asiento, vencimiento y firma HMAC-SHA256, con una clave que solo conocen el backend y ese servidor. Vence a los 2 minutos. DTLS suma unos 8 kbit/s por sentido y jugador.
 
@@ -510,7 +510,7 @@ El equipo mínimo apunta a Baja y el recomendado a Alta. La iluminación hornead
 
 El recomendado se basa en el equipo de desarrollo disponible. El mínimo es una hipótesis: requiere prueba en hardware equivalente antes de publicarlo.
 
-Se usan iluminación horneada, sombras dinámicas solo para vehículos y objetos cercanos, instancias para objetos repetidos y niveles de detalle. **Costo de un paso con 16 bots** (28/12/2026, Cocina, equipo recomendado, sin otra carga): 3,7 ms en autos, 3,4 en aviones y 3,8 en naves; el peor 1 %, 4,7 ms. Con 8 eran 1,8 ms. El giro de la pista que consultan los bots está precalculado (`TrackDefinition.bend_at`) y los choques descartan primero a los vehículos lejanos.
+Se usan iluminación horneada, sombras dinámicas solo para vehículos y objetos cercanos, instancias para objetos repetidos y niveles de detalle. **Costo de un paso con 16 bots** (28/12/2026, Cocina, equipo recomendado, sin otra carga): 3,2 ms en autos, 2,9 en aviones y 3,6 en naves, con 326 cápsulas y 163 obstáculos sueltos; el peor 1 %, 4,5 ms. Con 8 eran 1,8 ms. El giro de la pista que consultan los bots está precalculado (`TrackDefinition.bend_at`) y los choques descartan primero a los vehículos lejanos.
 
 Si GDScript supera el presupuesto de simulación, se migra a C++ (GDExtension) únicamente la función medida como costosa.
 

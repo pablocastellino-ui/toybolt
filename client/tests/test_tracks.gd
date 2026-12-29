@@ -561,6 +561,8 @@ func test_kitchen_car_leaves_and_returns_without_a_step() -> void:
 	for start: float in [130.0, 2200.0, 3330.0]:
 		var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 		var vehicle: VehicleState = simulation.state.vehicles[0]
+		# Mide escalones: un obstáculo suelto en el camino también frenaría.
+		simulation.state.movables.clear()
 		var heading: Vector3 = _track.direction_at(start).rotated(Vector3.UP, -0.5)
 		var from: Vector3 = _track.point_at(start) - _track.side_at(start) * 14.0
 		VehicleMotion.place(vehicle, from, heading, _config.ground_tuning,

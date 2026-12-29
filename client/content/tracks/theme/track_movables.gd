@@ -8,12 +8,13 @@ const TALL_LATERAL: float = 5.0
 const CENTER_CLEARANCE: float = 2.0
 const CAPSULE_CLEARANCE: float = 6.0
 ## Separación de los grupos a lo largo, y cuánto se abre cada uno.
-const GROUP_LENGTH: float = 110.0
-const GROUP_SPREAD: float = 5.0
-const GROUP_SIZE: int = 3
+const GROUP_LENGTH: float = 55.0
+const GROUP_SPREAD: float = 9.0
+const GROUP_SIZE: int = 4
 const OFF_ROAD: Vector2 = Vector2(12.0, 22.0)
-const OFF_ROAD_PER_ZONE: int = 1
-const ATTEMPTS: int = 40
+## Fuera de la calzada: estos por zona, más uno cada dos grupos.
+const OFF_ROAD_PER_ZONE: int = 3
+const ATTEMPTS: int = 60
 
 
 ## kinds: tipos (ids de content/movables) de cada zona, en el orden en que se reparten.
@@ -29,7 +30,7 @@ static func build(definition: TrackDefinition, world: SimWorld, zones: Array[Dic
 		var kind: String = zone["zone"]
 		var from: float = zone["from"]
 		var length: float = zone["to"] - from
-		var groups: int = maxi(1, roundi(length / GROUP_LENGTH))
+		var groups: int = 2 * maxi(1, roundi(length / (2.0 * GROUP_LENGTH)))
 		for group: int in groups:
 			# Cada grupo ocupa una sola mitad: la otra queda libre.
 			var middle: float = from + length * (group + 0.5) / groups
@@ -39,9 +40,10 @@ static func build(definition: TrackDefinition, world: SimWorld, zones: Array[Dic
 						Vector2(CENTER_CLEARANCE, definition.half_width), side)
 		if narrow.has(kind):
 			continue
-		for item: int in OFF_ROAD_PER_ZONE:
+		for item: int in OFF_ROAD_PER_ZONE + groups / 2:
+			side = -side
 			_add(definition, world, random, kind, kinds, tall, next, from + length * 0.5,
-					length * 0.4, OFF_ROAD, -side)
+					length * 0.45, OFF_ROAD, side)
 
 
 # Prueba lugares hasta que uno cumple todo; si no hay, ese obstáculo se omite.
@@ -63,7 +65,7 @@ static func _add(definition: TrackDefinition, world: SimWorld, random: RandomNum
 		var lateral: float = side * random.randf_range(low, high)
 		var yaw: float = random.randf_range(-PI, PI)
 		var point: Vector3 = definition.point_at(offset) + definition.side_at(offset) * lateral
-		if not _is_apart(definition, point, radius):
+		if not _is_apart(definition, point, radius, def.size.y):
 			continue
 		if not on_road and _crosses_road(definition, point, radius, offset):
 			continue
@@ -83,10 +85,12 @@ static func footprint(def: MovableDef) -> float:
 	return def.size.x * 0.5
 
 
-static func _is_apart(definition: TrackDefinition, point: Vector3, radius: float) -> bool:
+static func _is_apart(definition: TrackDefinition, point: Vector3, radius: float,
+		height: float) -> bool:
 	for capsule: CapsuleSpot in definition.capsules:
 		var rise: float = capsule.position.y - point.y
-		if rise > -3.0 and rise < 20.0 and _flat_distance(capsule.position, point) \
+		# Las del aire no estorban si el obstáculo no llega hasta ellas.
+		if rise > -3.0 and rise < height + 3.0 and _flat_distance(capsule.position, point) \
 				< CAPSULE_CLEARANCE + radius:
 			return false
 	for spot: MovableSpot in definition.movables:

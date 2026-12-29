@@ -206,7 +206,7 @@ Las pruebas de `test_tracks.gd` y `test_themed_tracks.gd` recorren solas todas l
 | Radio mínimo de 1 u | Vértice de radio 0 demasiado cerca de una esquina |
 | Vuelta corta | Agrandar el recorrido; el radio de las esquinas acorta |
 | La calzada choca con un mueble | La subida termina dentro del rectángulo (el validador lo marca) |
-| Pocos sueltos (menos de 30) | Zonas en pendiente, sobre saltos o muy cortas |
+| Pocos sueltos (menos de 90) | Zonas en pendiente, sobre saltos o muy cortas |
 | El modelo del salto no coincide | El objeto saltado sobresale de `top` (hojas, adornos), o no tiene ningún vértice en el medio del hueco: agregarle una correa o un listón de 1 u de ancho que llegue justo a `top` |
 | Fachadas lisas alrededor de la pista | Las casas están de espaldas: ver hacia dónde miran los modelos |
 | `test_missing_a_ramp_goes_on_two_wheels` falla | Una zona de sueltos pisa el salto |

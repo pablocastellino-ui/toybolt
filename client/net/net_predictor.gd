@@ -357,19 +357,22 @@ func _step_movables(tick: int) -> void:
 	if state.movables.is_empty():
 		return
 	var positions := PackedVector3Array()
+	var grid: SpotGrid = track.movable_grid()
+	var away: PackedInt32Array = Movables.displaced(state.movables)
 	for vehicle: VehicleState in state.vehicles:
 		var live: bool = vehicle.id == own_id \
 				or tick - _server_tick <= NetPredictionStep.RIVAL_HORIZON
 		if vehicle.is_active() and live:
 			var impact: MovableImpact = VehicleMovables.collide(
-					vehicle, state.movables, track.movables, config, world)
+					vehicle, Movables.near(state.movables, grid, away, vehicle.position),
+					track.movables, config, world)
 			if vehicle.id == own_id:
 				var event: RaceEvent = VehicleMovables.event(state, vehicle, impact)
 				if event != null:
 					_contact_until = tick + NetEventFilter.WINDOW
 					_show(event)
 		positions.append(vehicle.position)
-	Movables.step(state.movables, track.movables, world, SimClock.TICK_DELTA, positions)
+	Movables.step(state.movables, track.movables, world, SimClock.TICK_DELTA, positions, grid)
 	_movables.record(state.movables, tick)
 
 

@@ -49,7 +49,7 @@ static func event(state: RaceState, vehicle: VehicleState,
 		impact: MovableImpact) -> RaceEvent:
 	if impact.closing_speed < EVENT_SPEED:
 		return null
-	var key: int = vehicle.id * 256 + impact.movable_id
+	var key: int = vehicle.id * 1024 + impact.movable_id
 	if state.movable_hits.has(key) and state.tick - state.movable_hits[key] < EVENT_GAP:
 		return null
 	state.movable_hits[key] = state.tick

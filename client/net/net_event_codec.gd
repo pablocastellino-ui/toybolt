@@ -6,6 +6,8 @@ const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 
 const NO_POWERUP: int = 255
 const MAX_EVENTS: int = 255
+## Tope de obstáculos sueltos de una pista.
+const MAX_MOVABLES: int = 1024
 const MAX_GLUES: int = Glue.MAX_PATCHES
 
 
@@ -22,7 +24,7 @@ static func encode_events(race: int, events: Array[RaceEvent]) -> PackedByteArra
 		writer.u32(event.tick)
 		writer.u8(event.type)
 		writer.i8(event.vehicle_id)
-		writer.i8(event.other_id)
+		writer.i16(event.other_id)
 		writer.u16(clampi(event.value, 0, 65535))
 		writer.position16(event.position)
 		var powerup: int = RaceSetup.POWERUPS.find(String(event.powerup))
@@ -42,7 +44,7 @@ static func decode_events(data: PackedByteArray) -> Dictionary:
 		var type: int = reader.ranged(reader.u8(), 0, RaceEvent.Type.size() - 1)
 		var vehicle_id: int = reader.ranged(reader.i8(), -1, RaceConfig.MAX_PARTICIPANTS - 1)
 		# En MOVABLE_HIT es el índice del obstáculo, no de un vehículo.
-		var other_id: int = reader.ranged(reader.i8(), -1, 127 \
+		var other_id: int = reader.ranged(reader.i16(), -1, MAX_MOVABLES - 1 \
 				if type == RaceEvent.Type.MOVABLE_HIT else RaceConfig.MAX_PARTICIPANTS - 1)
 		var value: int = reader.u16()
 		var position: Vector3 = reader.position16()

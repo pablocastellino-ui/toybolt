@@ -109,15 +109,19 @@ func _step_movables(events: Array[RaceEvent]) -> void:
 	if state.movables.is_empty():
 		return
 	var positions := PackedVector3Array()
+	var grid: SpotGrid = track.movable_grid()
+	var away: PackedInt32Array = Movables.displaced(state.movables)
 	for vehicle: VehicleState in state.vehicles:
 		if vehicle.is_active():
-			var impact: MovableImpact = VehicleMovables.collide(
-					vehicle, state.movables, track.movables, config, world)
-			var event: RaceEvent = VehicleMovables.event(state, vehicle, impact)
-			if event != null:
-				events.append(event)
+			var near: Array[MovableState] = Movables.near(state.movables, grid, away,
+					vehicle.position)
+			if not near.is_empty():
+				var event: RaceEvent = VehicleMovables.event(state, vehicle,
+						VehicleMovables.collide(vehicle, near, track.movables, config, world))
+				if event != null:
+					events.append(event)
 		positions.append(vehicle.position)
-	Movables.step(state.movables, track.movables, world, SimClock.TICK_DELTA, positions)
+	Movables.step(state.movables, track.movables, world, SimClock.TICK_DELTA, positions, grid)
 
 
 # Se calcula antes de mover a nadie: todos deciden sobre el mismo estado.

@@ -115,7 +115,7 @@
 			{"from": 250, "to": 420, "zone": "camp"},
 			{"from": 620, "to": 1180, "zone": "camp"},
 			{"from": 1390, "to": 1560, "zone": "camp"},
-			{"from": 1760, "to": 1950, "zone": "camp"},
+			{"from": 1870, "to": 1950, "zone": "camp"},
 			{"from": 2330, "to": 2560, "zone": "deck"},
 			{"from": 3560, "to": 3700, "zone": "camp"}
 		]

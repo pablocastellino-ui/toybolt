@@ -22,6 +22,8 @@ const MOVED_DISTANCE: float = 0.5
 const MOVED_ANGLE: float = 0.3
 const FALL_DEPTH: float = 40.0
 const KILL_Y: float = -15.0
+## Alcance en planta en el que un vehículo o un cuerpo puede tocar a otro en un paso.
+const NEAR_REACH: float = 20.0
 const LOST_TICKS: int = 20 * SimClock.TICK_RATE
 const RESET_CLEARANCE: float = 60.0
 
@@ -36,9 +38,46 @@ static func create(spots: Array[MovableSpot]) -> Array[MovableState]:
 	return states
 
 
-## Avanza un paso. vehicle_positions solo frena la reposición.
+## Los que ya no están en su lugar, que la grilla de origen no ubica.
+static func displaced(states: Array[MovableState]) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	for state: MovableState in states:
+		if state.moved:
+			found.append(state.id)
+	return found
+
+
+## Ids, en orden, de los que podrían tocar algo en position: quienes no se movieron están
+## donde dice la grilla y los desplazados se miran uno por uno.
+static func near_ids(states: Array[MovableState], grid: SpotGrid, away: PackedInt32Array,
+		position: Vector3) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var reach: float = NEAR_REACH * NEAR_REACH
+	var ids: PackedInt32Array = grid.collect(position, NEAR_REACH, PackedInt32Array())
+	ids.append_array(away)
+	ids.sort()
+	# Un desplazado que sigue cerca de su origen aparece dos veces.
+	var last: int = -1
+	for id: int in ids:
+		if id != last and states[id].position.distance_squared_to(position) < reach:
+			found.append(id)
+		last = id
+	return found
+
+
+static func near(states: Array[MovableState], grid: SpotGrid, away: PackedInt32Array,
+		position: Vector3) -> Array[MovableState]:
+	var found: Array[MovableState] = []
+	for id: int in near_ids(states, grid, away, position):
+		found.append(states[id])
+	return found
+
+
+## Avanza un paso. vehicle_positions solo frena la reposición. Con grid se buscan las
+## parejas solo entre los cercanos; el resultado es el mismo.
 static func step(states: Array[MovableState], spots: Array[MovableSpot], world: SimWorld,
-		dt: float, vehicle_positions: PackedVector3Array = PackedVector3Array()) -> void:
+		dt: float, vehicle_positions: PackedVector3Array = PackedVector3Array(),
+		grid: SpotGrid = null) -> void:
 	var awake: Array[MovableBody] = []
 	for state: MovableState in states:
 		if not state.sleeping:
@@ -51,7 +90,7 @@ static func step(states: Array[MovableState], spots: Array[MovableSpot], world: 
 	for body: MovableBody in awake:
 		_accelerate(body, dt)
 	var contacts: Array[MovableContact] = []
-	_collect(states, spots, world, awake, contacts, dt)
+	_collect(states, spots, world, awake, contacts, dt, grid)
 	for _iteration: int in ITERATIONS:
 		for contact: MovableContact in contacts:
 			contact.solve()
@@ -70,7 +109,10 @@ static func _accelerate(body: MovableBody, dt: float) -> void:
 
 # La cola crece cuando un choque despierta a otro cuerpo.
 static func _collect(states: Array[MovableState], spots: Array[MovableSpot], world: SimWorld,
-		queue: Array[MovableBody], contacts: Array[MovableContact], dt: float) -> void:
+		queue: Array[MovableBody], contacts: Array[MovableContact], dt: float,
+		grid: SpotGrid) -> void:
+	var everyone := PackedInt32Array(range(states.size())) if grid == null \
+			else displaced(states)
 	var slots := PackedInt32Array()
 	slots.resize(states.size())
 	slots.fill(-1)
@@ -81,7 +123,8 @@ static func _collect(states: Array[MovableState], spots: Array[MovableSpot], wor
 		var a: MovableBody = queue[next]
 		MovableContacts.world(a, world, contacts)
 		var reach: float = spots[a.state.id].radius
-		for j: int in states.size():
+		for j: int in everyone if grid == null \
+				else near_ids(states, grid, everyone, a.state.position):
 			# Las parejas con cuerpos anteriores de la cola ya se probaron.
 			if j == a.state.id or (slots[j] >= 0 and slots[j] < next):
 				continue

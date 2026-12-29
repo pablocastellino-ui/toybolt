@@ -70,9 +70,37 @@ func test_plane_is_braked_by_a_frontal_hit() -> void:
 	_drive(simulation, 30)
 	var cruise: float = vehicle.cruise_speed
 	movable.position = vehicle.position - Basis(vehicle.rotation).z * 2.5
+	movable.moved = true
 	_drive(simulation, 1)
 	assert_true(vehicle.cruise_speed < cruise - 1.0, "crucero %f -> %f"
 			% [cruise, vehicle.cruise_speed])
+
+
+## La grilla solo ahorra comparaciones: el resultado es el de mirarlos a todos.
+func test_grid_gives_the_same_result() -> void:
+	var digests: Array[Array] = []
+	for use_grid: bool in [false, true]:
+		_fixture = Fixture.create_flat()
+		for index: int in 24:
+			_add(_fixture.track, ["can", "milk", "sugar"][index % 3],
+					(index % 4 - 1.5) * 3.2, -40.0 - floori(index / 4.0) * 3.4)
+		var spots: Array[MovableSpot] = _fixture.track.movables
+		var states: Array[MovableState] = Movables.create(spots)
+		for id: int in [0, 1, 2]:
+			Movables.wake(states[id])
+			states[id].linear_velocity = Vector3(6.0 * (id - 1), 0.0, -45.0)
+		var seen: Array = []
+		for tick: int in 180:
+			Movables.step(states, spots, _fixture.world, SimClock.TICK_DELTA, [],
+					_fixture.track.movable_grid() if use_grid else null)
+		for state: MovableState in states:
+			seen.append([state.position, state.rotation, state.moved])
+		digests.append(seen)
+		_fixture.dispose()
+		_fixture = null
+	assert_equal(digests[0], digests[1], "con y sin grilla")
+	assert_true(digests[0].filter(func(item: Array) -> bool: return item[2]).size() > 3,
+			"se movieron varios")
 
 
 func test_digest_and_duplicate_include_obstacles() -> void:
@@ -203,7 +231,7 @@ func test_wing_hit_turns_the_plane_away() -> void:
 func test_kitchen_placement_leaves_room_to_pass() -> void:
 	var track: TrackDefinition = _kitchen_race(1, false).track
 	var count: int = track.movables.size()
-	assert_true(count >= 45 and count <= 55, "cantidad %d" % count)
+	assert_true(count >= 145 and count <= 175, "cantidad %d" % count)
 	var road: Array[Vector3] = []
 	for spot: MovableSpot in track.movables:
 		var radius: float = KitchenMovables.footprint(spot.def)

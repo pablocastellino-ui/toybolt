@@ -110,7 +110,7 @@ static func _encode_movables(state: RaceState, shared: Dictionary) -> void:
 
 
 static func _write_movable(writer: NetWriter, movable: MovableState) -> void:
-	writer.u8(movable.id)
+	writer.u16(movable.id)
 	var resting_home: bool = movable.sleeping and not movable.moved
 	writer.u8((MOVABLE_HOME if resting_home else 0)
 			| (MOVABLE_SLEEPING if movable.sleeping else 0))
@@ -129,7 +129,7 @@ static func _write_movable(writer: NetWriter, movable: MovableState) -> void:
 
 static func _read_movable(reader: NetReader) -> MovableState:
 	var movable := MovableState.new()
-	movable.id = reader.u8()
+	movable.id = reader.u16()
 	var flags: int = reader.ranged(reader.u8(), 0, 3)
 	movable.sleeping = flags & MOVABLE_SLEEPING != 0
 	movable.moved = flags & MOVABLE_HOME == 0

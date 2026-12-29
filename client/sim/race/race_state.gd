@@ -16,7 +16,7 @@ var missiles: Array[MissileState] = []
 var glues: Array[GluePatch] = []
 ## Obstáculos sueltos, en el orden de TrackDefinition.movables.
 var movables: Array[MovableState] = []
-## Paso del último aviso de choque por pareja (vehículo * 256 + obstáculo).
+## Paso del último aviso de choque por pareja (vehículo * 1024 + obstáculo).
 var movable_hits: Dictionary[int, int] = {}
 var next_missile_id: int = 0
 ## Memoria de los bots, por id de vehículo.
