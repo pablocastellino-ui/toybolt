@@ -3,6 +3,7 @@ extends MultiMeshInstance3D
 ## agrandan y se disipan. Todo sale de la nube, sin memoria: en red puede cambiar en cualquier paso.
 
 const EffectMeshes: GDScript = preload("res://presentation/effect_meshes.gd")
+const TrailShader: Shader = preload("res://presentation/fx_trail.gdshader")
 
 const PUFFS: int = 7
 const COLOR: Color = Color(0.025, 0.024, 0.026, 1.0)
@@ -16,7 +17,9 @@ func _ready() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.use_custom_data = true
-	multimesh.mesh = EffectMeshes.cloud(false, 1)
+	var puff := EffectMeshes.cloud(false, 1) as QuadMesh
+	(puff.material as ShaderMaterial).shader = TrailShader
+	multimesh.mesh = puff
 	multimesh.instance_count = Glue.MAX_PATCHES * PUFFS
 	multimesh.visible_instance_count = 0
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

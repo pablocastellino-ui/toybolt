@@ -56,7 +56,8 @@ func sweep_sphere(from: Vector3, motion: Vector3, radius: float) -> SimHit:
 	return result
 
 
-## Contacto de una esfera quieta. El normal apunta hacia el centro de la esfera.
+## Contacto de una esfera quieta. El normal apunta hacia el centro de la esfera, o hacia afuera
+## del cuerpo si el centro ya está adentro: así lo que se hundió en un macizo sale.
 func overlap_sphere(center: Vector3, radius: float) -> SimHit:
 	var result := SimHit.new()
 	_prepare_sphere(center, radius)
@@ -76,7 +77,9 @@ func _fill_contact(result: SimHit, center: Vector3) -> bool:
 		return false
 	result.position = info["point"]
 	var away: Vector3 = center - result.position
-	result.normal = away.normalized() if away.length_squared() > 0.000001 else info["normal"]
+	var outward: Vector3 = info["normal"]
+	result.normal = away.normalized() \
+			if away.length_squared() > 0.000001 and away.dot(outward) > 0.0 else outward
 	result.surface = _surface_of(info["collider_id"])
 	return true
 

@@ -495,7 +495,7 @@ Con las sondas en todo el circuito, el techo y 16 autos, la Cocina suma entre 0,
 
 Con la cámara macro, SSIL y la penumbra más ancha, la Cocina con 16 autos usa 9,4 ms de GPU (mediana) y 14,0 ms (p99) en Alta, y 2,2 ms en Baja, en los primeros 16 segundos de carrera; aviones, 8,2 ms, y naves, 9,5 ms. En una medición de un minuto, Alta pasó de 6,4 a 8,6 ms. Medido el 29/12/2026 en el equipo recomendado.
 
-Con la misma cámara y los mismos materiales en los otros once ambientes, 16 autos en Alta usan de 4,9 a 6,1 ms de GPU (mediana) al aire libre y de 6,7 a 7,5 ms en interiores, con un p99 de hasta 10,6 ms. Antes eran de 4,0 a 5,6 y de 4,5 a 4,8 ms. Medido el 30/12/2026 en el equipo recomendado, en los primeros 15 segundos de carrera.
+Con la misma cámara y los mismos materiales en los otros once ambientes, 16 autos en Alta usan de 4,9 a 6,1 ms de GPU (mediana) al aire libre y de 6,7 a 7,5 ms en interiores, con un p99 de hasta 10,6 ms. Antes eran de 4,0 a 5,6 y de 4,5 a 4,8 ms. Medido el 30/12/2026 en el equipo recomendado, en los primeros 15 segundos de carrera. Aviones y naves, medidos en Parque, Escuela y Sala de juguetes: de 5,8 a 7,0 ms. Volar dentro de una estela de humo llegaba a 54 ms, porque cada bocanada calculaba todas las luces; con su propio sombreador sin luces (`fx_trail.gdshader`) el pico es de 11,6 ms.
 
 Antes de las correcciones visuales, la misma medición de 8 segundos daba 1,5, 2,8 y 3,8 ms de GPU, y 1.009, 1.129 y 1.262 MB.
 

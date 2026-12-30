@@ -7,6 +7,7 @@ const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const Room: GDScript = preload("res://content/tracks/kitchen/kitchen_room.gd")
 const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Counter: GDScript = preload("res://content/tracks/kitchen/kitchen_counter.gd")
+const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const ThemedTrack: GDScript = preload("res://content/tracks/theme/themed_track.gd")
 
 const DT: float = SimClock.TICK_DELTA
@@ -118,6 +119,44 @@ func _check_profile(id: String, ramp: Dictionary) -> void:
 					assert_true(hit.hit, where + ": sin superficie")
 					if hit.hit:
 						assert_near(hit.position.y, point.y, 0.02, where)
+
+
+## Quien queda dentro de un salto (un choque puede meterlo) sale solo y sigue viaje.
+func test_vehicles_get_out_of_solid_jumps() -> void:
+	for id: String in _tracks():
+		_load(id)
+		for ramp: Dictionary in _node.ramps():
+			if not ramp.has("gap"):
+				continue
+			var start: float = _track.closest_offset(ramp["at"])
+			var span: float = TrackBuilder.ramp_span(ramp)
+			for category: VehicleState.Category in [VehicleState.Category.GROUND,
+					VehicleState.Category.AIR, VehicleState.Category.SPACE]:
+				for part: float in [0.3, 0.42, 0.5, 0.58, 0.7]:
+					_check_escape(id, start, span, part, category)
+
+
+func _check_escape(id: String, start: float, span: float, part: float,
+		category: VehicleState.Category) -> void:
+	var config: RaceConfig = RaceSetup.create(1, category, false)
+	var tuning: VehicleTuning = config.tuning_for(category)
+	var vehicle := VehicleState.new()
+	vehicle.category = category
+	var offset: float = start + span * part
+	VehicleMotion.place(vehicle, _node.at(offset, 3.0, 12.0), _track.direction_at(offset), tuning,
+			config.participants[0].stats, _world)
+	vehicle.position = _node.at(offset, 3.0, 0.8)
+	vehicle.track_offset = offset
+	var input := VehicleInput.new()
+	input.throttle = 1.0
+	# Menos de lo que tarda en reaparecer por atasco.
+	for tick: int in 170:
+		VehicleStep.step(vehicle, input, config, _world, _track)
+		if _track.offset_delta(start + span, vehicle.track_offset) > 0.0:
+			break
+	assert_true(_track.offset_delta(offset, _track.closest_offset(vehicle.position)) > span * 0.3,
+			"%s: categoría %d atascada en el salto %.0f, parte %.2f, en %s" % [id, category, start,
+			part, vehicle.position])
 
 
 func test_heavy_hits_do_not_push_obstacles_through_surfaces() -> void:

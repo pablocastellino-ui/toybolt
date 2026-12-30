@@ -19,7 +19,9 @@ static func move(state: VehicleState, motion: Vector3, tuning: VehicleTuning,
 	var wall: SimHit = null
 	var overlap: SimHit = world.overlap_sphere(state.position + raised, radius)
 	if overlap.hit:
-		var depth: float = radius - (state.position + raised).distance_to(overlap.position)
+		# Con el centro dentro de un macizo, la distancia al contacto se suma al radio.
+		var depth: float = radius \
+				- (state.position + raised - overlap.position).dot(overlap.normal)
 		if depth > 0.0:
 			state.position += overlap.normal * (depth + SKIN)
 			state.linear_velocity = _remove_into(state.linear_velocity, overlap.normal)
