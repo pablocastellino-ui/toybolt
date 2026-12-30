@@ -3,7 +3,7 @@ extends "res://presentation/car_model.gd"
 
 
 func _init(paint: ToyPalette.Paint) -> void:
-	_setup(paint, "hatch")
+	_setup_car(paint, "hatch", 3.514155)
 	turbo_mount = Vector3(0.0, 0.5, 0.65)
 	engine = Vector3(0.0, -0.15, -1.25)
 	soot = Vector4(0.2, -0.18, -0.95, 0.75)

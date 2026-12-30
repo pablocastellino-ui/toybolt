@@ -15,6 +15,7 @@ from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from toy_kit import *  # noqa: E402,F403
 from toy_kit import configure, run  # noqa: E402
+import diecast  # noqa: E402
 import car_kit as kit  # noqa: E402
 
 R, AXLE_Y, WHEEL_X = .37, 1.05, .70
@@ -201,3 +202,5 @@ def build():
 
 configure("roadster")
 run(build, paint_maps, kit.places(WHEEL_X, AXLE_Y, AXLE_Z))
+# El .glb final va a escala die-cast de 1 m (docs/flujo-autos.md).
+diecast.finish("roadster", WHEEL_X, AXLE_Y, AXLE_Z)

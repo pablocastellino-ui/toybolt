@@ -3,7 +3,7 @@ extends "res://presentation/car_model.gd"
 
 
 func _init(paint: ToyPalette.Paint) -> void:
-	_setup(paint, "roadster")
+	_setup_car(paint, "roadster", 3.47327)
 	wheel_radius = 0.37
 	wheel_offset = Vector2(0.70, 1.05)
 	rear_dents = [

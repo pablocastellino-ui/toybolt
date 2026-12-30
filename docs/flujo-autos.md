@@ -9,6 +9,8 @@ Cómo se hizo el auto "hatch" y cómo repetirlo con otro modelo. Los nombres de 
 | Funciones comunes de los vehículos (`bpy`) | `art/vehicles/toy_kit.py` |
 | Modelo y texturas | `client/assets/vehicles/hatch/` |
 | Pintura, cristal y luces | `client/presentation/toy_vehicle.gdshader`, `toy_glass.gdshader`, `toy_lamp.gdshader` |
+| Conversión a escala die-cast | `art/vehicles/diecast.py`; la llama cada `build_*.py` de autos al terminar |
+| Autos con física de cuerpo rígido | `client/scenes/vehicles/` (`hatch`, `buggy`, `roadster` y `pickup`), `client/scripts/vehicles/heavy_scale_vehicle.gd` |
 | Montaje en el juego | `client/presentation/hatch_model.gd`, `car_model.gd`, `toy_model.gd`, `vehicle_models.gd`, `vehicle_view.gd` |
 | Vitrina con lente macro | `client/presentation/vehicle_showcase.tscn` y `.gd`, `studio_sky.gdshader` |
 
@@ -40,6 +42,23 @@ Se modela en unidades del juego, con **Unit Scale** 1, y no se escala en Godot: 
 - 1 unidad equivale a 17,7 mm de miniatura. En la escala de las pistas (1 m = 40 unidades) el auto mide 8 cm: algo más que un 1:64, para conservar el tamaño de choque existente.
 - El ancho supera en cerca de un 15 % la proporción de un auto real, y la rueda en un 40 %. Es la deformación habitual de una miniatura.
 - Origen en el centro del vehículo y suelo en Z = -1,15. La rueda tiene su origen en el eje, para poder girarla.
+
+### Escala die-cast
+
+Los `.glb` de los cuatro autos no están en unidades del juego: miden 1 m de largo, con el origen a nivel del suelo y los nodos `Body`, `Glass` y `Wheel_FL/FR/RL/RR`. El modelado sigue en las unidades de la tabla; `diecast.py` aplica la escala al final.
+
+- **En la carrera:** `car_model.gd` devuelve las mallas a las unidades del juego al cargarlas; si cambia el largo de un modelo, actualizar el valor que su `*_model.gd` pasa a `_setup_car()`. Usa las texturas `<auto>_*.png` y los sombreadores de siempre.
+- **En `scenes/vehicles/`:** usan los mapas `<auto>_diecast_*.png`, incluidos en el `.glb`: `Metallic` 0,85, `Roughness` de 0,18 a 0,25 y barniz 1,0 con rugosidad 0,03 en la chapa pintada. Godot no importa el barniz de glTF (`KHR_materials_clearcoat`), por eso cada escena aplica `<auto>_paint.tres`.
+- **Física:** el origen está en el suelo, así que la altura de `low_cg_offset` debe ser positiva.
+
+  | Auto | Masa | Empuje | Centro de masa (altura; adelante −) | `suspension_sag` | Rolido a 1 g |
+  |---|---:|---:|---|---:|---:|
+  | `hatch` | 1.250 kg | 8.500 N | 0,12; −0,03 m | 0,025 | 5° |
+  | `buggy` | 1.200 kg | 8.200 N | 0,135; +0,03 m | 0,030 | 6° |
+  | `roadster` | 1.300 kg | 10.000 N | 0,10; −0,01 m | 0,020 | 3° |
+  | `pickup` | 2.000 kg | 11.600 N | 0,145; −0,04 m | 0,030 | 7° |
+
+- **Suspensión:** un rayo por rueda, con resorte, amortiguador y agarre limitado por la carga. Se ajusta con `suspension_sag` (más alto, más blando y con más rolido), `suspension_damping`, `tire_grip` y `thrust_force`. `turn_torque` no actúa si hay ruedas asignadas en `wheels`. Lo prueba `client/tests/test_heavy_vehicle.gd`.
 
 ### Detalles exagerados
 

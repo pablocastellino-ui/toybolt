@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from toy_kit import *  # noqa: E402,F403
 from toy_kit import configure, run  # noqa: E402
+import diecast  # noqa: E402
 
 AXLE_Y, AXLE_Z, WHEEL_X, WHEEL_R = 1.0, -0.79, 0.66, 0.36
 ARCH_R = 0.43
@@ -516,3 +517,5 @@ configure("hatch")
 run(lambda: (build_body(), build_wheel(), build_glass()), paint_maps,
     [((side * WHEEL_X, end * AXLE_Y, AXLE_Z), math.pi if side < 0 else 0)
      for side in (-1, 1) for end in (-1, 1)])
+# El .glb final va a escala die-cast de 1 m, con materiales propios (docs/flujo-autos.md).
+diecast.finish("hatch", WHEEL_X, AXLE_Y, AXLE_Z)

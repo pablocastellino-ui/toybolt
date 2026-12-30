@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bbq2mjttxf311" path="res://assets/vehicles/hatch/hatch.glb" id="1_hatch"]
+[ext_resource type="Script" path="res://scripts/vehicles/heavy_scale_vehicle.gd" id="2_script"]
+[ext_resource type="Material" path="res://assets/vehicles/hatch/hatch_paint.tres" id="3_paint"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(0.535, 0.364, 1)
+
+[node name="Hatch" type="RigidBody3D" node_paths=PackedStringArray("wheels")]
+mass = 1250.0
+continuous_cd = true
+script = ExtResource("2_script")
+vehicle_kind = 0
+real_mass_kg = 1250.0
+thrust_force = 8500.0
+low_cg_offset = Vector3(0, 0.12, -0.03)
+wheels = [NodePath("Model/Wheel_FL"), NodePath("Model/Wheel_FR"), NodePath("Model/Wheel_RL"), NodePath("Model/Wheel_RR")]
+
+[node name="Model" parent="." instance=ExtResource("1_hatch")]
+
+[node name="Body" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("3_paint")
+surface_material_override/1 = ExtResource("3_paint")
+
+[node name="Wheel_FL" parent="Model" index="2"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="Wheel_FR" parent="Model" index="3"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="Wheel_RL" parent="Model" index="4"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="Wheel_RR" parent="Model" index="5"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.222, 0.003)
+shape = SubResource("BoxShape3D_body")
+
+[editable path="Model"]

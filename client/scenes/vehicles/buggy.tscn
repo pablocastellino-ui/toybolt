@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bcx60nxaiplms" path="res://assets/vehicles/buggy/buggy.glb" id="1_buggy"]
+[ext_resource type="Script" path="res://scripts/vehicles/heavy_scale_vehicle.gd" id="2_script"]
+[ext_resource type="Material" path="res://assets/vehicles/buggy/buggy_paint.tres" id="3_paint"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(0.5329, 0.4121, 1)
+
+[node name="Buggy" type="RigidBody3D" node_paths=PackedStringArray("wheels")]
+mass = 1200.0
+continuous_cd = true
+script = ExtResource("2_script")
+vehicle_kind = 0
+real_mass_kg = 1200.0
+thrust_force = 8200.0
+low_cg_offset = Vector3(0, 0.135, 0.03)
+wheels = [NodePath("Model/Wheel_FL"), NodePath("Model/Wheel_FR"), NodePath("Model/Wheel_RL"), NodePath("Model/Wheel_RR")]
+wheel_radius = 0.1268
+suspension_sag = 0.03
+suspension_damping = 0.45
+
+[node name="Model" parent="." instance=ExtResource("1_buggy")]
+
+[node name="Body" parent="Model" index="0"]
+surface_material_override/0 = ExtResource("3_paint")
+surface_material_override/1 = ExtResource("3_paint")
+
+[node name="Wheel_FL" parent="Model" index="2"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="Wheel_FR" parent="Model" index="3"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="Wheel_RL" parent="Model" index="4"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="Wheel_RR" parent="Model" index="5"]
+surface_material_override/0 = ExtResource("3_paint")
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.268, -0.0103)
+shape = SubResource("BoxShape3D_body")
+
+[editable path="Model"]
