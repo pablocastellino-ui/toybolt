@@ -104,8 +104,6 @@ static func build(builder: TrackBuilder, ramps: Array[Dictionary],
 	builder.add_collision(carpet, TrackBuilder.CARPET)
 	for color: Color in visible:
 		builder.add_faces(visible[color], color)
-	# Macizas: sin micro-relieves de triángulos y sin hueco donde quede algo metido.
-	builder.solid_ramps = true
 	for ramp: Dictionary in ramps:
 		if ramp.has("gap"):
 			builder.add_jump(ramp_start(track, ramp), ramp, Colors.CLAY)

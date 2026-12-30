@@ -92,7 +92,7 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 
 **Imagen de carrera.** Tonos ACES con exposición 0,85 y blanco 6: con más exposición, la mesada al sol lava la guía (RF-85). El resplandor queda reservado para lo que emite luz (ventana, lámparas, faros, fuego): una carrocería o una mesa iluminada no debe brillar. La niebla es apenas visible y cálida, y nunca tapa rivales ni curvas (RF-81).
 
-**Cámara macro de la Cocina.** Se ve como una foto de cerca de una miniatura: campo angosto (38 a 45°), con el auto, los rivales y la calzada por delante nítidos. Solo el fondo lejano se ablanda, apenas.
+**Cámara macro.** En todos los escenarios, la carrera se ve como una foto de cerca de una miniatura: campo angosto (38 a 45°), con el auto, los rivales y la calzada por delante nítidos. Solo el fondo lejano se ablanda, apenas.
 
 **Agua de la fuente.** Mirada de frente deja ver el fondo de acero con cáusticas suaves que se mueven; mirada de canto refleja la cocina y a los autos que saltan. Las cáusticas son curvas y tenues: si las líneas son rectas o muy marcadas, parece vidrio rajado.
 

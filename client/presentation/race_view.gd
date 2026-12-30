@@ -104,10 +104,10 @@ func _ready() -> void:
 	_camera.snap(_vehicles.player_transform(), source.category, source.world)
 
 
-# La pista pide la cámara macro en su ambiente; vale para las tres categorías.
+# Cámara macro en las pistas con escena propia; vale para las tres categorías. La de prueba
+# no tiene ambiente y usa la trasera.
 func _create_camera() -> ChaseCamera:
-	var ambience := get_tree().get_first_node_in_group(KitchenAmbience.GROUP) as KitchenAmbience
-	if ambience != null and ambience.macro_camera:
+	if get_tree().get_first_node_in_group(KitchenAmbience.GROUP) != null:
 		return DieCastMacroCamera.new()
 	return ChaseCamera.new()
 

@@ -128,6 +128,6 @@
 		"sky": {"top": "#5F93CF", "horizon": "#DCE5E8", "ground": "#6B6B62", "ground_horizon": "#C4C3B8",
 			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFFFFF"}
 	},
-	"render": {"fog": false, "exposure": 0.8, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"render": {"fog": false, "exposure": 0.8, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "sun_blur": 1.5, "ssr": false},
 	"guide_contrast": 1.4
 }

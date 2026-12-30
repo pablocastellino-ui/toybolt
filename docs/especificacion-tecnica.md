@@ -444,7 +444,7 @@ El backend firma una copia del inventario y el cliente la verifica con una clave
 | Cosméticos | Piezas en puntos de anclaje y materiales con máscara de color. Presupuesto por vehículo: 15.000 triángulos y 2 materiales |
 | Interfaz | Navegación completa con foco para mando; textos en archivos de traducción (es, en) |
 | Controles | `InputMap` reasignable, guardado por dispositivo |
-| Cámara | Trasera con prevención de choques; alternativa elevada; movimiento ajustable. La Cocina usa `DieCastMacroCamera` (`diecast_macro_camera.gd`): campo de 38 a 45° y desenfoque cercano y lejano enfocado al vehículo que se sigue. Detalle en [flujo-pistas.md](flujo-pistas.md) |
+| Cámara | Trasera con prevención de choques; alternativa elevada; movimiento ajustable. Las pistas con escena propia usan `DieCastMacroCamera` (`diecast_macro_camera.gd`): campo de 38 a 45° y desenfoque cercano y lejano enfocado al vehículo que se sigue. Detalle en [flujo-pistas.md](flujo-pistas.md) |
 | Audio | Buses de música, motores, efectos, avisos e interfaz; máximo de 32 voces simultáneas |
 | Accesibilidad | Iconos y formas además de color; subtítulos de avisos sonoros |
 | Guardado | Archivo versionado con escritura temporal y reemplazo atómico |
@@ -466,7 +466,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Escena horneada | `tools/bake_track.ps1` convierte la geometría de la pista en una escena solo visual y la hornea. Las rampas de salto y los objetos grandes salen de `jumps.glb`. El cliente la muestra en lugar de las mallas generadas por código; las colisiones no cambian y el servidor no la incluye. Hay que repetirlo al cambiar la geometría o la luz. Con `-Track <id>` hornea una pista temática, con los modelos de su `.glb` y las texturas compartidas de `client/assets/tracks/` |
 | Ajustes de imagen | `render_pipeline_fixer.gd` los aplica al cargar la pista, solo en el cliente: ACES, resplandor, niebla volumétrica, sombras del sol, agua y oclusión de los materiales. Asigna valores fijos: aplicarlo dos veces da lo mismo. La vitrina conserva su propio ambiente (AgX) |
 | Agua y reflejo plano | `planar_reflection.gd` dibuja la escena desde una cámara espejo en un `SubViewport` HDR, solo mientras el agua está en pantalla. La capa de dibujo 18 excluye el agua y lo que está debajo. Las cáusticas (`caustics.gdshader`) comparten su reloj. Detalle en [flujo-pistas.md](flujo-pistas.md) |
-| Profundidad de campo | Solo en garaje, menús y resultados; en carrera reduciría la legibilidad (RF-81). La vitrina `vehicle_showcase.tscn` ya la usa |
+| Profundidad de campo | Marcada en garaje, menús y resultados (vitrina `vehicle_showcase.tscn`). En carrera es leve y deja nítidas 110 unidades por delante del vehículo, para no perder legibilidad (RF-81) |
 | Daño por etapas (RF-82) | La presentación lee la integridad de `VehicleState`; la simulación no cambia. Un valor de daño por vehículo controla abolladuras, pintura saltada, hollín y vidrio rajado en el sombreador (`toy_damage.gdshaderinc`), con golpes distintos según el vehículo. Las chispas y el humo del motor son partículas |
 
 ### Calidad gráfica (RF-83)
@@ -482,8 +482,8 @@ La pantalla de opciones se abre desde el menú principal y desde la pausa, donde
 | Antialiasing | FXAA | MSAA 2x | MSAA 4x |
 | Escala de resolución | 75 % | 100 % | 100 % |
 | Oclusión de contacto (SSAO) | No | Sí | Sí |
-| Rebote de luz en pantalla (SSIL), solo Cocina | No | No | Sí |
-| Desenfoque de la cámara macro, solo Cocina | No | Sí | Sí |
+| Rebote de luz en pantalla (SSIL) | No | No | Sí |
+| Desenfoque de la cámara macro | No | Sí | Sí |
 | Filtro de sombras suaves | Bajo | Medio | Alto |
 | Niebla volumétrica | No | No | Sí |
 | Reflejo plano del agua | No (sondas) | 50 % de la resolución | 100 % |
@@ -494,6 +494,8 @@ La pantalla de opciones se abre desde el menú principal y desde la pausa, donde
 Con las sondas en todo el circuito, el techo y 16 autos, la Cocina suma entre 0,4 y 0,6 ms de GPU en Alta (de 8,2 a 8,6 ms y de 8,8 a 9,4 ms en dos mediciones); en Baja y Media la diferencia queda dentro del ruido, y la memoria no cambia. Medido el 29/12/2026 con otros procesos en marcha. En las pistas temáticas (Patio, Hospital y Habitación, tres puntos de cada una) la diferencia media es de 0,1 a 0,3 ms.
 
 Con la cámara macro, SSIL y la penumbra más ancha, la Cocina con 16 autos usa 9,4 ms de GPU (mediana) y 14,0 ms (p99) en Alta, y 2,2 ms en Baja, en los primeros 16 segundos de carrera; aviones, 8,2 ms, y naves, 9,5 ms. En una medición de un minuto, Alta pasó de 6,4 a 8,6 ms. Medido el 29/12/2026 en el equipo recomendado.
+
+Con la misma cámara y los mismos materiales en los otros once ambientes, 16 autos en Alta usan de 4,9 a 6,1 ms de GPU (mediana) al aire libre y de 6,7 a 7,5 ms en interiores, con un p99 de hasta 10,6 ms. Antes eran de 4,0 a 5,6 y de 4,5 a 4,8 ms. Medido el 30/12/2026 en el equipo recomendado, en los primeros 15 segundos de carrera.
 
 Antes de las correcciones visuales, la misma medición de 8 segundos daba 1,5, 2,8 y 3,8 ms de GPU, y 1.009, 1.129 y 1.262 MB.
 

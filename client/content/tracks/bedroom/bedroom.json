@@ -116,6 +116,6 @@
 			{"at": [0, 118, 120], "range": 420, "color": "#FFD2A0", "energy": 2.2}
 		]
 	},
-	"render": {"exposure": 0.85, "shadow_distance": 160, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
+	"render": {"exposure": 0.85, "shadow_distance": 160, "shadow_splits": 2, "sun_size": 1.5, "sun_blur": 1.5, "ssr": false, "ssil": true},
 	"guide_contrast": 1.6
 }

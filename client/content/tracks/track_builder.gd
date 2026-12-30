@@ -27,8 +27,6 @@ const SPAWN_LANE: float = 3.5
 const SOLID_DEPTH: float = 0.02
 
 var definition: TrackDefinition
-## Rampas y saltos como prismas convexos macizos en vez de triángulos sueltos.
-var solid_ramps: bool = false
 
 var _materials: Dictionary = {}
 
@@ -121,34 +119,24 @@ func place_spawns() -> void:
 func add_ramp(start: float, half_width: float, length: float, height: float,
 		color: Color, lateral: float = 0.0) -> void:
 	var faces := PackedVector3Array()
-	var sides := PackedVector3Array()
 	var left: float = lateral - half_width
 	var right: float = lateral + half_width
 	var count: int = 7
 	var step: float = length / count
-	var body: StaticBody3D = _add_body_node(RAMP) if solid_ramps else null
+	var body: StaticBody3D = _add_body_node(RAMP)
 	for index: int in count:
 		var from: float = start + index * step
 		var low: float = height * index / count
 		var high: float = height * (index + 1) / count
 		add_quad(faces, at(from, left, low), at(from + step, left, high),
 				at(from + step, right, high), at(from, right, low))
-		if solid_ramps:
-			_add_prism(body, PackedVector3Array([at(from, left, low), at(from + step, left, high),
-					at(from + step, right, high), at(from, right, low)]),
-					PackedFloat32Array([low, high, high, low]))
-		for side: float in [left, right]:
-			add_quad(sides, at(from, side, 0.0), at(from + step, side, 0.0),
-					at(from + step, side, high), at(from, side, low))
+		_add_prism(body, PackedVector3Array([at(from, left, low), at(from + step, left, high),
+				at(from + step, right, high), at(from, right, low)]),
+				PackedFloat32Array([low, high, high, low]))
 	var end: float = start + length
 	add_quad(faces, at(end, left, 0.0), at(end, right, 0.0),
 			at(end, right, height), at(end, left, height))
-	if solid_ramps:
-		add_faces(faces, color)
-		return
-	add_body(faces, color, RAMP)
-	# Los costados chocan para que nadie se meta por debajo.
-	add_collision(sides, RAMP)
+	add_faces(faces, color)
 
 
 ## Largo total de una rampa; un salto incluye el hueco y la recepción.
@@ -179,12 +167,12 @@ static func jump_profile(ramp: Dictionary) -> Array[PackedVector2Array]:
 	return [launch, middle, landing]
 
 
-## Salto a todo el ancho: dos arcos, el objeto del hueco y sus costados. Ver jump_profile().
+## Salto a todo el ancho: dos arcos y el objeto del hueco. Ver jump_profile(). Son prismas
+## macizos: sin micro-relieves de triángulos y sin hueco donde quede algo metido.
 func add_jump(start: float, ramp: Dictionary, color: Color) -> void:
 	var half: float = ramp["half"]
 	var parts: Array[PackedVector2Array] = jump_profile(ramp)
-	var sides := PackedVector3Array()
-	var body: StaticBody3D = _add_body_node(RAMP) if solid_ramps else null
+	var body: StaticBody3D = _add_body_node(RAMP)
 	for part: PackedVector2Array in parts:
 		var faces := PackedVector3Array()
 		for index: int in part.size() - 1:
@@ -192,25 +180,11 @@ func add_jump(start: float, ramp: Dictionary, color: Color) -> void:
 			var far: Vector2 = part[index + 1]
 			add_quad(faces, at(start + near.x, -half, near.y), at(start + far.x, -half, far.y),
 					at(start + far.x, half, far.y), at(start + near.x, half, near.y))
-			if solid_ramps:
-				_add_prism(body, PackedVector3Array([at(start + near.x, -half, near.y),
-						at(start + far.x, -half, far.y), at(start + far.x, half, far.y),
-						at(start + near.x, half, near.y)]),
-						PackedFloat32Array([near.y, far.y, far.y, near.y]))
-			for side: float in [-half, half]:
-				add_quad(sides, at(start + near.x, side, 0.0), at(start + far.x, side, 0.0),
-						at(start + far.x, side, far.y), at(start + near.x, side, near.y))
-		if not solid_ramps:
-			add_collision(faces, RAMP)
+			_add_prism(body, PackedVector3Array([at(start + near.x, -half, near.y),
+					at(start + far.x, -half, far.y), at(start + far.x, half, far.y),
+					at(start + near.x, half, near.y)]),
+					PackedFloat32Array([near.y, far.y, far.y, near.y]))
 		add_faces(faces, color).set_meta(MODELED, true)
-	# Los prismas ya cierran los costados y el frente.
-	if solid_ramps:
-		return
-	# Frente de la salida, sobre el objeto.
-	var lip: float = start + float(ramp["length"])
-	add_quad(sides, at(lip, -half, 0.0), at(lip, half, 0.0), at(lip, half, ramp["height"]),
-			at(lip, -half, ramp["height"]))
-	add_collision(sides, RAMP)
 
 
 static func add_quad(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3,

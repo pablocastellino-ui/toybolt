@@ -230,6 +230,26 @@ def hay():
     return mean_to(gray, .82), .9, straw * .3 + across * .2, 16.0, .55 + np.maximum(straw, across) * .45
 
 
+# Relieve (multiplica la altura) y contraste de brillo de cada familia: a ras del piso y a escala
+# de miniatura, sin ellos las superficies se ven planas. Lo saliente brilla más y lo hundido queda
+# mate; la rugosidad media no cambia.
+DETAIL = {
+    "grass": (1.0, .08), "soil": (1.2, .10), "tiles": (1.5, .26), "concrete": (2.0, .18),
+    "brick": (1.4, .14), "cobble": (1.2, .30), "asphalt": (1.6, .20), "bark": (1.3, .10),
+    "planks": (2.0, .24), "vinyl": (2.0, .18), "carpet": (1.2, .06), "sand": (1.2, .08),
+    "hay": (1.2, .12),
+}
+
+
+def polish(rough, height, contrast):
+    """Rugosidad que baja en lo saliente y varía en manchas suaves de desgaste."""
+    low, high = np.percentile(height, (5, 95))
+    raised = np.clip((height - low) / max(high - low, 1e-6), 0, 1)
+    size = height.shape[0]
+    worn = fbm(size, 5, 5, 151, 4) - .5
+    return rough - (raised - raised.mean()) * contrast + (worn - worn.mean()) * contrast * 1.2
+
+
 FAMILIES = (grass, soil, tiles, concrete, brick, cobble, asphalt, bark, planks, vinyl, carpet,
             sand, hay)
 
@@ -334,6 +354,10 @@ def main():
         if ONLY and name != ONLY:
             continue
         albedo, rough, height, span, ao = family()
+        relief, contrast = DETAIL[name]
+        height = height.astype(np.float32)
+        rough = polish(rough, height, contrast)
+        height = height * relief
         albedo = np.clip(albedo, 0, 1).astype(np.float32)
         size = albedo.shape[0]
         orm = np.zeros((size, size, 3), np.float32)
@@ -342,7 +366,7 @@ def main():
         save(name + "_albedo",
              albedo if albedo.ndim == 3 else np.repeat(albedo[..., None], 3, 2))
         save(name + "_orm", orm)
-        save(name + "_normal", normal_map(height.astype(np.float32), span))
+        save(name + "_normal", normal_map(height, span))
         print("%-9s media %.3f" % (name, albedo.mean()), flush=True)
     if not ONLY or ONLY == "leaves":
         leaves()

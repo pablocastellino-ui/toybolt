@@ -99,7 +99,7 @@ Coordenadas de Godot: `x`, altura, `z`. Los rectángulos son `[x0, z0, x1, z1]` 
 | `capsules` | `seed`, `cells` |
 | `loose` | `seed`, `tall` (no se acercan al eje), `narrow` (zonas sin sueltos fuera de la calzada), `kinds` (tipos de cada zona), `zones` `{from, to, zone}` en distancia |
 | `lights` | `sun` y `fill` (`rotation`, `color`, `energy` y, opcional, `indirect`: parte de su energía que rebota en el horneado), `ambient`, `ambient_energy`, `haze` (`color`, `begin`, `end`, `amount`: bruma por distancia), `sky` (`top`, `horizon`, `ground`, `ground_horizon`, `cover`, `cover_color`), `omni`; opcionales `sky_energy` y `bounce_energy` del horneado |
-| `render` | `exposure`, `white`, `fog` (false al aire libre), `shadow_distance`, `shadow_splits`, `sun_size`, `ssr` (false quita los reflejos en pantalla, cerca de 1 ms) |
+| `render` | `exposure`, `white`, `fog` (false al aire libre), `shadow_distance`, `shadow_splits`, `sun_size` y `sun_blur` (penumbra: 1,5 y 1,5 en interiores; 0 y 1,5 al aire libre, donde la penumbra variable es cara), `ssr` (false quita los reflejos en pantalla, cerca de 1 ms), `ssil` (true agrega el rebote de luz en pantalla en Alta; solo en interiores: al aire libre no se nota) |
 | `guide_contrast` | Opcional: multiplica la opacidad de la guía. De 1 sobre césped a 1,8 sobre tablas o piedra claras (RF-85) |
 
 Si no hay superficie nueva, crearla como `content/tracks/surfaces/<nombre>.tres` (copiar `sand.tres`).
@@ -160,7 +160,7 @@ El material de cada pieza lleva el nombre de la familia; el juego pone la textur
 - Objetos: `wood`, `steel`, `ceramic`, `cloth`, `painted`, `plastic`, `stone`, `paper`, `plaster`.
 - Sin textura: `leaf`, `water`, `puddle`, `glass`, `glow` (lo que emite luz: tubos, brasas, pantallas; el color sale sin iluminar).
 
-Una familia nueva requiere: la función en `art/tracks/build_textures.py` (ejecutar con `blender --background --python art/tracks/build_textures.py`), su entrada en `FAMILIES` de `theme_materials.gd` con la media lineal del albedo (`mean`), y el nombre en `FAMILIES` de `track_kit.py`. Ajustar el `.import` de las texturas nuevas como los existentes (VRAM comprimida, mipmaps, `normal_map` en las normales). Máximo 1024 px.
+Una familia nueva requiere: la función en `art/tracks/build_textures.py` (ejecutar con `blender --background --python art/tracks/build_textures.py`), su entrada en `FAMILIES` de `theme_materials.gd` con la media lineal del albedo (`mean`), y el nombre en `FAMILIES` de `track_kit.py`. Ajustar el `.import` de las texturas nuevas como los existentes (VRAM comprimida, mipmaps, `normal_map` en las normales). Máximo 1024 px. El relieve y el contraste de brillo se ajustan en `DETAIL` de ese script: lo saliente brilla más y lo hundido queda mate. No tocan el color, así que alcanza con reimportar, sin hornear.
 
 ### Sueltos nuevos
 
@@ -183,7 +183,7 @@ Una familia nueva requiere: la función en `art/tracks/build_textures.py` (ejecu
    ```
    GODOT --path client res://tools/visual_bench.tscn -- --track=<id> --out=<carpeta> --seconds=10 --shots=200,420,600
    ```
-   El informe da `render_gpu_ms`; la mediana en Alta a 1080p debe quedar en 6 ms o menos (Patio: 5,3). Lo que más pesa es el follaje (tarjetas recortadas), las sombras del sol y los reflejos en pantalla. Mirar además cada zona, cada salto y una vista aérea, en las tres categorías. Buscar objetos flotantes, parpadeo entre superficies, calzada tapada, guía ilegible, luz quemada y horizonte vacío.
+   El informe da `render_gpu_ms`; la mediana en Alta a 1080p debe quedar en unos 6 ms al aire libre (Patio: 5,9) y 7,5 ms en interiores (Escuela: 7,2), que llevan penumbra variable (cerca de 1,3 ms) y SSIL (0,6 ms). Lo que más pesa es el follaje (tarjetas recortadas), las sombras del sol y los reflejos en pantalla. Mirar además cada zona, cada salto y una vista aérea, en las tres categorías. Buscar objetos flotantes, parpadeo entre superficies, calzada tapada, guía ilegible, luz quemada y horizonte vacío.
 7. Simular las tres categorías:
    ```
    tools/simulate.ps1 -Races 4 -Jobs 4 -Track <id> -Category ground|air|space
@@ -220,6 +220,6 @@ Las pruebas de `test_tracks.gd` y `test_themed_tracks.gd` recorren solas todas l
 | Ladrillos con juntas dibujadas sobre ladrillos modelados | Los ladrillos modelados usan `concrete`, no `brick` |
 | Demasiados triángulos | `segments=1` y bisel chico en piezas repetidas; el patio quedó en unos 160 000 entre todos los modelos |
 | Mancha blanca del sol sobre madera o vinilo | Barniz demasiado liso: `clearcoat_roughness` 0,5 en `theme_materials.gd` |
-| GPU por encima de 6 ms | Menos tarjetas en los árboles; `shadow_distance` 130, `shadow_splits` 2, `sun_size` 0 y `ssr` false al aire libre; el piso y el fondo sin sombra |
+| GPU por encima del límite | Menos tarjetas en los árboles; `shadow_distance` 130, `shadow_splits` 2, `sun_size` 0 y `ssr` false al aire libre; el piso y el fondo sin sombra |
 | Pasto o piedras dentro de la calzada | `margin` chico o negativo; con `near` se concentra junto al borde |
 | `Parse Error` con un `for` sin tipo | El proyecto trata las advertencias como errores, también en scripts temporales |

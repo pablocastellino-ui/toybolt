@@ -40,4 +40,6 @@ El 29/12/2026 se exportaron otra vez los cuatro autos ("hatch", "buggy", "roadst
 
 El 29/12/2026 se agregaron a la Cocina los mapas `wood_macro`, `ceramic_macro` y `stone_macro` (rugosidad y normal) y se regeneraron los de `floor`, con el mismo script `art/kitchen/build_textures.py` modificado con Claude Code. Los colores no cambiaron.
 
+El 30/12/2026 esos tres mapas `_macro` reemplazaron a los de `wood`, `ceramic` y `stone` en todos los escenarios, y se regeneraron los de rugosidad y normal de las 13 familias compartidas (`client/assets/tracks/textures/`) con más relieve y contraste de brillo. Script `art/tracks/build_textures.py`, modificado con Claude Code. Los colores no cambiaron.
+
 No se usaron generadores de imágenes o modelos 3D ni bibliotecas de recursos, salvo las tipografías indicadas arriba. Falta que una persona revise que los autos, los aviones y las naves no se parezcan a un producto reconocible (sección 11, paso 3). El primer pedido del auto "hatch" nombró un vehículo real, contra el paso 1 de esa sección; por eso se rediseñó y su revisión importa más. Lo mismo vale para el avión.

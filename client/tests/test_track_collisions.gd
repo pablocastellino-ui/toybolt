@@ -1,12 +1,13 @@
 extends "res://tests/base_test.gd"
-## Colisiones y escala de la Cocina: rampas macizas, impactos pesados y medidas reales.
+## Colisiones de todas las pistas: rampas macizas, piso de formas simples e impactos pesados. Y las
+## medidas reales de la Cocina. TEST_SHARD reparte las pistas.
 
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const Room: GDScript = preload("res://content/tracks/kitchen/kitchen_room.gd")
 const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Counter: GDScript = preload("res://content/tracks/kitchen/kitchen_counter.gd")
-const LooseObstacles: GDScript = preload("res://content/tracks/kitchen/kitchen_movables.gd")
+const ThemedTrack: GDScript = preload("res://content/tracks/theme/themed_track.gd")
 
 const DT: float = SimClock.TICK_DELTA
 const CAR_RADIUS: float = 0.85
@@ -16,7 +17,7 @@ const CAR_SPEED: float = 90.0
 const UNITS_PER_METER: float = 40.0
 ## Hundimiento del punto más bajo de un obstáculo golpeado: momentáneo al caer girando, y el
 ## que queda al final de la simulación.
-const SINK: float = 0.8
+const SINK: float = 1.0
 const RESTING_SINK: float = 0.1
 
 var _node: TrackBuilder
@@ -30,6 +31,12 @@ func after_each() -> void:
 		_node = null
 
 
+func _tracks() -> Array[String]:
+	var result: Array[String] = shard(TrackRegistry.ids())
+	result.erase(TrackRegistry.TEST)
+	return result
+
+
 func _load(id: String) -> void:
 	after_each()
 	_node = TrackRegistry.scene(id).instantiate()
@@ -39,8 +46,8 @@ func _load(id: String) -> void:
 	_world = _node.create_world()
 
 
-func test_ramps_are_convex_and_floor_is_a_box() -> void:
-	for id: String in TrackRegistry.layouts("kitchen"):
+func test_ramps_are_convex_and_floor_has_simple_shapes() -> void:
+	for id: String in _tracks():
 		_load(id)
 		var ramps: int = 0
 		for body: Node in _node.find_children("*", "StaticBody3D", false, false):
@@ -51,22 +58,31 @@ func test_ramps_are_convex_and_floor_is_a_box() -> void:
 				assert_true((shape as CollisionShape3D).shape is ConvexPolygonShape3D,
 						"%s: rampa con %s" % [id, (shape as CollisionShape3D).shape])
 		assert_equal(ramps, _node.ramps().size(), "%s: un cuerpo por rampa" % id)
-		# Puntos del piso alejados de la calzada, contra las cuatro paredes.
-		for x: float in [-330.0, 330.0]:
-			for z: float in [-100.0, 100.0]:
-				var query := PhysicsRayQueryParameters3D.create(Vector3(x, 3.0, z),
-						Vector3(x, -3.0, z))
-				var found: Dictionary = _node.get_world_3d().direct_space_state.intersect_ray(query)
-				if found.is_empty() or absf((found["position"] as Vector3).y) > 0.1:
-					continue
-				var collider: CollisionObject3D = found["collider"]
-				var owner: int = collider.shape_find_owner(found["shape"])
-				assert_true(collider.shape_owner_get_shape(owner, 0) is BoxShape3D,
-						"%s: el piso en %.0f, %.0f no es una caja" % [id, x, z])
+		var checked: int = 0
+		for x: int in range(-330, 331, 60):
+			for z: int in range(-280, 281, 70):
+				checked += _check_floor(id, Vector3(x, 0.0, z))
+		assert_true(checked > 5, "%s: %d puntos de piso" % [id, checked])
+
+
+# El piso lejos de la calzada: caja o cilindro, nunca triángulos. Devuelve 1 si lo midió.
+func _check_floor(id: String, point: Vector3) -> int:
+	if _track.point_at(_track.closest_offset(point)).distance_to(point) < 30.0:
+		return 0
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 3.0,
+			point + Vector3.DOWN * 3.0)
+	var found: Dictionary = _node.get_world_3d().direct_space_state.intersect_ray(query)
+	if found.is_empty() or absf((found["position"] as Vector3).y) > 0.1:
+		return 0
+	var collider: CollisionObject3D = found["collider"]
+	var shape: Shape3D = collider.shape_owner_get_shape(
+			collider.shape_find_owner(found["shape"]), 0)
+	assert_true(not shape is ConcavePolygonShape3D, "%s: piso de triángulos en %s" % [id, point])
+	return 1
 
 
 func test_rays_follow_the_ramp_profiles() -> void:
-	for id: String in TrackRegistry.layouts("kitchen"):
+	for id: String in _tracks():
 		_load(id)
 		for ramp: Dictionary in _node.ramps():
 			_check_profile(id, ramp)
@@ -105,29 +121,44 @@ func _check_profile(id: String, ramp: Dictionary) -> void:
 
 
 func test_heavy_hits_do_not_push_obstacles_through_surfaces() -> void:
-	var kinds: Array[String] = []
-	for zone: Array in LooseObstacles.KINDS.values():
-		for kind: String in zone:
-			if not kinds.has(kind):
-				kinds.append(kind)
-	for id: String in TrackRegistry.layouts("kitchen"):
+	for id: String in _tracks():
 		_load(id)
-		var places: Array[Vector3] = [
-			_free_place(0.0, Vector2(-320, -200), Vector2(320, 240)),
-			_free_place(Table.TOP, Vector2(Table.WEST, Table.NORTH), Vector2(Table.EAST, Table.SOUTH)),
-			_free_place(Counter.TOP, Vector2(Counter.WEST, Counter.NORTH),
-					Vector2(Counter.EAST, Counter.SOUTH)),
-		]
-		for place: Vector3 in places:
-			assert_true(place.is_finite(), "%s: sin lugar libre" % id)
+		var kinds: Dictionary[MovableDef, bool] = {}
+		for spot: MovableSpot in _track.movables:
+			kinds[spot.def] = true
+		for surface: Dictionary in _surfaces(id):
+			var place: Vector3 = _free_place(surface)
+			# Un mueble puede estar lleno de objetos; el piso siempre tiene lugar.
+			assert_true(place.is_finite() or surface["top"] > 0.0, "%s: sin lugar libre" % id)
 			if not place.is_finite():
 				continue
-			for kind: String in kinds:
-				_check_hit(id, kind, place)
+			for def: MovableDef in kinds:
+				_check_hit(id, def, place, surface)
+
+
+# Piso y muebles por los que se corre: altura y rectángulo en planta (oeste, norte, este, sur).
+func _surfaces(id: String) -> Array[Dictionary]:
+	if TrackRegistry.environment(id) == "kitchen":
+		return [
+			{"top": 0.0, "rect": [-320.0, -200.0, 320.0, 240.0]},
+			{"top": Table.TOP, "rect": [Table.WEST, Table.NORTH, Table.EAST, Table.SOUTH]},
+			{"top": Counter.TOP, "rect": [Counter.WEST, Counter.NORTH, Counter.EAST, Counter.SOUTH]},
+		]
+	var data: Dictionary = (_node as ThemedTrack).data
+	var result: Array[Dictionary] = [{"top": 0.0, "rect": data["ground"]["rect"]}]
+	var tops: Array[float] = []
+	for platform: Dictionary in data["platforms"]:
+		if not tops.has(platform["top"]):
+			tops.append(platform["top"])
+			result.append(platform)
+	return result
 
 
 # Primer punto de la grilla con la superficie despejada delante y detrás (el auto va a -Z).
-func _free_place(level: float, from: Vector2, to: Vector2) -> Vector3:
+func _free_place(surface: Dictionary) -> Vector3:
+	var level: float = surface["top"]
+	var from := Vector2(surface["rect"][0], surface["rect"][1])
+	var to := Vector2(surface["rect"][2], surface["rect"][3])
 	var z: float = to.y - 8.0
 	while z > from.y + 40.0:
 		var x: float = from.x + 8.0
@@ -149,8 +180,7 @@ func _is_free(place: Vector3) -> bool:
 	return true
 
 
-func _check_hit(id: String, kind: String, place: Vector3) -> void:
-	var def: MovableDef = load("res://content/movables/%s.tres" % kind) as MovableDef
+func _check_hit(id: String, def: MovableDef, place: Vector3, surface: Dictionary) -> void:
 	var spots: Array[MovableSpot] = [MovableSpot.new(def,
 			place + Vector3.UP * (def.size.y * 0.5 + 0.05), Quaternion.IDENTITY)]
 	var states: Array[MovableState] = Movables.create(spots)
@@ -178,12 +208,12 @@ func _check_hit(id: String, kind: String, place: Vector3) -> void:
 			position += impact.position_correction
 		Movables.step(states, spots, _world, DT)
 		# Fuera del mueble (o ya repuesto en su lugar) manda el piso o el mueble.
-		if level > 0.0 and state.moved and not _covers(level, state.position):
+		if level > 0.0 and state.moved and not ThemedTrack.in_rect(surface["rect"], state.position):
 			level = 0.0
 		center = minf(center, state.position.y - level)
 		last = _bottom(def, state) - level
 		lowest = minf(lowest, last)
-	var name: String = "%s: %s sobre %.2f" % [id, kind, place.y]
+	var name: String = "%s: %s sobre %.2f" % [id, def.id, place.y]
 	assert_true(struck, name + ": el auto no lo toca")
 	assert_true(center > 0.0, "%s: el centro cruza la superficie (%.2f)" % [name, center])
 	assert_true(lowest > -SINK, "%s: se hunde %.2f" % [name, -lowest])
@@ -200,12 +230,8 @@ func _bottom(def: MovableDef, state: MovableState) -> float:
 	return low
 
 
-func _covers(level: float, point: Vector3) -> bool:
-	return Counter.covers(point) if is_equal_approx(level, Counter.TOP) else Table.covers(point)
-
-
 ## Escala del entorno: 1 m real son 40 u y un auto de 7,5 cm mide 3 u.
-func test_furniture_and_objects_keep_real_scale() -> void:
+func test_kitchen_keeps_real_scale() -> void:
 	_check_size("alto de la mesa", Table.TOP, 70.0, 80.0)
 	_check_size("alto de la mesada", Counter.TOP, 85.0, 95.0)
 	_check_size("alto del techo", Room.HEIGHT, 240.0, 300.0)

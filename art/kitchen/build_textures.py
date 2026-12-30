@@ -4,8 +4,8 @@ Uso: blender --background --factory-startup --python art/kitchen/build_textures.
          [--only nombre] [--out client/assets/kitchen/textures]
 
 Cada material produce NOMBRE_albedo.png, NOMBRE_orm.png (R oclusión, G rugosidad,
-B metálico) y NOMBRE_normal.png (+Y, convención de Godot). Las versiones "_macro" son de la
-Cocina: los demás ambientes comparten las básicas.
+B metálico) y NOMBRE_normal.png (+Y, convención de Godot). Los otros ambientes comparten
+todas menos floor (client/presentation/theme_materials.gd).
 
 Escala: 40 unidades (u) = 1 metro. Las alturas se calculan en u y la normal sale de ellas.
 Los arreglos se tratan como se ve la imagen (fila 0 arriba, V hacia abajo) y se invierten
@@ -235,7 +235,7 @@ def floor():
     return albedo, ao, rough, 0.0, height, span
 
 
-def wood(macro=False):
+def wood():
     n, span = 2048, 24.0
     rng = np.random.default_rng(31)
     y, x = (np.mgrid[0:n, 0:n].astype(np.float32) + .5) / n
@@ -274,17 +274,11 @@ def wood(macro=False):
         - pores * .12 - knot * (.27 + fiber * .2) + rings * .045
     albedo = tinted(mean_to(gray, .85), (1.008, 1.0, .988))
     wear = strokes(n, 41, 160, (30, 260), (.4, .9), (.2, 1.0), bend=.15)
-    if macro:
-        # Barniz gastado: la veta tardía brilla y el poro queda mate.
-        rough = .46 + (fbm(n, 6, 10, 42, 4) - .5) * .32 + pores * .26 - late * strength * .10 \
-            + fiber * .12 + wear * .18 + knot * .08
-        height = late * strength * .016 + fiber * .014 + streak * .010 - pores * .030 \
-            - wear * .005 + (fbm(n, 5, 8, 43, 2) - .5) * .03
-    else:
-        rough = .43 + (fbm(n, 6, 10, 42, 4) - .5) * .18 + pores * .12 + late * .03 \
-            + wear * .14 + knot * .05
-        height = late * strength * .006 + fiber * .006 + streak * .004 - pores * .012 \
-            - wear * .002 + (fbm(n, 5, 8, 43, 2) - .5) * .03
+    # Barniz gastado: la veta tardía brilla y el poro queda mate.
+    rough = .46 + (fbm(n, 6, 10, 42, 4) - .5) * .32 + pores * .26 - late * strength * .10 \
+        + fiber * .12 + wear * .18 + knot * .08
+    height = late * strength * .016 + fiber * .014 + streak * .010 - pores * .030 \
+        - wear * .005 + (fbm(n, 5, 8, 43, 2) - .5) * .03
     ao = 1 - pores * .15
     return albedo, ao, rough, 0.0, height, span
 
@@ -353,27 +347,21 @@ def plaster():
     return albedo, 1.0, rough, 0.0, height, span
 
 
-def ceramic(macro=False):
+def ceramic():
     n, span = 1024, 24.0
     cloudy = fbm(n, 5, 5, 111, 4) - .5
     spots = strokes(n, 112, 320, (0, 1.5), (.5, 1.4), (.3, 1.0))
     smear = smooth(.48, .75, fbm(n, 8, 8, 113, 5))
     gray = cloudy * .035 - spots * .14 - smear * .010
     albedo = tinted(mean_to(gray, .95), (1.0, 1.0, .998))
-    if macro:
-        rough = .13 + smear * .22 + spots * .20 + cloudy * .06
-        rough = np.clip(rough, .10, .42)
-        height = (fbm(n, 9, 9, 114, 2) - .5) * .09 + (fbm(n, 48, 48, 115, 2) - .5) * .018 \
-            - spots * .014
-    else:
-        rough = .13 + smear * .10 + spots * .05 + cloudy * .02
-        rough = np.clip(rough, .12, .25)
-        height = (fbm(n, 9, 9, 114, 2) - .5) * .09 + (fbm(n, 48, 48, 115, 2) - .5) * .007 \
-            - spots * .004
+    rough = .13 + smear * .22 + spots * .20 + cloudy * .06
+    rough = np.clip(rough, .10, .42)
+    height = (fbm(n, 9, 9, 114, 2) - .5) * .09 + (fbm(n, 48, 48, 115, 2) - .5) * .018 \
+        - spots * .014
     return albedo, 1.0, rough, 0.0, height, span
 
 
-def stone(macro=False):
+def stone():
     n, span = 1024, 24.0
     gray = (fbm(n, 24, 24, 121, 4) - .5) * .11 + (fbm(n, 320, 320, 122, 2) - .5) * .10
     pale = np.zeros((n, n), np.float32)
@@ -387,18 +375,12 @@ def stone(macro=False):
         if value > 0:
             pale = np.maximum(pale, layer)
     albedo = tinted(mean_to(gray, .82), (1.004, 1.0, .994))
-    if macro:
-        # Las motas claras quedan pulidas y el fondo, mate.
-        rough = .43 + (fbm(n, 8, 8, 130, 4) - .5) * .26 - pale * .14 \
-            + (fbm(n, 192, 192, 131, 2) - .5) * .14
-        rough = np.clip(rough, .24, .65)
-        height = (fbm(n, 256, 256, 132, 2) - .5) * .020 + pale * .004 \
-            + (fbm(n, 16, 16, 133, 2) - .5) * .02
-    else:
-        rough = .37 + (fbm(n, 8, 8, 130, 4) - .5) * .14 - pale * .05 \
-            + (fbm(n, 192, 192, 131, 2) - .5) * .06
-        rough = np.clip(rough, .3, .45)
-        height = (fbm(n, 256, 256, 132, 2) - .5) * .006 + (fbm(n, 16, 16, 133, 2) - .5) * .02
+    # Las motas claras quedan pulidas y el fondo, mate.
+    rough = .43 + (fbm(n, 8, 8, 130, 4) - .5) * .26 - pale * .14 \
+        + (fbm(n, 192, 192, 131, 2) - .5) * .14
+    rough = np.clip(rough, .24, .65)
+    height = (fbm(n, 256, 256, 132, 2) - .5) * .020 + pale * .004 \
+        + (fbm(n, 16, 16, 133, 2) - .5) * .02
     return albedo, 1.0, rough, 0.0, height, span
 
 
@@ -469,23 +451,7 @@ def plastic():
     return albedo, 1.0, rough, 0.0, height, span
 
 
-def wood_macro():
-    """Madera con más relieve y contraste de brillo, solo para la Cocina."""
-    return wood(True)
-
-
-def ceramic_macro():
-    return ceramic(True)
-
-
-def stone_macro():
-    return stone(True)
-
-
-MATERIALS = (floor, wood, paper, steel, plaster, ceramic, stone, cloth, painted, plastic,
-             wood_macro, ceramic_macro, stone_macro)
-# Comparten el albedo con su versión base: solo guardan rugosidad y normal.
-MACRO = "_macro"
+MATERIALS = (floor, wood, paper, steel, plaster, ceramic, stone, cloth, painted, plastic)
 
 
 def seam(channels):
@@ -515,8 +481,7 @@ def main():
         normal = normal_map(height, span)
         albedo = np.clip(albedo, 0, 1)
         for suffix, channels in (("albedo", albedo), ("orm", orm), ("normal", normal)):
-            if suffix != "albedo" or not name.endswith(MACRO):
-                save("%s_%s" % (name, suffix), channels)
+            save("%s_%s" % (name, suffix), channels)
         print("%-8s media albedo %.3f rugosidad %.3f costura %.2f/%.2f/%.2f  %.1f s" % (
             name, albedo.mean(), orm[..., 1].mean(), seam(albedo), seam(orm), seam(normal),
             time.time() - start), flush=True)

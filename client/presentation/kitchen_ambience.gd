@@ -28,8 +28,6 @@ const MAX_AIR_TIME: float = 3.0
 @export_flags_3d_physics var ground_mask: int = 1
 
 @export_group("Cámara")
-## La vista de carrera usa DieCastMacroCamera (foco sobre el vehículo) en vez de la trasera.
-@export var macro_camera: bool = false
 ## Desactivado en carrera: cortar a un plano lateral quita el control al jugador.
 @export var jump_camera: bool = false
 @export var jump_offset: Vector3 = Vector3(16.0, 1.5, -14.0)
