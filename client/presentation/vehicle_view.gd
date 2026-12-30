@@ -22,6 +22,16 @@ const SPRING_LIMIT: Vector2 = Vector2(-0.24, 0.12)
 ## Cambio de velocidad vertical que se nota, y cuánto pasa a la carrocería.
 const JOLT_MIN: float = 3.0
 const JOLT_SHARE: float = 0.16
+## La carrocería se inclina hacia afuera de la curva y cabecea al acelerar o frenar: tope
+## (radianes) y aceleración (u/s²) que la acerca a él.
+const LEAN_ROLL: float = 0.18
+const LEAN_ROLL_ACCELERATION: float = 65.0
+const LEAN_PITCH: float = 0.075
+const LEAN_PITCH_ACCELERATION: float = 40.0
+## Altura sobre la que gira, respecto del centro: la de los ejes.
+const LEAN_HEIGHT: float = -0.8
+## Rapidez con que se mide la aceleración, sin los saltos entre pasos de la simulación.
+const LEAN_RESPONSE: float = 9.0
 ## Flotación de una nave: vaivén (u y radianes) y su rapidez (rad/s).
 const HOVER_BOB: float = 0.05
 const HOVER_ROLL: float = 0.025
@@ -67,6 +77,11 @@ var _sprung_rest: PackedVector3Array = PackedVector3Array()
 var _sink: float = 0.0
 var _sink_speed: float = 0.0
 var _vertical: float = 0.0
+var _grounded: bool = true
+## Inclinación de la carrocería y su rapidez: cabeceo y rolido, en radianes.
+var _lean: Vector2 = Vector2.ZERO
+var _lean_speed: Vector2 = Vector2.ZERO
+var _smooth_speed: float = 0.0
 ## Rueda torcida de cada vehículo.
 var _bent_wheel: int = 0
 ## Lo que se mece al flotar; en autos y aviones es el propio vehículo.
@@ -149,6 +164,8 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 	for propeller: Node3D in _propellers:
 		propeller.rotate_z(30.0 * delta)
 	_turbo.set_active(turbo)
+	if category == VehicleState.Category.GROUND:
+		_sway(forward_speed, yaw_rate, delta)
 	_rattle(delta)
 	if category == VehicleState.Category.SPACE:
 		_float(forward_speed, turbo, delta)
@@ -235,6 +252,7 @@ func set_magnet(active: bool, delta: float) -> void:
 func settle(vertical_speed: float, grounded: bool, delta: float) -> void:
 	var jolt: float = vertical_speed - _vertical
 	_vertical = vertical_speed
+	_grounded = grounded
 	if _sprung.is_empty():
 		return
 	if grounded and jolt > JOLT_MIN:
@@ -243,8 +261,36 @@ func settle(vertical_speed: float, grounded: bool, delta: float) -> void:
 	var step: float = minf(delta, 1.0 / 30.0)
 	_sink_speed -= (_sink * SPRING_STIFFNESS + _sink_speed * SPRING_DAMPING) * step
 	_sink = clampf(_sink + _sink_speed * step, SPRING_LIMIT.x, SPRING_LIMIT.y)
+	_pose_sprung()
+
+
+## Solo autos: rolido en las curvas y cabeceo, con el mismo muelle que la caída. Las ruedas quedan
+## en el suelo. En el aire la carrocería vuelve a su lugar.
+func _sway(forward_speed: float, yaw_rate: float, delta: float) -> void:
+	_smooth_speed = lerpf(_smooth_speed, forward_speed, 1.0 - exp(-LEAN_RESPONSE * delta))
+	var target := Vector2.ZERO
+	if _grounded:
+		var forward: float = (forward_speed - _smooth_speed) * LEAN_RESPONSE
+		var lateral: float = forward_speed * yaw_rate
+		target = Vector2(LEAN_PITCH * tanh(forward / LEAN_PITCH_ACCELERATION),
+				-LEAN_ROLL * tanh(lateral / LEAN_ROLL_ACCELERATION)) * (_model as CarModel).softness
+	var step: float = minf(delta, 1.0 / 30.0)
+	_lean_speed += ((target - _lean) * SPRING_STIFFNESS - _lean_speed * SPRING_DAMPING) * step
+	_lean += _lean_speed * step
+	_pose_sprung()
+
+
+## Lugar de la carrocería sobre las ruedas.
+func _sprung_transform() -> Transform3D:
+	var pivot := Vector3(0.0, LEAN_HEIGHT, 0.0)
+	var turn := Basis.from_euler(Vector3(_lean.x, 0.0, _lean.y))
+	return Transform3D(turn, pivot - turn * pivot + Vector3.UP * _sink)
+
+
+func _pose_sprung() -> void:
+	var place: Transform3D = _sprung_transform()
 	for index: int in _sprung.size():
-		_sprung[index].position = _sprung_rest[index] + Vector3.UP * _sink
+		_sprung[index].transform = place * Transform3D(Basis.IDENTITY, _sprung_rest[index])
 
 
 ## Piezas flojas y torcidas según el daño.
@@ -253,8 +299,8 @@ func _rattle(delta: float) -> void:
 	var bent: float = smoothstep(0.55, 0.9, _damage)
 	_shake += delta
 	# El vidrio suelto golpetea en su marco.
-	_glass.position = Vector3(sin(_shake * 71.0), sin(_shake * 93.0), 0.0) * 0.006 * loose \
-			+ Vector3.UP * _sink
+	_glass.transform = _sprung_transform() * Transform3D(Basis.IDENTITY,
+			Vector3(sin(_shake * 71.0), sin(_shake * 93.0), 0.0) * 0.006 * loose)
 	for index: int in _wheels.size():
 		var pivot: Node3D = _wheels[index].get_parent_node_3d()
 		var side: float = signf(pivot.position.x)

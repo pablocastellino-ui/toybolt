@@ -119,7 +119,7 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 | RF-06 | Un vehículo que cae de un tramo elevado sigue cayendo hasta golpear el piso u otro objeto, se destruye ahí y reaparece sin daño en el último punto de control, 2 segundos después. Un vehículo atascado también reaparece allí en 2 segundos, y puede pedirse manualmente. Salirse del recorrido sin caer no hace reaparecer. | MVP |
 | RF-88 | Los aviones vuelan en dos niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | MVP |
 | RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
-| RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. | MVP |
+| RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. En las curvas la carrocería se inclina hacia afuera, y cabecea al acelerar y frenar. | MVP |
 | RF-96 | El auto que no alcanza a tomar una rampa y la roza de costado no choca: sigue unos 2 s sobre las dos ruedas del lado opuesto, tambaleando y con menos volante, y vuelve a apoyar solo. Si llega muy de frente al costado, choca. | MVP |
 | RF-97 | La nave conserva la inercia: se abre en las curvas y frena la mitad que un auto. Ninguna superficie la frena. | 1.0 |
 | RF-98 | Al pulsar derrape mientras gira, la nave esquiva unas 7 u hacia ese lado sin perder velocidad de avance. Puede repetirlo a los 1,5 s, y el HUD muestra la espera. | 1.0 |

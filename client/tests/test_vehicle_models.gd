@@ -135,6 +135,36 @@ func test_dash_tilts_toward_its_side_and_ends() -> void:
 	view.free()
 
 
+## La carrocería se inclina hacia afuera y las ruedas quedan apoyadas.
+func test_cars_lean_in_corners() -> void:
+	for archetype: int in RaceSetup.ARCHETYPES.size():
+		var name: String = VehicleModels.vehicle_name(GROUND, archetype)
+		var view: VehicleView = _view(GROUND, archetype)
+		var body := view.get_child(0) as Node3D
+		var wheel := view._wheels[0].get_parent_node_3d()
+		var rest: Vector3 = wheel.position
+		var peak: float = 0.0
+		for step: int in 120:
+			view.animate(55.0, 1.5, false, 1.0 / 60.0)
+			view.settle(0.0, true, 1.0 / 60.0)
+			peak = minf(peak, body.rotation.z)
+		var lean: float = rad_to_deg(body.rotation.z)
+		assert_true(lean < -5.0 and lean > -14.0, "%s: rolido %.1f" % [name, lean])
+		assert_true(rad_to_deg(peak) < lean - 0.5, "%s: sin rebote" % name)
+		assert_true(view._glass.transform.basis.is_equal_approx(body.transform.basis),
+				"%s: el vidrio no acompaña" % name)
+		assert_equal(wheel.position, rest, "%s: la rueda se movió" % name)
+		view.animate(0.0, 0.0, false, 1.0 / 60.0)
+		view.animate(0.0, 0.0, false, 1.0 / 60.0)
+		view.animate(0.0, 0.0, false, 1.0 / 60.0)
+		assert_true(body.rotation.x < 0.0, "%s: no clava la trompa al frenar" % name)
+		for step: int in 180:
+			view.animate(0.0, 0.0, false, 1.0 / 60.0)
+		assert_true(absf(body.rotation.z) < 0.01 and absf(body.rotation.x) < 0.01,
+				"%s: no vuelve" % name)
+		view.free()
+
+
 ## Los golpes y el humo salen de la chapa, no del aire.
 func test_damage_points_are_on_the_model() -> void:
 	for category: VehicleState.Category in [GROUND, AIR, SPACE]:

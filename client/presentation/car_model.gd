@@ -11,6 +11,8 @@ static var _game_meshes: Dictionary[String, Dictionary] = {}
 var wheel_radius: float = 0.36
 ## Centro de cada rueda respecto del centro del vehículo, en valor absoluto.
 var wheel_offset: Vector2 = Vector2(0.66, 1.0)
+## Suspensión: con más de 1 la carrocería se inclina más.
+var softness: float = 1.0
 
 
 ## length: largo de la carrocería en unidades del juego.

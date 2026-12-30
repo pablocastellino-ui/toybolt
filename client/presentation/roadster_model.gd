@@ -6,6 +6,7 @@ func _init(paint: ToyPalette.Paint) -> void:
 	_setup_car(paint, "roadster", 3.47327)
 	wheel_radius = 0.37
 	wheel_offset = Vector2(0.70, 1.05)
+	softness = 0.75
 	rear_dents = [
 		[Vector3(0.68, -0.45, 1.66), Vector3(-0.35, 0.0, -1.0), 0.55],
 		[Vector3(-0.68, -0.45, 1.66), Vector3(0.35, 0.0, -1.0), 0.55],
