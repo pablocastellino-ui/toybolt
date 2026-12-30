@@ -35,6 +35,8 @@ const OWN_TIMER_SCALE: float = 0.55
 const OWN_TIMER_OFFSET: Vector2 = Vector2(3.2, 2.0)
 ## Letra del número de un rival; fija en pantalla también si es gigante.
 const NUMBER_PIXEL_SIZE: float = 0.0006
+## Campo de visión para el que está calculado ese tamaño.
+const NUMBER_FOV: float = 70.0
 
 ## Segundos entre chispazos de una pieza floja.
 const SPARK_SECONDS: Vector2 = Vector2(1.0, 3.0)
@@ -116,6 +118,16 @@ func _ready() -> void:
 
 func player_transform() -> Transform3D:
 	return _player_transform
+
+
+## Los números se ven igual de grandes con cualquier lente. Con una más cerrada hay
+## desenfoque: escriben profundidad para enfocarse con su auto y no con el fondo.
+func scale_numbers(fov: float) -> void:
+	var factor: float = tan(deg_to_rad(fov * 0.5)) / tan(deg_to_rad(NUMBER_FOV * 0.5))
+	for number: Label3D in _numbers:
+		number.pixel_size = NUMBER_PIXEL_SIZE * factor
+		if factor < 1.0:
+			number.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 
 
 ## Tamaño con que se dibuja al jugador, para alejar la cámara.

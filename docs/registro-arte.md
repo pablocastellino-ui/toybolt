@@ -38,4 +38,6 @@ El 27/12/2026 se exportaron otra vez los ocho vehículos para separar las luces 
 
 El 29/12/2026 se exportaron otra vez los cuatro autos ("hatch", "buggy", "roadster" y "pickup") a escala die-cast de 1 m, con ruedas separadas y mapas `*_diecast_*` derivados de los existentes (`art/vehicles/diecast.py`, escrito con Claude Code). Las formas no cambiaron.
 
+El 29/12/2026 se agregaron a la Cocina los mapas `wood_macro`, `ceramic_macro` y `stone_macro` (rugosidad y normal) y se regeneraron los de `floor`, con el mismo script `art/kitchen/build_textures.py` modificado con Claude Code. Los colores no cambiaron.
+
 No se usaron generadores de imágenes o modelos 3D ni bibliotecas de recursos, salvo las tipografías indicadas arriba. Falta que una persona revise que los autos, los aviones y las naves no se parezcan a un producto reconocible (sección 11, paso 3). El primer pedido del auto "hatch" nombró un vehículo real, contra el paso 1 de esa sección; por eso se rediseñó y su revisión importa más. Lo mismo vale para el avión.

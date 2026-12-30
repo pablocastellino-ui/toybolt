@@ -23,8 +23,12 @@ const CAPSULE_HEIGHTS: Array[float] = [1.2, 7.0, 14.0]
 ## Separación entre filas y entre columnas de la grilla.
 const SPAWN_ROW: float = 6.0
 const SPAWN_LANE: float = 3.5
+## Las formas macizas bajan apenas de la curva: en el pie de un arco no quedan planas.
+const SOLID_DEPTH: float = 0.02
 
 var definition: TrackDefinition
+## Rampas y saltos como prismas convexos macizos en vez de triángulos sueltos.
+var solid_ramps: bool = false
 
 var _materials: Dictionary = {}
 
@@ -122,18 +126,26 @@ func add_ramp(start: float, half_width: float, length: float, height: float,
 	var right: float = lateral + half_width
 	var count: int = 7
 	var step: float = length / count
+	var body: StaticBody3D = _add_body_node(RAMP) if solid_ramps else null
 	for index: int in count:
 		var from: float = start + index * step
 		var low: float = height * index / count
 		var high: float = height * (index + 1) / count
 		add_quad(faces, at(from, left, low), at(from + step, left, high),
 				at(from + step, right, high), at(from, right, low))
+		if solid_ramps:
+			_add_prism(body, PackedVector3Array([at(from, left, low), at(from + step, left, high),
+					at(from + step, right, high), at(from, right, low)]),
+					PackedFloat32Array([low, high, high, low]))
 		for side: float in [left, right]:
 			add_quad(sides, at(from, side, 0.0), at(from + step, side, 0.0),
 					at(from + step, side, high), at(from, side, low))
 	var end: float = start + length
 	add_quad(faces, at(end, left, 0.0), at(end, right, 0.0),
 			at(end, right, height), at(end, left, height))
+	if solid_ramps:
+		add_faces(faces, color)
+		return
 	add_body(faces, color, RAMP)
 	# Los costados chocan para que nadie se meta por debajo.
 	add_collision(sides, RAMP)
@@ -172,6 +184,7 @@ func add_jump(start: float, ramp: Dictionary, color: Color) -> void:
 	var half: float = ramp["half"]
 	var parts: Array[PackedVector2Array] = jump_profile(ramp)
 	var sides := PackedVector3Array()
+	var body: StaticBody3D = _add_body_node(RAMP) if solid_ramps else null
 	for part: PackedVector2Array in parts:
 		var faces := PackedVector3Array()
 		for index: int in part.size() - 1:
@@ -179,11 +192,20 @@ func add_jump(start: float, ramp: Dictionary, color: Color) -> void:
 			var far: Vector2 = part[index + 1]
 			add_quad(faces, at(start + near.x, -half, near.y), at(start + far.x, -half, far.y),
 					at(start + far.x, half, far.y), at(start + near.x, half, near.y))
+			if solid_ramps:
+				_add_prism(body, PackedVector3Array([at(start + near.x, -half, near.y),
+						at(start + far.x, -half, far.y), at(start + far.x, half, far.y),
+						at(start + near.x, half, near.y)]),
+						PackedFloat32Array([near.y, far.y, far.y, near.y]))
 			for side: float in [-half, half]:
 				add_quad(sides, at(start + near.x, side, 0.0), at(start + far.x, side, 0.0),
 						at(start + far.x, side, far.y), at(start + near.x, side, near.y))
-		add_collision(faces, RAMP)
+		if not solid_ramps:
+			add_collision(faces, RAMP)
 		add_faces(faces, color).set_meta(MODELED, true)
+	# Los prismas ya cierran los costados y el frente.
+	if solid_ramps:
+		return
 	# Frente de la salida, sobre el objeto.
 	var lip: float = start + float(ramp["length"])
 	add_quad(sides, at(lip, -half, 0.0), at(lip, half, 0.0), at(lip, half, ramp["height"]),
@@ -336,13 +358,41 @@ func material_for(color: Color, roughness: float = 0.8,
 
 
 func _add_static(shape: Shape3D, placement: Transform3D, surface: SurfaceProperties) -> void:
+	_add_shape(_add_body_node(surface, placement), shape)
+
+
+# El lugar se fija antes de entrar al árbol: después, las consultas lo verían tarde.
+func _add_body_node(surface: SurfaceProperties,
+		placement: Transform3D = Transform3D.IDENTITY) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.transform = placement
 	body.set_meta(SimWorld.SURFACE_META, surface)
+	add_child(body)
+	return body
+
+
+func _add_shape(body: StaticBody3D, shape: Shape3D) -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
-	add_child(body)
+
+
+# Prisma vertical bajo un cuadrilátero de rodar (mismo orden que add_quad) con la altura de
+# cada esquina sobre la curva. Si las cuatro no están en un plano, va uno por triángulo:
+# el casco de las cuatro cambiaría la superficie.
+func _add_prism(body: StaticBody3D, top: PackedVector3Array, heights: PackedFloat32Array) -> void:
+	var flat: bool = absf(Plane(top[0], top[1], top[2]).distance_to(top[3])) < 0.001
+	var groups: Array[PackedInt32Array] = [PackedInt32Array([0, 1, 2, 3])]
+	if not flat:
+		groups = [PackedInt32Array([0, 1, 2]), PackedInt32Array([0, 2, 3])]
+	for corners: PackedInt32Array in groups:
+		var points := PackedVector3Array()
+		for corner: int in corners:
+			points.append(top[corner])
+			points.append(top[corner] + Vector3.DOWN * (heights[corner] + SOLID_DEPTH))
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = points
+		_add_shape(body, shape)
 
 
 ## Luz y ambiente; las pistas sin iluminación propia usan una neutra.

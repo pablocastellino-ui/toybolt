@@ -18,7 +18,7 @@ var _height: float = 3.6
 
 
 func _init() -> void:
-	fov = FOV.x
+	fov = _fov_range().x
 	far = 1500.0
 	current = true
 
@@ -43,8 +43,9 @@ func snap(target: Transform3D, category: VehicleState.Category, world: SimWorld)
 func follow(target: Transform3D, look_back: bool, world: SimWorld, delta: float,
 		speed: float = 0.0, size: float = 1.0,
 		category: VehicleState.Category = VehicleState.Category.GROUND) -> void:
+	var lens: Vector2 = _fov_range()
 	fov = lerpf(fov, remap(clampf(speed, FOV_SPEED.x, FOV_SPEED.y), FOV_SPEED.x, FOV_SPEED.y,
-			FOV.x, FOV.y), 1.0 - exp(-FOV_SMOOTHING * delta))
+			lens.x, lens.y), 1.0 - exp(-FOV_SMOOTHING * delta))
 	var weight: float = 1.0 - exp(-SMOOTHING * delta)
 	var forward: Vector3 = _flat_forward(target.basis)
 	# Casi iguales o casi opuestos no tienen un eje de giro preciso.
@@ -57,15 +58,36 @@ func follow(target: Transform3D, look_back: bool, world: SimWorld, delta: float,
 	_place(target.origin, heading, world, 1.0 + (size - 1.0) * SIZE_ZOOM, rise)
 
 
+## Campo de visión en reposo (x) y a toda velocidad (y). Lo redefine la cámara macro.
+func _fov_range() -> Vector2:
+	return FOV
+
+
+## Factor sobre la distancia de la categoría.
+func _pull_back() -> float:
+	return 1.0
+
+
+## Factor sobre la altura de la categoría.
+func _lift() -> float:
+	return 1.0
+
+
+## Cuánto se mira por delante del vehículo.
+func _look_ahead() -> float:
+	return 4.0
+
+
 ## El barrido sale siempre del centro sin agrandar, que está libre: no se cruza un techo.
 func _place(origin: Vector3, heading: Vector3, world: SimWorld, zoom: float = 1.0,
 		rise: float = 0.0) -> void:
 	var from: Vector3 = origin + Vector3.UP * 0.8
 	var centre: Vector3 = origin + Vector3.UP * rise
-	var motion: Vector3 = centre - heading * _distance * zoom + Vector3.UP * _height * zoom - from
+	var motion: Vector3 = centre - heading * _distance * zoom * _pull_back() \
+			+ Vector3.UP * _height * zoom * _lift() - from
 	var hit: SimHit = world.sweep_sphere(from, motion, CAMERA_RADIUS)
 	global_position = from + motion * (hit.fraction if hit.hit else 1.0)
-	look_at(centre + heading * 4.0 * zoom + Vector3.UP * 0.6 * zoom, Vector3.UP)
+	look_at(centre + heading * _look_ahead() * zoom + Vector3.UP * 0.6 * zoom, Vector3.UP)
 
 
 static func _flat_forward(basis: Basis) -> Vector3:

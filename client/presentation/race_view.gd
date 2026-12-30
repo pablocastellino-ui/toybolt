@@ -80,8 +80,9 @@ func _ready() -> void:
 	add_child(_effects)
 	_effects.flash_strength = settings.flashes_percent / 100.0
 	_vehicles.effects = _effects
-	_camera = ChaseCamera.new()
+	_camera = _create_camera()
 	add_child(_camera)
+	_vehicles.scale_numbers(_camera.fov)
 	_hud = RaceHud.new()
 	_hud.setup(source, _camera)
 	add_child(_hud)
@@ -101,6 +102,14 @@ func _ready() -> void:
 	_vehicles.update(1.0, 0.0)
 	_connect_ambience()
 	_camera.snap(_vehicles.player_transform(), source.category, source.world)
+
+
+# La pista pide la cámara macro en su ambiente; vale para las tres categorías.
+func _create_camera() -> ChaseCamera:
+	var ambience := get_tree().get_first_node_in_group(KitchenAmbience.GROUP) as KitchenAmbience
+	if ambience != null and ambience.macro_camera:
+		return DieCastMacroCamera.new()
+	return ChaseCamera.new()
 
 
 # En línea la pista la crea la sesión: se busca por grupo. No todas las pistas tienen.

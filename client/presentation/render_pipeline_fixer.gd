@@ -38,7 +38,8 @@ var _overrides: Dictionary = {}
 
 ## `root` debe estar en el árbol. overrides: "exposure", "white", "fog" (false la quita),
 ## "shadow_distance", "shadow_splits" (2 en exteriores) y "sun_size" (0 evita la penumbra
-## variable, que es cara a cielo abierto) y "ssr" (false quita los reflejos en pantalla).
+## variable, que es cara a cielo abierto), "sun_blur", "ssr" (false quita los reflejos en
+## pantalla) y "ssil" (true agrega el rebote de luz en pantalla).
 func apply(root: Node3D, overrides: Dictionary = {}) -> void:
 	_overrides = overrides
 	_animated.clear()
@@ -97,6 +98,8 @@ func _fix_environment(node: WorldEnvironment) -> void:
 	if not _overrides.get("ssr", true):
 		environment.set_meta(GraphicsQuality.NO_SSR_META, true)
 		environment.ssr_enabled = false
+	if _overrides.get("ssil", false):
+		environment.set_meta(GraphicsQuality.SSIL_META, true)
 	environment.volumetric_fog_enabled = GraphicsQuality.VOLUMETRIC_FOG[GraphicsQuality.current] \
 			and not environment.has_meta(GraphicsQuality.NO_FOG_META)
 	environment.volumetric_fog_density = FOG_DENSITY
@@ -121,7 +124,7 @@ func _fix_sun(sun: DirectionalLight3D) -> void:
 	sun.light_angular_distance = _overrides.get("sun_size", SUN_ANGULAR_SIZE)
 	sun.shadow_bias = SHADOW_BIAS
 	sun.shadow_normal_bias = SHADOW_NORMAL_BIAS
-	sun.shadow_blur = 1.0
+	sun.shadow_blur = _overrides.get("sun_blur", 1.0)
 
 
 func _fix_water(water: MeshInstance3D) -> void:

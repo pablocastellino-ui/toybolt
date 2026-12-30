@@ -34,6 +34,8 @@ const FAMILIES: Dictionary[String, Dictionary] = {
 	"plastic": {"units": 16.0, "roughness": 0.35, "metallic": 0.0, "clearcoat": 0.25},
 	"water": {"units": 24.0, "roughness": 0.06, "metallic": 0.0, "clearcoat": 0.0},
 }
+## Familias con relieve y brillo más marcados que en los demás ambientes: mapas "_macro".
+const MACRO_FAMILIES: Array[String] = ["wood", "ceramic", "stone"]
 ## Barniz de las familias que no indican otro. En la madera, el sol dejaba una mancha blanca.
 const CLEARCOAT_ROUGHNESS: float = 0.2
 ## Las baldosas claras al sol se quemaban.
@@ -777,7 +779,8 @@ func _material(family: String) -> StandardMaterial3D:
 		else:
 			var gain: float = 1.0 / maxf(_mean(albedo), 0.5)
 			material.albedo_color = Color(gain, gain, gain).linear_to_srgb()
-	var orm: Texture2D = _texture(family, "orm")
+	var detail: String = family + "_macro" if MACRO_FAMILIES.has(family) else family
+	var orm: Texture2D = _texture(detail, "orm")
 	if orm != null:
 		material.ao_enabled = true
 		material.ao_texture = orm
@@ -788,7 +791,7 @@ func _material(family: String) -> StandardMaterial3D:
 		if data["metallic"] > 0.0:
 			material.metallic_texture = orm
 			material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-	var normal: Texture2D = _texture(family, "normal")
+	var normal: Texture2D = _texture(detail, "normal")
 	if normal != null:
 		material.normal_enabled = true
 		material.normal_texture = normal

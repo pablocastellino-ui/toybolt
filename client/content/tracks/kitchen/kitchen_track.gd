@@ -54,6 +54,8 @@ const BAKED_LAYOUT: String = "res://content/tracks/%s/%s_baked.scn"
 const RENDER_FIXER: String = "res://presentation/render_pipeline_fixer.gd"
 ## La madera y la piedra claras al sol lavan la guía (RF-85).
 const GUIDE_CONTRAST: float = 1.4
+## Sol de ventana: penumbra más ancha que en las demás pistas, y rebote de luz en pantalla.
+const RENDER_OVERRIDES: Dictionary = {"sun_size": 1.5, "sun_blur": 1.5, "ssil": true}
 
 
 @export var track_id: String = "kitchen"
@@ -126,7 +128,7 @@ func _fix_rendering() -> void:
 	var fixer: Node = (load(RENDER_FIXER) as GDScript).new()
 	fixer.name = "RenderFixer"
 	add_child(fixer)
-	fixer.call(&"apply", self)
+	fixer.call(&"apply", self, RENDER_OVERRIDES)
 
 
 # Luz de ventana que varía, sensores en los labios y recorrido de cámara. Con load(): el
@@ -144,6 +146,7 @@ func _add_ambience(baked: Node) -> void:
 		lip.transform = Transform3D(heading_at(offset), at(offset, ramp["lateral"], ramp["height"]))
 		add_child(lip)
 		lips.append(lip)
+	ambience.set("macro_camera", true)
 	ambience.set("lips", lips)
 	var path := Path3D.new()
 	path.curve = definition.curve

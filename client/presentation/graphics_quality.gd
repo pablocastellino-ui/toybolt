@@ -38,6 +38,14 @@ const SHADOW_FILTER: Dictionary[Level, RenderingServer.ShadowQuality] = {
 	Level.MEDIUM: RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
 	Level.HIGH: RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
 }
+## Rebote de luz en pantalla: suma a la luz horneada el color de los autos y objetos cercanos.
+const SCREEN_INDIRECT: Dictionary[Level, bool] = {
+	Level.LOW: false, Level.MEDIUM: false, Level.HIGH: true,
+}
+## Desenfoque de la cámara macro (diecast_macro_camera.gd).
+const MACRO_BLUR: Dictionary[Level, bool] = {
+	Level.LOW: false, Level.MEDIUM: true, Level.HIGH: true,
+}
 const SUBSURFACE: Dictionary[Level, RenderingServer.SubSurfaceScatteringQuality] = {
 	Level.LOW: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED,
 	Level.MEDIUM: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM,
@@ -49,6 +57,8 @@ const CALIBRATED_META: StringName = &"render_calibrated"
 const NO_FOG_META: StringName = &"no_volumetric_fog"
 ## Escenario sin reflejos en pantalla en ningún nivel.
 const NO_SSR_META: StringName = &"no_screen_reflections"
+## Escenario que admite el rebote de luz en pantalla.
+const SSIL_META: StringName = &"screen_indirect"
 
 ## Último nivel aplicado; los efectos ajustan su cantidad con él.
 static var current: Level = Level.HIGH
@@ -81,6 +91,9 @@ static func apply_custom(viewport: Viewport, level: Level, shadows: Level,
 	environment.ssao_radius = 0.8
 	environment.ssao_intensity = 2.0
 	environment.ssao_light_affect = 0.25
+	environment.ssil_enabled = SCREEN_INDIRECT[level] and environment.has_meta(SSIL_META)
+	environment.ssil_radius = 4.0
+	environment.ssil_intensity = 0.6
 	environment.ssr_enabled = screen_reflections and not environment.has_meta(NO_SSR_META)
 	environment.ssr_max_steps = 48
 	environment.volumetric_fog_enabled = VOLUMETRIC_FOG[level] \

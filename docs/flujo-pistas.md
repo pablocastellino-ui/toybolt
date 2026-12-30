@@ -9,6 +9,7 @@ Cómo están hechos los saltos de la Cocina y cómo agregar otro. Los nombres de
 | Medidas y lugar de cada salto; colisión | `RAMPS` en `kitchen_road.gd`, `TrackBuilder.jump_profile()` y `add_jump()` |
 | Modelos de rampas, objetos que se saltan y objetos grandes (`bpy`) | `art/kitchen/build_jumps.py` → `client/assets/kitchen/props/jumps.glb` |
 | Textura del plástico: rayones, roces y polvo | `plastic()` en `art/kitchen/build_textures.py` |
+| Madera, cerámica y piedra de la Cocina: más relieve y contraste de brillo | `*_macro` en `build_textures.py`; `MACRO_FAMILIES` en `bake_track.gd`. Los demás ambientes usan las versiones sin `_macro` |
 | Lugar y colisión de los objetos grandes | `GIANTS` en `kitchen_props.gd` |
 | Guía virtual sobre las rampas | `track_guide.gd` |
 | Trazado de los otros dos recorridos | `kitchen_layouts.gd`; hornear con `tools/bake_track.ps1 -Track kitchen_2` (o `kitchen_3`) |
@@ -24,7 +25,7 @@ Cómo están hechos los saltos de la Cocina y cómo agregar otro. Los nombres de
 | Protecciones laterales | Ninguna, ni sólida ni decorativa. El recorrido lo marca solo la guía virtual (RF-85), también sobre rampas y recepciones |
 | Salirse de la pista | Permitido, sin acortar camino (RF-91) |
 | Pista de plástico completa | Plástico solo en rampas y recepciones. El resto es guía virtual sobre el mueble |
-| Colisión | Se arma por código: el servidor no lleva arte. `test_jump_models_match_their_collision` comprueba que el modelo coincida |
+| Colisión | Se arma por código: el servidor no lleva arte. `test_jump_models_match_their_collision` comprueba que el modelo coincida. Piso, paredes y muebles son cajas y cilindros; en la Cocina, rampas y saltos son prismas convexos macizos (`solid_ramps`). La calzada de los puentes y las pendientes sigue siendo de triángulos. `test_kitchen_collisions.gd` comprueba formas, alturas, impactos pesados y escala. Los sufijos `-col` y `-convcol` de Blender no se usan: crearían cuerpos solo en el cliente |
 | Quien no llega al otro lado | Cae sobre el objeto y sube por la nariz de la recepción. No se traba ni reaparece |
 | Autos detectados con `body_entered` | Los autos no son cuerpos físicos (DT-05). Cada uno lleva un `Area3D` como sensor |
 | Luz global en tiempo real | `LightmapGI` (DT-08) |
@@ -102,9 +103,14 @@ Los objetos grandes (taza, jarra, frasco, tostadora, pava, cuchara, pote de uten
 - **Sondas de reflejo:** `kitchen_probes.gd` reparte 19 cajas por piso, mesa y mesada, y una prueba comprueba que cubran los tres recorridos. Se dibujan una sola vez y solo capturan la capa 19 (la escena horneada), sin autos, cápsulas ni guía. Fuera de ellas los autos reflejan un cielo genérico y la pintura se ve lavada.
 - **Techo:** `kitchen_ceiling.gd` agrega cielorraso, molduras y plafón. Es solo visual: no choca, no da sombra y no se hornea, porque el relleno del horneado entra desde arriba. Su claridad está pintada por vértice, y el plafón brilla pero no ilumina.
 - **Guía:** en la Cocina lleva 1,4 veces la opacidad normal (`GUIDE_CONTRAST`), porque la madera y la piedra claras la lavan (RF-85).
-- **`LightmapGI`, no `SDFGI` ni `VoxelGI`.** El escenario no se mueve y el horneado da rebote de calidad. `SDFGI` filtra luz por láminas finas y `VoxelGI` cubriría 680 unidades con vóxeles demasiado grandes.
+- **`LightmapGI`, no `SDFGI` ni `VoxelGI`.** El escenario no se mueve y el horneado da rebote de calidad. `SDFGI` filtra luz por láminas finas y `VoxelGI` cubriría 680 unidades con vóxeles demasiado grandes. Probado el 29/12/2026: con `SDFGI` encendido la imagen no cambia a simple vista (las mallas con mapa de luz no lo usan) y cuesta unos 1,2 ms más de GPU.
 - `Tonemap Mode` es `ACES`, con `Exposure` 0,85 y `White` 6. No se hornea: lo asigna `render_pipeline_fixer.gd`.
-- En carrera no hay desenfoque ni corte lateral: tapan rivales y quitan el control (RF-81).
+- **Cámara de carrera macro** (`diecast_macro_camera.gd`), pedida por la pista con `macro_camera` en `kitchen_ambience.gd`; las demás pistas usan `chase_camera.gd` sin cambios:
+  - Campo de 38° en reposo a 45° a alta velocidad. Se aleja 1,65 veces y sube 1,2 para ver la misma pista.
+  - Nítido desde 4,7 unidades antes del vehículo hasta 110 más allá: más de un segundo de carrera con turbo (RF-81). El foco lo sigue en cada cuadro.
+  - Más lejos, el desenfoque es leve (`dof_blur_amount` 0,06) y crece a lo largo de 300 unidades. Con 8 unidades nítidas y 0,12 no se veía bien a lo lejos: no volver a acercarlo. Los números de los rivales escriben profundidad y se enfocan con su auto.
+  - En Baja no hay desenfoque.
+- En carrera no hay corte lateral: quita el control.
 
 `kitchen_ambience.gd` solo existe en el cliente y no toca la simulación. La pista lo crea junto con la escena horneada y la vista de carrera lo encuentra por el grupo `track_ambience`.
 
@@ -123,7 +129,8 @@ El tiempo en el aire es para efectos y cámara. Si algún día da puntos o turbo
 
 | Ajuste | Valor |
 |---|---|
-| Sombras del sol | 4 divisiones con `blend_splits`, distancia 220, `shadow_bias` 0,03, `shadow_normal_bias` 1,5, `light_angular_distance` 0,5, `shadow_blur` 1 |
+| Sombras del sol | 4 divisiones con `blend_splits`, distancia 220, `shadow_bias` 0,03, `shadow_normal_bias` 1,5, `light_angular_distance` 0,5, `shadow_blur` 1. La Cocina usa 1,5 y 1,5 (`RENDER_OVERRIDES`) para una penumbra de ventana más ancha |
+| Rebote de luz en pantalla (SSIL) | Solo Cocina y calidad Alta: radio 4, intensidad 0,6 |
 | Resplandor | Umbral 1,2, intensidad 0,25, mezcla `Screen` |
 | Niebla volumétrica | Densidad 0,0008, anisotropía 0,5, largo 260, solo en Alta |
 | Fondo | `BG_SKY` con el cielo del ambiente y `volumetric_fog_sky_affect` 0: con niebla, Godot 4.7.2 oscurece un fondo `BG_COLOR` |
