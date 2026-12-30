@@ -43,7 +43,8 @@ static func data_path(id: String) -> String:
 
 
 ## Datos completos de un recorrido. Los alternativos traen "base": toman todo lo del
-## ambiente, reemplazan lo que definen y quitan los objetos de "omit" (x, z).
+## ambiente, reemplazan lo que definen, quitan los objetos de "omit" (x, z) y corren o giran
+## los de "move" (x, z, x nueva, z nueva, giro).
 static func load_data(id: String) -> Dictionary:
 	var own: Dictionary = (load(data_path(id)) as JSON).data
 	if not own.has("base"):
@@ -55,7 +56,19 @@ static func load_data(id: String) -> Dictionary:
 		omitted.append(Vector2(spot[0], spot[1]))
 	result["objects"] = (result["objects"] as Array).filter(func(item: Dictionary) -> bool:
 		return not omitted.has(Vector2(item["at"][0], item["at"][2])))
+	for move: Array in own.get("move", []):
+		result["objects"] = (result["objects"] as Array).map(
+				func(item: Dictionary) -> Dictionary: return _moved(item, move))
 	return result
+
+
+static func _moved(item: Dictionary, move: Array) -> Dictionary:
+	if item["at"][0] != move[0] or item["at"][2] != move[1]:
+		return item
+	var copy: Dictionary = item.duplicate()
+	copy["at"] = [move[2], item["at"][1], move[3]]
+	copy["turn"] = move[4]
+	return copy
 
 
 static func baked_path(id: String) -> String:

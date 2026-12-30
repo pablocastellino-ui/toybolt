@@ -9,6 +9,7 @@ const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Counter: GDScript = preload("res://content/tracks/kitchen/kitchen_counter.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const ThemedTrack: GDScript = preload("res://content/tracks/theme/themed_track.gd")
+const RoadClearance: GDScript = preload("res://tools/road_clearance.gd")
 
 const DT: float = SimClock.TICK_DELTA
 const CAR_RADIUS: float = 0.85
@@ -20,6 +21,8 @@ const UNITS_PER_METER: float = 40.0
 ## que queda al final de la simulación.
 const SINK: float = 1.0
 const RESTING_SINK: float = 0.1
+## Cuánto puede asomar la decoración sobre el borde de la calzada.
+const SCENERY_OVER_EDGE: float = 0.25
 
 var _node: TrackBuilder
 var _track: TrackDefinition
@@ -45,6 +48,26 @@ func _load(id: String) -> void:
 	_track = _node.build()
 	_track.prepare()
 	_world = _node.create_world()
+
+
+## La decoración no tiene colisión propia: dentro de la calzada tapa la vista y se atraviesa. La
+## Cocina se arma de otra forma: lo que cuelga sobre su calzada es un obstáculo con colisión.
+func test_scenery_stays_off_the_road() -> void:
+	for id: String in _tracks():
+		if not ResourceLoader.exists(ThemedTrack.data_path(id)):
+			continue
+		_load(id)
+		var road: RoadClearance = RoadClearance.new(_track)
+		var baked: Node = (load(ThemedTrack.baked_path(id)) as PackedScene).instantiate()
+		for item: Node in baked.get_children():
+			var kind: String = String(item.name).get_slice("_", 0)
+			if not item is MeshInstance3D or kind in ["jump", "support", "platform"]:
+				continue
+			var mesh := item as MeshInstance3D
+			var depth: float = road.intrusion(mesh.mesh, mesh.transform)
+			assert_true(depth <= SCENERY_OVER_EDGE, "%s: %s entra %.1f u en la calzada, en %s" % [id, item.name,
+					depth, mesh.position])
+		baked.free()
 
 
 func test_ramps_are_convex_and_floor_has_simple_shapes() -> void:

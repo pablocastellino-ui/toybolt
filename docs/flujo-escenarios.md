@@ -42,9 +42,10 @@ Se generan solos, y van con Git LFS donde corresponde: `client/assets/tracks/<id
 Cada ambiente tiene tres recorridos: `<id>`, `<id>_2` y `<id>_3`. Los dos últimos comparten modelos, muebles, luces y superficies, y cada uno tiene su carpeta con JSON, `.tscn` y horneado:
 
 1. Crear `client/content/tracks/<id>_2/<id>_2.json` con `"base": "<id>"` y sus `vertices`. Todo lo que no se define se toma del JSON del ambiente.
-2. Ejecutar `python tools/fill_layout.py client/content/tracks/<id>_2/<id>_2.json`. Valida el trazado, ubica los saltos fuera de las superficies lentas, reparte los tramos de sueltos y escribe en `omit` (x, z) los objetos del ambiente que estorban. En `drop` se anotan a mano otros objetos que haya que quitar.
+2. Ejecutar `python tools/fill_layout.py client/content/tracks/<id>_2/<id>_2.json`. Valida el trazado, ubica los saltos fuera de las superficies lentas, reparte los tramos de sueltos y escribe en `omit` (x, z) los objetos del ambiente que estorban. En `drop` se anotan a mano otros objetos que haya que quitar, y en `move` los que alcanza con correr o girar: `[x, z, x nueva, z nueva, giro]`.
 3. Copiar la escena del ambiente con el `track_id` nuevo.
 4. Revisar con `track_check.gd` y hornear con `tools/bake_track.ps1 -Track <id>_2`.
+5. Correr las pruebas: `test_scenery_stays_off_the_road` mide la malla de cada objeto horneado y falla si alguno entra en la calzada (`omit` solo mira las colisiones: no ve ramas, raíces ni puertas).
 
 La Cocina se arma por código: sus otros recorridos están en `kitchen/kitchen_layouts.gd` (vértices, saltos, sueltos y sector de salida) y lo que estorba a la calzada se quita solo. `kitchen_2/` y `kitchen_3/` llevan la escena y el horneado, con las mallas dentro del `.scn`.
 
@@ -94,7 +95,7 @@ Coordenadas de Godot: `x`, altura, `z`. Los rectángulos son `[x0, z0, x1, z1]` 
 | `patches` | Zonas del piso (las de familia `water`, y las de `sand` con `circle`, se dibujan unidas y con borde irregular): `family`, `color`, `rect` o `circle`, `top` (altura si está sobre un mueble). Con `surface` (`grass`, `sand`, `water`, `carpet`: nombre en `content/tracks/surfaces/`) además frena |
 | `walls` | Colisión invisible del borde: `[x0, z0, x1, z1, alto]` |
 | `objects` | `model`, `at`, `turn` (grados), `scale`, `boxes` `[cx, cy, cz, ancho, alto, fondo]`, `cylinders` `[cx, cy, cz, radio, alto]` (en el espacio del modelo), `gi: "probe"`, `texel` |
-| `rows` | Copias en fila: `model`, `from`, `to`, `spacing`, `jitter`, `gi`. El largo del modelo va en X |
+| `rows` | Copias en fila: `model`, `from`, `to`, `spacing`, `jitter`, `gi`. El largo del modelo va en X. Al hornear se saltean las copias que pisarían la calzada |
 | `scatter` | Siembra sin sombra: `model`, `count`, `rect`, `seed`, `margin` (desde el borde de la calzada; negativo para sembrar sobre ella), `near` (solo cerca del eje), `scale` `[min, max]`, `on` (familia de la zona; omitido = césped o piso libre; `any` = todo), `top` (altura de la tapa de un mueble o una vereda; omitido = piso), `range` (distancia de dibujo) |
 | `capsules` | `seed`, `cells` |
 | `loose` | `seed`, `tall` (no se acercan al eje), `narrow` (zonas sin sueltos fuera de la calzada), `kinds` (tipos de cada zona), `zones` `{from, to, zone}` en distancia |

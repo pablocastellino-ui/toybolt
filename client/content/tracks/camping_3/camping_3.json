@@ -22,7 +22,11 @@
 		{"model": "map", "at": [-244.4, 0.0, -155.0], "length": 23.5, "height": 2.06, "gap": 12.0, "bottom": 1.0, "rise": 3.0, "half": 10.0, "lateral": 0.0},
 		{"model": "sleepingbag", "at": [-261.15, 0.0, 205.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0}
 	],
+	"drop": [
+		[-170, -270]
+	],
 	"omit": [
+		[-170, -270],
 		[60, 10],
 		[105, 40],
 		[-255, 68],

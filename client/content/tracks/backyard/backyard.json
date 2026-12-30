@@ -66,7 +66,7 @@
 		{"model": "big_potplant", "at": [62, 0, 232], "cylinders": [[0, 9, 0, 11, 18]]},
 		{"model": "big_potplant", "at": [222, 0, 236], "turn": 200, "scale": 0.8, "cylinders": [[0, 9, 0, 11, 18]]},
 		{"model": "big_hosecoil", "at": [-196, 0, 120], "cylinders": [[0, 2.5, 0, 16, 5]]},
-		{"model": "big_mower", "at": [-200, 0, 40], "turn": 70, "boxes": [[0, 8, 0, 34, 16, 22]]},
+		{"model": "big_mower", "at": [-200, 0, 40], "turn": 250, "boxes": [[0, 8, 0, 34, 16, 22]]},
 		{"model": "bg_shed", "at": [-398, 0, 348], "turn": 90, "boxes": [[0, 30, 0, 60, 60, 70]]},
 		{"model": "bg_house", "at": [20, 0, 426]},
 		{"model": "bg_neighbor", "at": [-300, 0, -570]},

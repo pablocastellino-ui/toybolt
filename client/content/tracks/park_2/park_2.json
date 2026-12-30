@@ -21,6 +21,9 @@
 		{"model": "branches", "at": [-258.94, 0.0, -335.0], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.6, "rise": 3.0, "half": 10.0, "lateral": 0.0},
 		{"model": "kite", "at": [-402.0, 0.0, 159.42], "length": 28.0, "height": 2.93, "gap": 14.0, "bottom": 1.4, "rise": 3.0, "half": 10.0, "lateral": 0.0}
 	],
+	"move": [
+		[-290, -55, -298, -55, 180]
+	],
 	"omit": [
 		[-20, 130],
 		[-40, 60],

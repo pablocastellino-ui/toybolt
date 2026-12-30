@@ -45,7 +45,7 @@
 		{"model": "big_bench", "at": [-60, 0, -190], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
 		{"model": "big_bench", "at": [50, 0, -190], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
 		{"model": "big_bench", "at": [265, 0, 60], "turn": 0, "boxes": [[0, 13, 0, 70, 26, 24]]},
-		{"model": "big_bench", "at": [418, 26, -230], "turn": 90, "gi": "probe"},
+		{"model": "big_bench", "at": [424, 26, -230], "turn": 90, "gi": "probe"},
 		{"model": "big_planetree", "at": [-275, 0, -23], "cylinders": [[0, 50, 0, 9, 100]]},
 		{"model": "big_planetree", "at": [-272, 0, -248], "turn": 140, "scale": 0.8, "cylinders": [[0, 50, 0, 9, 100]]},
 		{"model": "big_planetree", "at": [330, 0, 10], "turn": 60, "scale": 0.86, "cylinders": [[0, 50, 0, 9, 100]]},

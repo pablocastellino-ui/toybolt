@@ -10,6 +10,7 @@ const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd"
 const Materials: GDScript = preload("res://presentation/theme_materials.gd")
 const ReflectionProbes: GDScript = preload("res://tools/reflection_probes.gd")
 const ThemeProbes: GDScript = preload("res://tools/theme_probes.gd")
+const RoadClearance: GDScript = preload("res://tools/road_clearance.gd")
 
 ## Unidades por téxel del mapa de luz, por comienzo del nombre del modelo. El primero que
 ## coincide gana; "texel" en un objeto lo cambia.
@@ -442,8 +443,9 @@ func _add_objects() -> void:
 				item.get("texel", 0.0))
 
 
-# Copias en fila: cercos, árboles y matas del fondo.
+# Copias en fila: cercos, árboles y matas del fondo. Las que pisarían la calzada no se ponen.
 func _add_rows() -> void:
+	var road: RoadClearance = RoadClearance.new(_track.definition)
 	var random := RandomNumberGenerator.new()
 	random.seed = 17
 	for row: Dictionary in _data.get("rows", []):
@@ -461,8 +463,10 @@ func _add_rows() -> void:
 						random.randf_range(-jitter, jitter) * 0.5)
 				yaw = random.randf() * TAU
 				size = random.randf_range(0.8, 1.2)
-			_place(row["model"], Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size),
-					spot), row.get("gi", "") == "probe")
+			var placement := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), spot)
+			if road.intrusion(_sources[row["model"]], placement) > 0.0:
+				continue
+			_place(row["model"], placement, row.get("gi", "") == "probe")
 
 
 # Siembra de objetos chicos: fuera de la calzada, sin sombra, en celdas que se descartan solas.
