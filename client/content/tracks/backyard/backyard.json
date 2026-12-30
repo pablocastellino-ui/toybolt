@@ -143,10 +143,11 @@
 		]
 	},
 	"lights": {
-		"sun": {"rotation": [-31, 52, 0], "color": "#FFCB97", "energy": 0.95},
-		"fill": {"rotation": [-42, -125, 0], "color": "#B7C8E8", "energy": 0.22},
+		"sun": {"rotation": [-31, 52, 0], "color": "#FFCB97", "energy": 1.7, "indirect": 0.7},
+		"fill": {"rotation": [-42, -125, 0], "color": "#B7C8E8", "energy": 0.15},
 		"ambient": "#B9BCCB",
-		"ambient_energy": 0.55,
+		"ambient_energy": 0.42,
+		"sky_energy": 1.05,
 		"haze": {"color": "#D9CBBB", "begin": 650, "end": 1900, "amount": 0.85},
 		"sky": {"top": "#6E93C4", "horizon": "#F0CBA3", "ground": "#5C6042", "ground_horizon": "#C9B995",
 			"cover": "res://assets/tracks/textures/clouds.png", "cover_color": "#FFE7D0"},
@@ -156,7 +157,5 @@
 		]
 	},
 	"render": {"fog": false, "exposure": 0.82, "shadow_distance": 130, "shadow_splits": 2, "sun_size": 0.0, "ssr": false},
-	"probes": [
-		[0, 16, 300, 240, 40, 90], [200, 42, -270, 220, 40, 100]
-	]
+	"guide_contrast": 1.3
 }

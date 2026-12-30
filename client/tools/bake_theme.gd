@@ -8,6 +8,8 @@ extends SceneTree
 const ThemedTrack: GDScript = preload("res://content/tracks/theme/themed_track.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const Materials: GDScript = preload("res://presentation/theme_materials.gd")
+const ReflectionProbes: GDScript = preload("res://tools/reflection_probes.gd")
+const ThemeProbes: GDScript = preload("res://tools/theme_probes.gd")
 
 ## Unidades por téxel del mapa de luz, por comienzo del nombre del modelo. El primero que
 ## coincide gana; "texel" en un objeto lo cambia.
@@ -23,6 +25,12 @@ const DECK_Y: float = -0.03
 const DECK_DEPTH: float = 1.6
 const DECK_CHUNK: float = 150.0
 const SCATTER_CELL: float = 110.0
+## Relleno horneado bajo los muebles por los que pasa la calzada: sin él queda casi negra.
+const UNDER_SPACING: float = 60.0
+const UNDER_RANGE: float = 80.0
+const UNDER_ENERGY: float = 2.2
+## Al aire libre entra luz por los costados.
+const UNDER_ENERGY_OUTDOORS: float = 1.2
 
 var _track: ThemedTrack
 var _data: Dictionary
@@ -88,6 +96,7 @@ func _initialize() -> void:
 	_add_objects()
 	_add_rows()
 	_add_scatter()
+	_add_under_lights()
 	_add_light_nodes()
 	for node: Node in _baked.find_children("*", "", true, false):
 		node.owner = _baked
@@ -566,6 +575,39 @@ func _is_bare(spot: Vector3, on: String, top: float) -> bool:
 	return held
 
 
+# Luces sin sombra propia bajo mesas, camas y camillas, a lo largo de la calzada.
+func _add_under_lights() -> void:
+	var track: TrackDefinition = _track.definition
+	var energy: float = UNDER_ENERGY if _sources.has("bg_ceiling") else UNDER_ENERGY_OUTDOORS
+	for platform: Dictionary in _data.get("platforms", []):
+		if platform.get("block", false):
+			continue
+		var top: float = platform["top"]
+		var placed: Array[Vector3] = []
+		var offset: float = 0.0
+		while offset < track.length():
+			var spot: Vector3 = track.point_at(offset)
+			offset += 4.0
+			if spot.y > top - 8.0 or not ThemedTrack.in_rect(platform["rect"], spot):
+				continue
+			# A media altura: más arriba queda dentro de los travesaños del mueble.
+			spot.y = top * 0.5
+			if placed.any(func(other: Vector3) -> bool:
+					return other.distance_to(spot) < UNDER_SPACING):
+				continue
+			placed.append(spot)
+			var light := OmniLight3D.new()
+			light.name = "UnderLight"
+			light.position = spot
+			light.omni_range = UNDER_RANGE
+			light.omni_attenuation = 0.8
+			light.light_color = Color(_data["lights"]["sun"]["color"]).lerp(Color.WHITE, 0.4)
+			light.light_energy = energy
+			light.light_specular = 0.0
+			light.light_bake_mode = Light3D.BAKE_STATIC
+			_baked.add_child(light, true)
+
+
 # Luces, sondas y LightmapGI: quedan en la escena, con el mismo ajuste horneado.
 func _add_light_nodes() -> void:
 	var lights := Node3D.new()
@@ -610,11 +652,5 @@ func _add_light_nodes() -> void:
 				probe.position = Vector3(x, height, z)
 				_baked.add_child(probe, true)
 
-	for data: Array in _data.get("probes", []):
-		var reflection := ReflectionProbe.new()
-		reflection.position = Vector3(data[0], data[1], data[2])
-		reflection.size = Vector3(data[3], data[4], data[5])
-		reflection.box_projection = true
-		reflection.update_mode = ReflectionProbe.UPDATE_ONCE
-		reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-		_baked.add_child(reflection, true)
+	var indoors: bool = _sources.has("bg_ceiling")
+	ReflectionProbes.add(_baked, ThemeProbes.boxes(track, _data), indoors)

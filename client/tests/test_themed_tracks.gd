@@ -1,6 +1,7 @@
 extends "res://tests/base_test.gd"
 ## Pistas temáticas (definidas por datos): modelos, escenario, sueltos y escena horneada.
 
+const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const ThemedTrack: GDScript = preload("res://content/tracks/theme/themed_track.gd")
 const TrackMovables: GDScript = preload("res://content/tracks/theme/track_movables.gd")
@@ -144,3 +145,20 @@ func test_baked_scene_has_only_visuals_and_keeps_collisions() -> void:
 		for node: Node in scene.find_children("*", "", true, false):
 			assert_true(not node is CollisionObject3D and not node is CollisionShape3D
 					and node.get_script() == null, "%s: %s no es solo visual" % [id, node.name])
+		_check_probes(id, scene)
+
+
+# Fuera de una sonda, los autos reflejan un cielo genérico y la pintura se ve lavada.
+func _check_probes(id: String, scene: Node) -> void:
+	var zones: Array[AABB] = []
+	for node: Node in scene.find_children("*", "ReflectionProbe", true, false):
+		var probe := node as ReflectionProbe
+		zones.append(AABB(probe.position - probe.size * 0.5, probe.size))
+		assert_equal(probe.cull_mask, TrackBuilder.REFLECTION_PROBE_LAYER,
+				"%s: la sonda captura autos o guía" % id)
+	var offset: float = 0.0
+	while offset < _node.definition.length():
+		var spot: Vector3 = _node.definition.point_at(offset) + Vector3.UP
+		assert_true(zones.any(func(zone: AABB) -> bool: return zone.has_point(spot)),
+				"%s: sin reflejos en %s" % [id, spot])
+		offset += 10.0

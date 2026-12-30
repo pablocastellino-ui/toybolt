@@ -82,11 +82,13 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 | Vereda | Baldosa `#B7AB97` | Asfalto `#7E7F80` | Rojo toldo `#B0503C` | Mañana de sol, 5.000 K |
 | Finca | Pasto `#8A9150` | Heno `#CDA95C` | Rojo galpón `#9C4A38` | Tarde dorada, 4.300 K |
 
-**Recorrido virtual (RF-85).** En la Cocina, la opacidad se multiplica por 1,4 por sus superficies claras. La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
+**Recorrido virtual (RF-85).** En los escenarios de superficies claras la opacidad sube: 1,4 veces en la Cocina y hasta 1,8 en el Barco. La pista no está pintada ni construida: es una proyección transparente sobre el piso, la mesa y la mesada, que se ven a través de ella. Lleva relleno celeste `#1FA2E0` al 19 %, borde `#7FE9FF` con un halo azul `#0B4F86` que lo separa de las superficies claras, y franjas en punta que avanzan en el sentido de la carrera. Las curvas fuertes tienen flechas y las rampas terminan en un borde amarillo. Los puentes, las rampas y el repasador siguen siendo objetos reales, con la guía encima.
 
 **Saltos.** Las rampas y sus recepciones son piezas de plástico naranja apagado `#B9683F`, con huellas de goma, rayones a lo largo y polvo en los bordes. Lo que se salta es un objeto del escenario: en la Cocina, un repasador, una fuente con agua o una tabla. Los objetos grandes de alrededor (tostadora, pava, frascos, jarra) van a tamaño real y lejos de la calzada: dan la escala sin tapar la carrera. Detalle en [flujo-pistas.md](flujo-pistas.md).
 
 **Luz de la Cocina.** A la mañana por la ventana se suman lámparas cálidas: tiras bajo las alacenas (2.700 K) y la colgante de la mesa (3.000 K). El sol manda: marca sombras bajo los autos y los objetos, y el relleno es bajo. El techo es crema, con molduras y un plafón encendido, y se refleja en las carrocerías.
+
+**Luz de los demás escenarios.** Sigue el mismo criterio: el sol manda, el relleno es bajo y los autos reflejan el lugar por el que pasan, en todo el circuito.
 
 **Imagen de carrera.** Tonos ACES con exposición 0,85 y blanco 6: con más exposición, la mesada al sol lava la guía (RF-85). El resplandor queda reservado para lo que emite luz (ventana, lámparas, faros, fuego): una carrocería o una mesa iluminada no debe brillar. La niebla es apenas visible y cálida, y nunca tapa rivales ni curvas (RF-81).
 

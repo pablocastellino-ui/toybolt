@@ -98,11 +98,15 @@ Coordenadas de Godot: `x`, altura, `z`. Los rectángulos son `[x0, z0, x1, z1]` 
 | `scatter` | Siembra sin sombra: `model`, `count`, `rect`, `seed`, `margin` (desde el borde de la calzada; negativo para sembrar sobre ella), `near` (solo cerca del eje), `scale` `[min, max]`, `on` (familia de la zona; omitido = césped o piso libre; `any` = todo), `top` (altura de la tapa de un mueble o una vereda; omitido = piso), `range` (distancia de dibujo) |
 | `capsules` | `seed`, `cells` |
 | `loose` | `seed`, `tall` (no se acercan al eje), `narrow` (zonas sin sueltos fuera de la calzada), `kinds` (tipos de cada zona), `zones` `{from, to, zone}` en distancia |
-| `lights` | `sun` y `fill` (`rotation`, `color`, `energy`), `ambient`, `ambient_energy`, `haze` (`color`, `begin`, `end`, `amount`: bruma por distancia), `sky` (`top`, `horizon`, `ground`, `ground_horizon`, `cover`, `cover_color`), `omni`; opcionales `sky_energy` y `bounce_energy` del horneado |
+| `lights` | `sun` y `fill` (`rotation`, `color`, `energy` y, opcional, `indirect`: parte de su energía que rebota en el horneado), `ambient`, `ambient_energy`, `haze` (`color`, `begin`, `end`, `amount`: bruma por distancia), `sky` (`top`, `horizon`, `ground`, `ground_horizon`, `cover`, `cover_color`), `omni`; opcionales `sky_energy` y `bounce_energy` del horneado |
 | `render` | `exposure`, `white`, `fog` (false al aire libre), `shadow_distance`, `shadow_splits`, `sun_size`, `ssr` (false quita los reflejos en pantalla, cerca de 1 ms) |
-| `probes` | Sondas de reflejo `[x, y, z, ancho, alto, fondo]` |
+| `guide_contrast` | Opcional: multiplica la opacidad de la guía. De 1 sobre césped a 1,8 sobre tablas o piedra claras (RF-85) |
 
 Si no hay superficie nueva, crearla como `content/tracks/surfaces/<nombre>.tres` (copiar `sand.tres`).
+
+**Luz.** El sol manda y el relleno es bajo: así los autos y los objetos tienen sombra marcada. Valores de partida: al aire libre, sol 1,6 a 1,7 con `indirect` 0,7, relleno 0,15, `ambient_energy` 0,42 y `sky_energy` 0,95; en interiores, sol 1,4 a 1,5 (1,1 en el Hospital, que es blanco) con `indirect` 0,6, relleno 0,13, `ambient_energy` 0,3 y `sky_energy` 0,55. Donde la calzada pasa bajo una mesa o una cama, `bake_theme.gd` agrega solo luces de relleno horneadas.
+
+**Reflejos.** Las sondas no se cargan a mano: `client/tools/theme_probes.gd` reparte entre 11 y 25 zonas según los muebles y el trazado, y una prueba comprueba que cubran la calzada entera. Se dibujan una sola vez y no capturan autos ni guía.
 
 Para interiores: `walls` es la colisión de las paredes, que necesitan además su modelo en `objects`; `outer` apenas mayor que el `rect`; `fog` puede quedar activa; se sigue usando `sky` (se ve por las ventanas). El techo y las luminarias llevan `"gi": "probe"`, y el modelo del cuarto `"texel": 9`: con más detalle se pasa del peso máximo sin ganar nada.
 
@@ -215,6 +219,7 @@ Las pruebas de `test_tracks.gd` y `test_themed_tracks.gd` recorren solas todas l
 | Se ve el cielo entre las tablas de una pared | Falta el fondo oscuro detrás de las juntas |
 | Ladrillos con juntas dibujadas sobre ladrillos modelados | Los ladrillos modelados usan `concrete`, no `brick` |
 | Demasiados triángulos | `segments=1` y bisel chico en piezas repetidas; el patio quedó en unos 160 000 entre todos los modelos |
+| Mancha blanca del sol sobre madera o vinilo | Barniz demasiado liso: `clearcoat_roughness` 0,5 en `theme_materials.gd` |
 | GPU por encima de 6 ms | Menos tarjetas en los árboles; `shadow_distance` 130, `shadow_splits` 2, `sun_size` 0 y `ssr` false al aire libre; el piso y el fondo sin sombra |
 | Pasto o piedras dentro de la calzada | `margin` chico o negativo; con `near` se concentra junto al borde |
 | `Parse Error` con un `for` sin tipo | El proyecto trata las advertencias como errores, también en scripts temporales |

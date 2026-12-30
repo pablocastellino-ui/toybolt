@@ -338,7 +338,7 @@ func add_lighting() -> void:
 		var copy: Dictionary = jump.duplicate()
 		copy["start"] = jump_start(jump)
 		placed.append(copy)
-	TrackGuide.new().build(self, placed)
+	TrackGuide.new().build(self, placed, data.get("guide_contrast", 1.0))
 	if baked != null:
 		_add_ambience(baked)
 	var fixer: Node = (load(RENDER_FIXER) as GDScript).new()
@@ -420,6 +420,7 @@ func add_lights(parent: Node3D) -> void:
 		light.rotation_degrees = vector(item["rotation"])
 		light.light_color = Color(item["color"])
 		light.light_energy = item["energy"]
+		light.light_indirect_energy = item.get("indirect", 1.0)
 		light.shadow_enabled = key == "sun"
 		light.light_bake_mode = Light3D.BAKE_DYNAMIC if key == "sun" else Light3D.BAKE_STATIC
 		parent.add_child(light, true)

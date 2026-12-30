@@ -10,7 +10,7 @@ const SHARED: String = "res://assets/tracks/textures/"
 ## cubre. mean: media lineal del albedo neutro, para compensarla.
 const FAMILIES: Dictionary[String, Dictionary] = {
 	"wood": {"folder": KITCHEN, "texture": "wood", "units": 24.0, "mean": 0.695,
-			"roughness": 0.45, "clearcoat": 0.2},
+			"roughness": 0.45, "clearcoat": 0.2, "clearcoat_roughness": 0.5},
 	"steel": {"folder": KITCHEN, "texture": "steel", "units": 16.0, "mean": 0.694,
 			"roughness": 0.35, "metallic": 1.0},
 	"ceramic": {"folder": KITCHEN, "texture": "ceramic", "units": 24.0, "mean": 0.89,
@@ -46,7 +46,7 @@ const FAMILIES: Dictionary[String, Dictionary] = {
 	"planks": {"folder": SHARED, "texture": "planks", "units": 32.0, "mean": 0.713,
 			"roughness": 0.6},
 	"vinyl": {"folder": SHARED, "texture": "vinyl", "units": 48.0, "mean": 0.756,
-			"roughness": 0.35, "clearcoat": 0.2},
+			"roughness": 0.35, "clearcoat": 0.2, "clearcoat_roughness": 0.5},
 	"carpet": {"folder": SHARED, "texture": "carpet", "units": 12.0, "mean": 0.677,
 			"roughness": 0.98},
 	"sand": {"folder": SHARED, "texture": "sand", "units": 24.0, "mean": 0.75,
@@ -147,7 +147,8 @@ func material(family: String) -> Material:
 	var clearcoat: float = data.get("clearcoat", 0.0)
 	result.clearcoat_enabled = clearcoat > 0.0
 	result.clearcoat = clearcoat
-	result.clearcoat_roughness = 0.2
+	# En la madera y el vinilo, un barniz liso deja una mancha blanca donde refleja el sol.
+	result.clearcoat_roughness = data.get("clearcoat_roughness", 0.2)
 	result.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	# Hojas y láminas se ven de ambos lados.
 	result.cull_mode = BaseMaterial3D.CULL_DISABLED

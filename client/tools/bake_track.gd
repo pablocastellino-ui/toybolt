@@ -14,6 +14,7 @@ const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd"
 const Dressing: GDScript = preload("res://tools/kitchen_dressing.gd")
 const Ceiling: GDScript = preload("res://tools/kitchen_ceiling.gd")
 const Probes: GDScript = preload("res://tools/kitchen_probes.gd")
+const ReflectionProbes: GDScript = preload("res://tools/reflection_probes.gd")
 
 const MESH_DIR: String = "res://content/tracks/kitchen/kitchen_baked_meshes"
 const TEXTURE_PATH: String = "res://assets/kitchen/textures/%s_%s.png"
@@ -121,7 +122,7 @@ func _initialize() -> void:
 	_add_dressing(baked, props)
 	Ceiling.add(baked)
 	_add_light_nodes(baked)
-	Probes.add(baked)
+	ReflectionProbes.add(baked, Probes.boxes())
 	var packed := PackedScene.new()
 	_own(baked, baked)
 	var error: Error = packed.pack(baked)
