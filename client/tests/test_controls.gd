@@ -252,6 +252,56 @@ func test_race_captures_only_while_driving() -> void:
 	assert_true(not view.mouse_captured, "al salir")
 
 
+# En línea la carrera sigue bajo el aviso: elegir con el mouse no debe usar el powerup.
+func test_clicks_on_a_dialog_do_not_drive() -> void:
+	var view: RaceView = await _race(VehicleState.Category.GROUND, ControlSettings.new())
+	var dialog: ChoiceDialog = ChoiceDialog.new()
+	dialog.banner = true
+	dialog.choices = [{"text": "Entrar", "action": Callable()}]
+	_add(dialog)
+	await _frames(3)
+	await _point(dialog.buttons[0].get_global_rect().get_center())
+	assert_true(view.source.mouse_on_dialog, "sobre el aviso")
+	await _hold_left(true)
+	var player_input: PlayerInput = PlayerInput.new()
+	assert_true(Input.is_action_pressed("use_powerup"), "el clic llega como acción")
+	assert_true(not player_input.read(view.source, 1.0 / 60.0, 0).use_powerup, "no lo usa")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = true
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	assert_true(player_input.read(view.source, 1.0 / 60.0, 0).use_powerup, "la tecla sí")
+	key = key.duplicate()
+	key.pressed = false
+	Input.parse_input_event(key)
+	await _hold_left(false)
+	dialog.free()
+	await _point(Vector2(960, 700))
+	assert_true(not view.source.mouse_on_dialog, "fuera del aviso")
+	await _hold_left(true)
+	assert_true(player_input.read(view.source, 1.0 / 60.0, 0).use_powerup, "fuera sí dispara")
+	await _hold_left(false)
+
+
+func _point(position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	motion.global_position = position
+	_tree().root.push_input(motion, true)
+	await _frames(2)
+
+
+func _hold_left(pressed: bool) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = pressed
+	# Lejos de los botones: aquí solo importa el estado global.
+	click.position = Vector2(-10, -10)
+	Input.parse_input_event(click)
+	Input.flush_buffered_events()
+
+
 func test_hints_show_the_assigned_keys() -> void:
 	var controls: ControlSettings = ControlSettings.new()
 	var view: RaceView = await _race(VehicleState.Category.SPACE, controls)

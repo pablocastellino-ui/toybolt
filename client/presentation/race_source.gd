@@ -7,6 +7,8 @@ const MouseStick: GDScript = preload("res://presentation/mouse_stick.gd")
 var online: bool = false
 ## Palanca del mouse mientras el jugador la usa; null si no.
 var mouse_stick: MouseStick = null
+## El puntero está sobre un aviso o diálogo: sus clics no conducen.
+var mouse_on_dialog: bool = false
 var config: RaceConfig
 var track: TrackDefinition
 var world: SimWorld

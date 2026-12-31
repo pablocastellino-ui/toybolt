@@ -33,21 +33,43 @@ func read(source: RefCounted, delta: float, tick: int) -> VehicleInput:
 		automatic.respawn = source.online and vehicle.checkpoint_missed
 		return automatic
 	var input := VehicleInput.new()
-	input.throttle = Input.get_action_strength("accelerate")
-	input.brake = Input.get_action_strength("brake")
-	input.steer = Input.get_axis("steer_left", "steer_right")
-	input.pitch = Input.get_axis("pitch_down", "pitch_up")
-	input.drift = Input.is_action_pressed("drift")
-	input.use_powerup = Input.is_action_pressed("use_powerup")
-	input.aim_back = Input.is_action_pressed("aim_back")
+	var ignore_clicks: bool = source.mouse_on_dialog
+	input.throttle = _strength("accelerate", ignore_clicks)
+	input.brake = _strength("brake", ignore_clicks)
+	input.steer = _strength("steer_right", ignore_clicks) - _strength("steer_left", ignore_clicks)
+	input.pitch = _strength("pitch_up", ignore_clicks) - _strength("pitch_down", ignore_clicks)
+	input.drift = _pressed("drift", ignore_clicks)
+	input.use_powerup = _pressed("use_powerup", ignore_clicks)
+	input.aim_back = _pressed("aim_back", ignore_clicks)
 	var held_before: float = _respawn_held
-	_respawn_held = _respawn_held + delta if Input.is_action_pressed("respawn") else 0.0
+	_respawn_held = _respawn_held + delta if _pressed("respawn", ignore_clicks) else 0.0
 	# Una sola petición por pulsación, aunque se siga manteniendo.
 	input.respawn = held_before < RESPAWN_HOLD_SECONDS \
 			and _respawn_held >= RESPAWN_HOLD_SECONDS
 	if mouse_stick != null:
 		_add_mouse(input, delta)
 	return input
+
+
+static func _strength(action: String, ignore_clicks: bool) -> float:
+	return 0.0 if ignore_clicks and _only_clicked(action) else Input.get_action_strength(action)
+
+
+static func _pressed(action: String, ignore_clicks: bool) -> bool:
+	return Input.is_action_pressed(action) and not (ignore_clicks and _only_clicked(action))
+
+
+# Si la acción se pide con un botón del mouse y no también con una tecla.
+static func _only_clicked(action: String) -> bool:
+	var clicked: bool = false
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey \
+				and Input.is_physical_key_pressed((event as InputEventKey).physical_keycode):
+			return false
+		if event is InputEventMouseButton \
+				and Input.is_mouse_button_pressed((event as InputEventMouseButton).button_index):
+			clicked = true
+	return clicked
 
 
 # Suma lo que pide el mouse a lo del teclado y el mando, sin salir del rango.

@@ -179,6 +179,13 @@ func wants_mouse() -> bool:
 
 func _update_mouse() -> void:
 	_set_mouse_captured(wants_mouse())
+	source.mouse_on_dialog = not mouse_captured and _is_mouse_on_dialog()
+
+
+func _is_mouse_on_dialog() -> bool:
+	var hovered: Control = get_viewport().gui_get_hovered_control()
+	return hovered != null and get_tree().get_nodes_in_group(ChoiceDialog.GROUP).any(
+			func(dialog: Node) -> bool: return dialog.is_ancestor_of(hovered))
 
 
 func _set_mouse_captured(captured: bool) -> void:
