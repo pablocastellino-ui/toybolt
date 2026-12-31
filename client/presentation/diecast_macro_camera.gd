@@ -5,8 +5,8 @@ extends "res://presentation/chase_camera.gd"
 
 const GraphicsQuality: GDScript = preload("res://presentation/graphics_quality.gd")
 
-## Campo de visión en reposo y a toda velocidad (u/s en FOV_SPEED).
-const MACRO_FOV: Vector2 = Vector2(38.0, 45.0)
+## Campo de visión en reposo y a la velocidad máxima; con el impulsor llega a 56°.
+const MACRO_FOV: Vector2 = Vector2(38.0, 51.0)
 ## Con el campo más estrecho hay que alejarse para ver la misma pista.
 const PULL_BACK: float = 1.65
 ## Sube menos de lo que se aleja: a ras se ve más pista y el ambiente parece enorme.

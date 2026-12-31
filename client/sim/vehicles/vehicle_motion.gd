@@ -71,7 +71,6 @@ static func place(state: VehicleState, point: Vector3, forward: Vector3, tuning:
 	state.gun_ticks = 0
 	state.flare_ticks = 0
 	state.strike_ticks = 0
-	state.pitch_held = 0
 	state.air_ticks = 0
 	state.bounce_ticks = 0
 	state.landing_speed = 0.0

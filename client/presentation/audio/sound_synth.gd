@@ -58,6 +58,60 @@ static func engine(category: VehicleState.Category) -> AudioStreamWAV:
 	return stream
 
 
+## Viento en bucle. Cada categoría suena distinta: grave en autos, abierto en aviones y con un
+## silbido en naves.
+static func wind(category: VehicleState.Category) -> AudioStreamWAV:
+	match category:
+		VehicleState.Category.AIR:
+			return _noise_loop(0.22, 0.02, 0.0, 21)
+		VehicleState.Category.SPACE:
+			return _noise_loop(0.14, 0.01, 0.06, 23)
+	return _noise_loop(0.13, 0.012, 0.0, 19)
+
+
+## Rodadura de las ruedas: un retumbo grave y granulado.
+static func rolling() -> AudioStreamWAV:
+	return _noise_loop(0.06, 0.004, 0.0, 31)
+
+
+# Ruido entre dos pasa bajos (`high` y `low`, de 0 a 1), con ráfagas lentas. El final se funde
+# con el principio para que el bucle no chasquee. `tone` agrega un silbido de ciclos enteros.
+static func _noise_loop(high: float, low: float, tone: float, seed_value: int) -> AudioStreamWAV:
+	var length: int = RATE * 2
+	var fade: int = RATE / 4
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_value
+	var raw := PackedFloat32Array()
+	raw.resize(length + fade)
+	var fast: float = 0.0
+	var slow: float = 0.0
+	for index: int in raw.size():
+		var noise: float = random.randf_range(-1.0, 1.0)
+		fast += (noise - fast) * high
+		slow += (noise - slow) * low
+		raw[index] = fast - slow
+	var samples := PackedFloat32Array()
+	samples.resize(length)
+	var peak: float = 0.001
+	for index: int in length:
+		var value: float = raw[index]
+		if index < fade:
+			var weight: float = float(index) / fade * PI * 0.5
+			value = value * sin(weight) + raw[length + index] * cos(weight)
+		var turn: float = TAU * index / length
+		value *= 1.0 + 0.18 * sin(turn * 3.0) + 0.12 * sin(turn * 7.0)
+		samples[index] = value
+		peak = maxf(peak, absf(value))
+	for index: int in length:
+		var turn: float = TAU * index / length
+		samples[index] = samples[index] / peak * (0.8 - tone) \
+				+ sin(turn * 1240.0 + sin(turn * 5.0) * 4.0) * tone
+	var stream: AudioStreamWAV = _wav(samples)
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = length
+	return stream
+
+
 # Turbina de juguete: tono limpio con batido y un silbido agudo. Los ciclos enteros empalman.
 static func _hover_engine() -> AudioStreamWAV:
 	var length: int = RATE / 4

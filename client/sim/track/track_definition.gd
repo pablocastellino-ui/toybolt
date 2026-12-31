@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Separación buscada entre los puntos precalculados de la curva.
 const SAMPLE_SPACING: float = 1.0
-## Ventana de búsqueda por paso: con turbo un vehículo avanza hasta 1,6 u en un paso.
+## Ventana de búsqueda por paso: con turbo un vehículo avanza hasta 3 u en un paso.
 const SEARCH_WINDOW: float = 10.0
 ## Tramo en el que se mide cuánto gira la pista.
 const BEND_WINDOW: float = 20.0
@@ -15,9 +15,10 @@ var half_width: float = 8.0
 var corridor_half_width: float = 8.0
 ## Margen lateral desde la curva en el que un punto de control cuenta.
 var gate_half_width: float = 11.0
-## Alturas del corredor de vuelo respecto de la curva.
+## Alturas del corredor de vuelo respecto de la curva. El techo es el de la nave: el de cada
+## categoría lo pone su VehicleTuning.max_height.
 var corridor_min_height: float = 6.5
-var corridor_max_height: float = 18.0
+var corridor_max_height: float = 42.0
 var spawns: Array[Transform3D] = []
 ## Por debajo de esta altura el vehículo reaparece.
 var fall_height: float = -15.0

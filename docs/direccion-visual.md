@@ -93,7 +93,7 @@ Cada escenario usa tres colores dominantes y una luz propia, para reconocerlo de
 
 **Imagen de carrera.** Tonos ACES con exposición 0,85 y blanco 6: con más exposición, la mesada al sol lava la guía (RF-85). El resplandor queda reservado para lo que emite luz (ventana, lámparas, faros, fuego): una carrocería o una mesa iluminada no debe brillar. La niebla es apenas visible y cálida, y nunca tapa rivales ni curvas (RF-81).
 
-**Cámara macro.** En todos los escenarios, la carrera se ve como una foto de cerca de una miniatura: campo angosto (38 a 45°), con el auto, los rivales y la calzada por delante nítidos. Solo el fondo lejano se ablanda, apenas.
+**Cámara macro.** En todos los escenarios, la carrera se ve como una foto de cerca de una miniatura: campo angosto (38 a 51° según la velocidad, 56° con turbo), con el auto, los rivales y la calzada por delante nítidos. Solo el fondo lejano se ablanda, apenas.
 
 **Agua de la fuente.** Mirada de frente deja ver el fondo de acero con cáusticas suaves que se mueven; mirada de canto refleja la cocina y a los autos que saltan. Las cáusticas son curvas y tenues: si las líneas son rectas o muy marcadas, parece vidrio rajado.
 
@@ -219,6 +219,8 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 | Pulso electromagnético | Onda celeste que se expande y arcos eléctricos en los afectados |
 | Cohete impulsor | Cohete con abrazaderas sobre el techo o el ala, con llama corta |
 | Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas (solo autos), tornillos y arandelas |
+
+**Velocidad (RF-109).** Se nota como en una filmación real, sin líneas dibujadas: a más velocidad, más se barre el escenario, más se abre el campo de visión y más fuerte suena el viento. El vehículo, los rivales que van a la par y el HUD quedan nítidos. Los autos levantan polvo, briznas o rocío según el piso; los aviones dejan vapor fino en las puntas de las alas al girar o subir; las naves alargan el chorro de sus propulsores y deforman el aire detrás. Despacio, nada de esto se ve.
 
 **Personas.** No aparecen. Se sugieren con voces lejanas, sombras y objetos recién usados.
 

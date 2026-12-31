@@ -4,7 +4,7 @@ extends RefCounted
 ## predicción del cliente. No causa daño.
 
 ## Velocidad de cierre a partir de la cual se avisa el choque.
-const EVENT_SPEED: float = 6.0
+const EVENT_SPEED: float = 9.0
 ## Pasos entre avisos del mismo vehículo contra el mismo obstáculo.
 const EVENT_GAP: int = 15
 

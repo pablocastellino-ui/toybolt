@@ -31,6 +31,22 @@ static func cloud(fire: bool, priority: int) -> Mesh:
 	return quad
 
 
+## Gota de agua de radio 0,5.
+static func droplet() -> Mesh:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.08
+	material.metallic_specular = 0.8
+	var drop := SphereMesh.new()
+	drop.radius = 0.5
+	drop.height = 1.0
+	drop.radial_segments = 6
+	drop.rings = 3
+	drop.material = material
+	return drop
+
+
 ## Chapa arrancada: borde irregular y abollada, pintada por fuera y metal desnudo por dentro y
 ## en los cantos.
 static func panel(seed_value: int) -> ArrayMesh:

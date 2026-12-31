@@ -145,7 +145,7 @@ func test_cars_lean_in_corners() -> void:
 		var rest: Vector3 = wheel.position
 		var peak: float = 0.0
 		for step: int in 120:
-			view.animate(55.0, 1.5, false, 1.0 / 60.0)
+			view.animate(82.5, 1.5, false, 1.0 / 60.0)
 			view.settle(0.0, true, 1.0 / 60.0)
 			peak = minf(peak, body.rotation.z)
 		var lean: float = rad_to_deg(body.rotation.z)

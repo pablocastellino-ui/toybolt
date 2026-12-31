@@ -24,7 +24,7 @@ func _throttle() -> VehicleInput:
 
 # Recorre la curva teletransportando en tramos cortos, sin física.
 func _walk(simulation: RaceSimulation, from: float, to: float,
-		lateral: float = 0.0) -> Array[RaceEvent]:
+		lateral: float = 0.0, height: float = 1.15) -> Array[RaceEvent]:
 	var events: Array[RaceEvent] = []
 	var track: TrackDefinition = simulation.track
 	var vehicle: VehicleState = simulation.state.vehicles[0]
@@ -32,7 +32,7 @@ func _walk(simulation: RaceSimulation, from: float, to: float,
 	for index: int in range(1, steps + 1):
 		var offset: float = lerpf(from, to, float(index) / steps)
 		vehicle.position = track.point_at(offset) + track.side_at(offset) * lateral \
-				+ Vector3.UP * 1.15
+				+ Vector3.UP * height
 		vehicle.linear_velocity = track.direction_at(offset) \
 				* (to - from) / steps / SimClock.TICK_DELTA
 		RaceProgress.update(simulation.state, simulation.config, track, vehicle, events)
@@ -70,6 +70,14 @@ func test_checkpoints_and_laps_in_order() -> void:
 	assert_equal(RaceProgress.laps_completed(vehicle, simulation.track), 1, "una vuelta")
 	_walk(simulation, 4.0, 4804.0)
 	assert_equal(vehicle.finish_tick, simulation.state.tick, "llega tras tres vueltas")
+
+
+func test_flying_at_the_ceiling_crosses_checkpoints() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 1, VehicleState.Category.SPACE)
+	var vehicle: VehicleState = _at_line(simulation)
+	_walk(simulation, -4.0, 2404.0, 0.0, simulation.config.space_tuning.max_height)
+	assert_equal(vehicle.checkpoints_passed, 5, "todos los controles")
+	assert_equal(RaceProgress.laps_completed(vehicle, simulation.track), 1, "una vuelta")
 
 
 func test_skipped_checkpoint_does_not_count() -> void:

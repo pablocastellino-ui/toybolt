@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Pasos casi parado antes de dar marcha atrás.
 const BLOCKED_TICKS: int = 40
-const BLOCKED_SPEED: float = 6.0
+const BLOCKED_SPEED: float = 9.0
 const REVERSE_TICKS: int = 45
 ## Pasos sin cruzar un punto de control antes de pedir la reaparición.
 const IDLE_LIMIT: int = 1500
@@ -36,7 +36,7 @@ static func drive(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		BotSteering.choose_line(vehicle, memory, state, config, track, world)
 		BotPowerups.decide(vehicle, memory, state, config, track)
 	var input: VehicleInput = PathFollower.drive(vehicle, tuning,
-			config.participants[vehicle.id].stats, track, memory.lateral, memory.level)
+			config.participants[vehicle.id].stats, track, memory.lateral, memory.height)
 	# A 10 Hz, como el resto de las decisiones; soltar al paso siguiente rearma la tecla.
 	if vehicle.category == VehicleState.Category.SPACE \
 			and (state.tick + vehicle.id) % difficulty.decision_interval_ticks == 0:

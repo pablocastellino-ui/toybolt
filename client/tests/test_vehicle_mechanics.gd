@@ -1,5 +1,5 @@
 extends "res://tests/base_test.gd"
-## Turbo, daño por choque, alas, niveles de vuelo, rebote y su paso por la red.
+## Turbo, velocidades máximas, daño por choque, alas, altura de vuelo, rebote y su paso por la red.
 
 const Helper: GDScript = preload("res://tests/race_helper.gd")
 const Fixture: GDScript = preload("res://tests/track_fixture.gd")
@@ -32,9 +32,11 @@ func _facing(closing: float, category: VehicleState.Category = Helper.GROUND,
 	return simulation
 
 
+# closing va en u/s de diseño: se escala como los umbrales de la categoría.
 func _meet(simulation: RaceSimulation, closing: float) -> void:
 	var a: VehicleState = Helper.place(simulation, 0, 100.0, -0.7)
 	var b: VehicleState = Helper.place(simulation, 1, 100.0, 0.7)
+	closing *= simulation.config.tuning_for(a.category).speed_scale
 	a.linear_velocity = Vector3(closing * 0.5, 0, 0)
 	b.linear_velocity = Vector3(-closing * 0.5, 0, 0)
 
@@ -51,12 +53,24 @@ func test_turbo_is_one_and_a_half_times_max_speed() -> void:
 	var vehicle: VehicleState = Helper.place(simulation, 0, 20.0)
 	var tuning: VehicleTuning = simulation.config.ground_tuning
 	var maximum: float = tuning.max_speed_for(simulation.config.participants[0].stats)
-	assert_equal(maximum, 60.0, "velocidad de referencia")
+	assert_equal(maximum, 90.0, "velocidad de referencia")
 	for index: int in 120:
 		vehicle.turbo_ticks = 60
 		Helper.run(simulation, 1, {0: _input(1.0)})
 	var speed: float = Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length()
-	assert_true(absf(speed - 90.0) < 0.5, "turbo a %f" % speed)
+	assert_true(absf(speed - 135.0) < 0.5, "turbo a %f" % speed)
+
+
+func test_top_speeds_of_the_three_categories() -> void:
+	var config: RaceConfig = Helper.RaceSetup.create(1, Helper.GROUND)
+	var balanced: VehicleStats = Helper.RaceSetup.archetype("balanced")
+	var found := PackedFloat32Array()
+	for tuning: VehicleTuning in [config.ground_tuning, config.air_tuning, config.space_tuning]:
+		found.append(tuning.max_speed_for(balanced))
+		assert_equal(tuning.turbo_speed_factor, 1.5, "turbo")
+	assert_true(is_equal_approx(found[0], 90.0), "autos %f" % found[0])
+	assert_true(is_equal_approx(found[1], 99.0), "aviones %f" % found[1])
+	assert_true(absf(found[2] - 118.585) < 0.01, "naves %f" % found[2])
 
 
 func test_strong_bump_damages_and_graze_does_not() -> void:
@@ -145,8 +159,8 @@ func test_planes_collide_with_wings_only_on_the_same_level() -> void:
 			% [a.position.x, b.position.x])
 	a = Helper.place(simulation, 0, 100.0, -1.0)
 	b = Helper.place(simulation, 1, 100.0, 1.0)
-	b.position.y += simulation.config.air_tuning.level_height(1) \
-			- simulation.config.air_tuning.level_height(0)
+	b.position.y += simulation.config.air_tuning.spawn_heights[1] \
+			- simulation.config.air_tuning.spawn_heights[0]
 	var before: Array[Vector3] = [a.position, b.position]
 	_resolve(simulation)
 	assert_equal([a.position, b.position], before, "niveles distintos")
@@ -161,45 +175,59 @@ func test_wing_brushing_a_pole_deflects_without_trapping() -> void:
 	assert_true(plane.position.x < -0.2, "no se aparta: %f" % plane.position.x)
 
 
-func test_one_press_changes_one_level() -> void:
+func test_height_follows_the_stick_and_stays_on_release() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 1, Helper.AIR)
-	var plane: VehicleState = Helper.place(simulation, 0, 50.0)
-	var levels: PackedFloat32Array = simulation.config.air_tuning.flight_levels
-	assert_equal(levels.size(), 2, "RF-88: dos niveles")
-	Helper.run(simulation, 60, {0: _input(0.0, 1.0)})
-	assert_equal(plane.flight_level, 1, "mantener no sigue subiendo")
-	assert_true(absf(plane.position.y - levels[1]) < 0.2, "altura %f" % plane.position.y)
-	Helper.run(simulation, 1)
-	Helper.run(simulation, 1, {0: _input(0.0, 0.5)})
-	assert_equal(plane.flight_level, 1, "pulsación a medias")
+	var plane: VehicleState = Helper.place(simulation, 0, 20.0)
+	var tuning: VehicleTuning = simulation.config.air_tuning
+	assert_equal([tuning.min_height, tuning.max_height], [4.0, 28.0], "RF-88")
+	var from: float = plane.flight_height
+	Helper.run(simulation, 30, {0: _input(0.0, 1.0)})
+	assert_true(absf(plane.flight_height - from - tuning.climb_rate * 0.5) < 0.5,
+			"mientras se mantiene sube: %f" % plane.flight_height)
+	var kept: float = plane.flight_height
 	var highest: float = 0.0
-	for index: int in 4:
-		Helper.run(simulation, 1)
-		Helper.run(simulation, 1, {0: _input(0.0, 1.0)})
 	for index: int in 60:
 		Helper.run(simulation, 1)
 		highest = maxf(highest, plane.position.y)
-	assert_equal(plane.flight_level, 1, "tope superior")
-	assert_true(highest < levels[1] + 0.2, "se pasa: %f" % highest)
-	for index: int in 4:
-		Helper.run(simulation, 1, {0: _input(0.0, -1.0)})
-		Helper.run(simulation, 1)
-	assert_equal(plane.flight_level, 0, "tope inferior")
+	assert_equal(plane.flight_height, kept, "al soltar conserva la altura")
+	assert_true(absf(plane.position.y - kept) < 0.2, "altura %f de %f" % [plane.position.y, kept])
+	assert_true(highest < kept + 0.5, "se pasa al soltar: %f" % highest)
+	Helper.run(simulation, 1, {0: _input(0.0, 0.1)})
+	assert_equal(plane.flight_height, kept, "zona muerta")
+	Helper.run(simulation, 30, {0: _input(0.0, -0.5)})
+	assert_true(absf(kept - plane.flight_height - tuning.climb_rate * 0.25) < 0.5,
+			"en proporción al mando: %f" % plane.flight_height)
 
 
-func test_level_change_takes_under_a_second() -> void:
+func test_height_limits_and_full_range_time() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 1, Helper.AIR)
-	var plane: VehicleState = Helper.place(simulation, 0, 50.0)
-	Helper.run(simulation, 60, {0: _input(1.0)})
-	Helper.run(simulation, 48, {0: _input(1.0, 1.0)})
-	var target: float = simulation.config.air_tuning.level_height(1)
-	assert_true(absf(plane.position.y - target) < 0.5, "a 0,8 s: %f" % plane.position.y)
+	var plane: VehicleState = Helper.place(simulation, 0, 20.0)
+	Helper.run(simulation, 90, {0: _input(0.0, -1.0)})
+	assert_equal(plane.flight_height, 4.0, "tope inferior")
+	Helper.run(simulation, 96, {0: _input(0.0, 1.0)})
+	assert_equal(plane.flight_height, 28.0, "tope superior")
+	assert_true(plane.position.y > 27.0, "en 1,6 s: %f" % plane.position.y)
+	var highest: float = 0.0
+	for index: int in 90:
+		Helper.run(simulation, 1, {0: _input(0.0, 1.0)})
+		highest = maxf(highest, plane.position.y)
+	assert_true(highest <= 28.01, "nunca más de 28: %f" % highest)
 
 
-func test_grid_alternates_levels() -> void:
+func test_blocked_height_does_not_run_ahead() -> void:
+	_fixture.add_box(Vector3(0, 14.0, -100), Vector3(40, 1, 200))
+	var simulation: RaceSimulation = Helper.create(_fixture, 1, Helper.AIR)
+	var plane: VehicleState = Helper.place(simulation, 0, 20.0)
+	Helper.run(simulation, 60, {0: _input(0.0, 1.0)})
+	assert_true(plane.flight_height <= plane.position.y + AirProfile.HEIGHT_LEASH + 0.01,
+			"cargada en %f a %f" % [plane.flight_height, plane.position.y])
+	assert_true(plane.position.y < 13.0, "no atraviesa: %f" % plane.position.y)
+
+
+func test_grid_alternates_heights() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 8, Helper.AIR)
 	for vehicle: VehicleState in simulation.state.vehicles:
-		assert_equal(vehicle.flight_level, vehicle.id % 2, "nivel de salida")
+		assert_equal(vehicle.flight_height, 6.0 if vehicle.id % 2 == 0 else 14.0, "salida")
 
 
 func test_fall_bounces_once_and_settles() -> void:
@@ -238,15 +266,14 @@ func test_new_fields_and_long_offset_travel_over_the_network() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2, Helper.AIR)
 	var state: RaceState = simulation.state
 	for vehicle: VehicleState in state.vehicles:
-		vehicle.flight_level = 2
-		vehicle.pitch_held = -1
+		vehicle.flight_height = 27.25
 		vehicle.track_offset = 4400.0
 		vehicle.bump_ticks = 17
 	var data: PackedByteArray = NetStateCodec.encode(state, [], 1, 0, 0)
 	var packet: Dictionary = NetStateCodec.decode(data, PackedInt32Array([1, 1]))
 	var vehicles: Array[VehicleState] = packet["vehicles"]
 	for seen: VehicleState in vehicles:
-		assert_equal([seen.flight_level, seen.pitch_held, seen.track_offset], [2, -1, 4400.0],
+		assert_equal([seen.flight_height, seen.track_offset], [27.25, 4400.0],
 				"vehículo %d" % seen.id)
 	assert_equal(vehicles[0].bump_ticks, 17, "espera propia")
 	var car := VehicleState.new()

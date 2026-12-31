@@ -3,7 +3,7 @@ extends CanvasLayer
 
 const HELP: String = """W / S: acelerar / frenar (RT / LT)
 A / D: girar (stick izquierdo)
-Flechas arriba / abajo: un nivel de vuelo arriba o abajo por pulsación (stick derecho)
+Flechas arriba / abajo: subir o bajar mientras se mantienen (stick derecho)
 Espacio: derrapar y soltar para el turbo en el auto; esquivar en la nave, hacia donde giras (A)
 C: mirar atrás (RB)
 R (mantener): reaparecer (Y)

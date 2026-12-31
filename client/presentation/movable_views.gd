@@ -5,7 +5,7 @@ const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 const MovableModels: GDScript = preload("res://presentation/movable_models.gd")
 
 ## Un salto mayor entre dos pasos es una reposición: no se interpola.
-const TELEPORT_DISTANCE: float = 5.0
+const TELEPORT_DISTANCE: float = 8.0
 
 var _source: RaceSource
 var _views: Array[MeshInstance3D] = []

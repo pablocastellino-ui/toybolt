@@ -168,6 +168,8 @@ func test_missile_follows_rival_ahead() -> void:
 
 
 func _stagger_run(category: VehicleState.Category, push: Vector3) -> Dictionary:
+	# Ancho de las pistas reales: a la velocidad de un avión, el borde no debe intervenir.
+	_fixture.track.corridor_half_width = 28.0
 	var simulation: RaceSimulation = Helper.create(_fixture, 1, category)
 	var vehicle: VehicleState = Helper.place(simulation, 0, 60.0)
 	var input := VehicleInput.new()
@@ -199,7 +201,8 @@ func test_missile_hit_destabilizes_and_recovers() -> void:
 		assert_true(left.swing < -deg_to_rad(10.0), name + ": hacia el lado del golpe")
 		assert_true(absf(right.final) < deg_to_rad(3.0), name + ": recupera el rumbo")
 		assert_equal(right.ticks, 0, name + ": termina")
-		assert_true(absf(right.side) < 5.0, "%s: desvío %.1f u" % [name, right.side])
+		var allowed: float = 5.0 * Helper.RaceSetup.create(1, category).tuning_for(category).speed_scale
+		assert_true(absf(right.side) < allowed, "%s: desvío %.1f u" % [name, right.side])
 		if category == Helper.AIR:
 			assert_true(right.roll > deg_to_rad(20.0), name + ": se ladea")
 
@@ -312,7 +315,7 @@ func test_missile_without_target_follows_track_and_expires() -> void:
 	Helper.place(simulation, 0, 100.0)
 	var events: Array[RaceEvent] = _use(simulation, 0, Helper.MISSILE)
 	assert_equal(events[1].other_id, -1, "sin objetivo")
-	Helper.run(simulation, 100)
+	Helper.run(simulation, 60)
 	var missile: MissileState = simulation.state.missiles[0]
 	assert_true(absf(missile.position.x) < 0.1 and missile.position.z < -180.0, "recto")
 	events = Helper.run(simulation, 200)
@@ -626,18 +629,19 @@ func test_jump_jet_jumps_about_six_units_and_keeps_speed() -> void:
 	assert_true(absf(vehicle.position.y - rest) < 0.4, "vuelve al suelo")
 
 
-func test_jump_jet_raises_plane_one_level() -> void:
+func test_jump_jet_raises_plane_eight_units() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 1, Helper.AIR)
 	var vehicle: VehicleState = Helper.place(simulation, 0, 40.0)
 	Helper.run(simulation, 30)
 	var height: float = vehicle.position.y
+	var wanted: float = vehicle.flight_height
 	_use(simulation, 0, Helper.JUMP)
-	assert_equal(vehicle.flight_level, 1, "sube un nivel")
+	assert_equal(vehicle.flight_height, wanted + JumpJet.AIR_RISE, "sube 8 u")
 	Helper.run(simulation, 20)
 	assert_true(vehicle.position.y > height + 4.0, "ascenso rápido %.1f" % (vehicle.position.y - height))
 	for index: int in 3:
 		_use(simulation, 0, Helper.JUMP)
-	assert_equal(vehicle.flight_level, 1, "tope")
+	assert_equal(vehicle.flight_height, simulation.config.air_tuning.max_height, "tope")
 
 
 func test_jump_jet_dodges_a_missile() -> void:

@@ -5,19 +5,19 @@ extends RefCounted
 const BODY_RADIUS: float = 0.4
 const HIT_DISTANCE: float = 1.7
 const LAUNCH_DISTANCE: float = 2.0
-const LOOK_AHEAD: float = 12.0
+const LOOK_AHEAD: float = 20.0
 ## Diferencia de avance máxima para ir directo: evita apuntar a otro nivel de la pista.
 const HOMING_TRACK_GAP: float = 60.0
 ## Velocidad con la que un misil aéreo pasa al nivel de su objetivo.
-const CLIMB_SPEED: float = 20.0
+const CLIMB_SPEED: float = 33.0
 ## Impulso que da a un obstáculo suelto (u/s por unidad de masa).
 const MOVABLE_PUSH: float = 12.0
 ## Batalla (RF-107): medio cono y alcance en el que elige blanco, y giro máximo (rad/s).
 const ARENA_CONE: float = PI / 3.0
 const ARENA_REACH: float = 150.0
-const ARENA_TURN: float = 4.0
+const ARENA_TURN: float = 6.6
 ## Ya cerca del blanco cierra más la curva.
-const ARENA_NEAR_TURN: float = 9.0
+const ARENA_NEAR_TURN: float = 14.9
 ## Altura mínima sobre el piso de un misil aéreo que todavía no está sobre su blanco.
 const ARENA_FLOOR: float = 1.5
 
@@ -204,8 +204,7 @@ static func _travel(state: RaceState, def: PowerupDef, track: TrackDefinition,
 	for vehicle: VehicleState in state.vehicles:
 		if vehicle.id == missile.owner_id or not vehicle.is_active():
 			continue
-		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
-				vehicle.position, from, missile.position)
+		var closest: Vector3 = pass_point(vehicle, from, missile.position)
 		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
 			Damage.apply_hit(state, track, vehicle, def.damage, missile.owner_id, def.id, events,
 					missile.direction)
@@ -216,6 +215,13 @@ static func _travel(state: RaceState, def: PowerupDef, track: TrackDefinition,
 		return true
 	push_movable(track, struck, missile)
 	return false
+
+
+## Punto del recorrido del proyectil que pasa más cerca del vehículo, contando lo que este
+## avanzó en el paso: de frente se cruzan varias unidades por paso.
+static func pass_point(vehicle: VehicleState, from: Vector3, to: Vector3) -> Vector3:
+	return Geometry3D.get_closest_point_to_segment(vehicle.position,
+			from + vehicle.linear_velocity * SimClock.TICK_DELTA, to)
 
 
 ## El obstáculo suelto que toca el proyectil, o null.

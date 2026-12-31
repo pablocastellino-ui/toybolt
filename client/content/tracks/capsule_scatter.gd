@@ -27,10 +27,14 @@ static func build(definition: TrackDefinition, world: SimWorld, random_seed: int
 	var random := RandomNumberGenerator.new()
 	random.seed = random_seed
 	var heights: Array[float] = TrackBuilder.CAPSULE_HEIGHTS
-	# Las reparaciones van primero: son pocas y no pueden faltar.
-	for height: float in heights:
-		for index: int in repairs:
-			_add(definition, world, random, float(index) / repairs, 1.0 / repairs, height, 0.0,
+	# Las reparaciones van primero: son pocas y no pueden faltar. En el aire, el doble que en
+	# el suelo, repartidas entre las alturas.
+	for airborne: bool in [false, true]:
+		var count: int = repairs * 2 if airborne else repairs
+		for index: int in count:
+			var height: float = heights[1 + index % (heights.size() - 1)] if airborne \
+					else heights[0]
+			_add(definition, world, random, float(index) / count, 1.0 / count, height, 0.0,
 					CapsuleSpot.Type.REPAIR)
 	for airborne: bool in [false, true]:
 		for index: int in cells * PER_CELL:

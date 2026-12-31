@@ -9,7 +9,20 @@ const BoosterPack: GDScript = preload("res://presentation/booster_pack.gd")
 const FlarePack: GDScript = preload("res://presentation/flare_pack.gd")
 const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
 const ShipModel: GDScript = preload("res://presentation/ship_model.gd")
+const DiscShader: Shader = preload("res://presentation/blur_disc.gdshader")
 
+## Tope del giro que se muestra (rad/s): más rápido saltaría entre posiciones y se tapa con un
+## disco borroso, que aparece entre estos giros reales.
+const SPIN_LIMIT: float = 22.0
+const SPIN_BLUR: Vector2 = Vector2(20.0, 90.0)
+const WHEEL_DISC_OPACITY: float = 0.8
+const PROPELLER_DISC_OPACITY: float = 0.4
+## Más lejos, el disco no se distingue y no se dibuja.
+const DISC_RANGE: float = 40.0
+## Cuánto se desvanecen las palas detrás del disco.
+const BLADE_FADE: float = 0.55
+## Empuje de las toberas que suma la velocidad.
+const SPEED_THRUST: float = 0.6
 ## Umbrales de las etapas de daño (dirección visual, sección 9).
 const DAMAGED_INTEGRITY: int = 60
 const CRITICAL_INTEGRITY: int = 30
@@ -20,14 +33,14 @@ const SPRING_STIFFNESS: float = 130.0
 const SPRING_DAMPING: float = 9.0
 const SPRING_LIMIT: Vector2 = Vector2(-0.24, 0.12)
 ## Cambio de velocidad vertical que se nota, y cuánto pasa a la carrocería.
-const JOLT_MIN: float = 3.0
-const JOLT_SHARE: float = 0.16
+const JOLT_MIN: float = 4.5
+const JOLT_SHARE: float = 0.11
 ## La carrocería se inclina hacia afuera de la curva y cabecea al acelerar o frenar: tope
 ## (radianes) y aceleración (u/s²) que la acerca a él.
 const LEAN_ROLL: float = 0.18
-const LEAN_ROLL_ACCELERATION: float = 65.0
+const LEAN_ROLL_ACCELERATION: float = 135.0
 const LEAN_PITCH: float = 0.075
-const LEAN_PITCH_ACCELERATION: float = 40.0
+const LEAN_PITCH_ACCELERATION: float = 65.0
 ## Altura sobre la que gira, respecto del centro: la de los ejes.
 const LEAN_HEIGHT: float = -0.8
 ## Rapidez con que se mide la aceleración, sin los saltos entre pasos de la simulación.
@@ -41,7 +54,7 @@ const DASH_ROLL: float = 0.55
 const DASH_ROLL_TICKS: int = 24
 ## Empuje de las toberas en reposo, velocidad (u/s) y aceleración (u/s²) que lo llevan al máximo.
 const IDLE_THRUST: float = 0.12
-const THRUST_SPEED: float = 130.0
+const THRUST_SPEED: float = 240.0
 const THRUST_ACCELERATION: float = 90.0
 const THRUST_RESPONSE: float = 8.0
 const HOVER_LIGHT_COLOR: Color = Color("#9CC9FF")
@@ -58,6 +71,13 @@ var paint: ToyPalette.Paint = ToyPalette.Paint.RED
 var seed_id: int = 0
 
 var _wheels: Array[Node3D] = []
+## Discos borrosos de ruedas o hélices.
+var _discs: Array[MeshInstance3D] = []
+## Intensidad de la velocidad (speed_feel.gd).
+var _intensity: float = 0.0
+## Mallas de los discos, compartidas: se crean con el primero.
+static var _wheel_disc: QuadMesh
+static var _propeller_disc: QuadMesh
 var _front_pivots: Array[Node3D] = []
 var _propellers: Array[Node3D] = []
 var _turbo: BoosterPack
@@ -156,8 +176,11 @@ func dent_points() -> PackedVector3Array:
 
 
 func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -> void:
+	var spin: float = forward_speed / _wheel_radius
 	for wheel: Node3D in _wheels:
-		wheel.rotate_x(-forward_speed / _wheel_radius * delta)
+		wheel.rotate_x(-clampf(spin, -SPIN_LIMIT, SPIN_LIMIT) * delta)
+	if category == VehicleState.Category.GROUND:
+		_set_disc_opacity(WHEEL_DISC_OPACITY * smoothstep(SPIN_BLUR.x, SPIN_BLUR.y, absf(spin)))
 	for pivot: Node3D in _front_pivots:
 		var direction: float = -1.0 if forward_speed < 0.0 else 1.0
 		pivot.rotation.y = clampf(yaw_rate * 0.2 * direction, -0.45, 0.45)
@@ -169,6 +192,45 @@ func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -
 	_rattle(delta)
 	if category == VehicleState.Category.SPACE:
 		_float(forward_speed, turbo, delta)
+
+
+## La hélice se vuelve un disco y las toberas empujan más a medida que se gana velocidad.
+func set_intensity(intensity: float) -> void:
+	_intensity = intensity
+	if category != VehicleState.Category.AIR:
+		return
+	var regime: float = clampf(intensity, 0.0, 1.0)
+	_set_disc_opacity(PROPELLER_DISC_OPACITY * regime)
+	for blades: MeshInstance3D in _blades:
+		blades.transparency = BLADE_FADE * regime
+
+
+func _set_disc_opacity(opacity: float) -> void:
+	for disc: MeshInstance3D in _discs:
+		disc.visible = opacity > 0.01
+		if disc.visible:
+			disc.set_instance_shader_parameter(&"opacity", opacity)
+
+
+func _add_disc(parent: Node3D, mesh: QuadMesh, place: Transform3D) -> void:
+	var disc := MeshInstance3D.new()
+	disc.mesh = mesh
+	disc.transform = place
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	disc.visible = false
+	disc.visibility_range_end = DISC_RANGE
+	parent.add_child(disc)
+	_discs.append(disc)
+
+
+static func _disc_mesh(rings: bool) -> QuadMesh:
+	var material := ShaderMaterial.new()
+	material.shader = DiscShader
+	material.set_shader_parameter(&"rings", rings)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * 2.0
+	mesh.material = material
+	return mesh
 
 
 ## Solo naves: inclinación breve hacia el lado de la esquiva. `ticks` es VehicleState.dash_ticks.
@@ -195,6 +257,8 @@ func _float(forward_speed: float, turbo: bool, delta: float) -> void:
 	_last_speed = forward_speed
 	var target: float = 1.0 if turbo else clampf(IDLE_THRUST + absf(forward_speed) / THRUST_SPEED
 			+ maxf(acceleration, 0.0) / THRUST_ACCELERATION, 0.0, 0.8)
+	if not turbo:
+		target = maxf(target, IDLE_THRUST + SPEED_THRUST * minf(_intensity, 1.0))
 	_thrust = lerpf(_thrust, target, 1.0 - exp(-THRUST_RESPONSE * delta))
 	# Con mucho daño las toberas fallan.
 	var failing: float = smoothstep(0.55, 0.9, _damage) * maxf(sin(_hover_time * 37.0), 0.0) * 0.5
@@ -327,6 +391,11 @@ func _add_wheels(model: CarModel) -> void:
 			pivot.add_child(wheel)
 			wheel.add_child(model.wheel(side < 0.0))
 			_wheels.append(wheel)
+			if _wheel_disc == null:
+				_wheel_disc = _disc_mesh(true)
+			var face: float = signf(side) * (model.wheel_face() + 0.012)
+			_add_disc(pivot, _wheel_disc, Transform3D(Basis(Vector3.UP, PI * 0.5)
+					.scaled_local(Vector3.ONE * model.wheel_radius * 0.97), Vector3(face, 0.0, 0.0)))
 			if end < 0.0:
 				_front_pivots.append(pivot)
 
@@ -340,6 +409,28 @@ func _add_propellers(model: AircraftModel) -> void:
 		var blades: MeshInstance3D = model.propeller()
 		propeller.add_child(blades)
 		_blades.append(blades)
+		if _propeller_disc == null:
+			_propeller_disc = _disc_mesh(false)
+		var box: AABB = blades.mesh.get_aabb()
+		var radius: float = maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.y, box.end.y))
+		_add_disc(self, _propeller_disc,
+				Transform3D(Basis.from_scale(Vector3.ONE * radius), hub))
+
+
+## Punta del ala derecha, respecto del centro. Solo aviones.
+func wing_tip() -> Vector3:
+	return (_model as AircraftModel).wing_tip
+
+
+## Bocas de las toberas (centro y radio). Solo naves.
+func nozzles() -> Array[Vector4]:
+	return (_model as ShipModel).nozzles
+
+
+## Contacto de la rueda trasera (`side` -1 izquierda, 1 derecha) con el suelo. Solo autos.
+func rear_contact(side: float) -> Vector3:
+	var model := _model as CarModel
+	return Vector3(side * model.wheel_offset.x, -1.15, model.wheel_offset.y)
 
 
 ## Punta del soporte de exhibición, respecto del centro. Solo en aviones y naves.

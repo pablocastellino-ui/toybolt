@@ -9,6 +9,6 @@ type = 4
 kind = 11
 duration_ticks = 150
 emit_interval = 19
-speed = 80.0
+speed = 132.0
 blast_damage = 25
 blast_radius = 6.0

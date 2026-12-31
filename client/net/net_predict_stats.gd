@@ -11,7 +11,7 @@ var corrections: int = 0
 var corrections_contact: int = 0
 var visible: int = 0
 var visible_contact: int = 0
-## Saltos inmediatos (más de 5 u) del propio y de rivales; aparte, los de reaparición.
+## Saltos inmediatos (más de NetSmoothing.SNAP_DISTANCE) del propio y de rivales; aparte, los de reaparición.
 var own_snaps: int = 0
 var rival_snaps: int = 0
 var respawn_snaps: int = 0

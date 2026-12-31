@@ -3,8 +3,8 @@ extends RefCounted
 ## Perfil terrestre: suspensión de cuatro rayos, agarre lateral y derrape con turbo.
 
 ## Pasos mínimos en el aire para que una caída rebote.
-const BOUNCE_MIN_AIR: int = 6
-const BOUNCE_TIMEOUT: int = 30
+const BOUNCE_MIN_AIR: int = 4
+const BOUNCE_TIMEOUT: int = 20
 ## Un roce con una rampa endereza el rumbo tantas veces más rápido que una pared.
 const GRAZE_ALIGN: float = 3.0
 ## Desnivel desde el que la rampa se distingue del suelo.
@@ -102,7 +102,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		if state.air_ticks > 0:
 			var fall: float = -velocity.dot(normal.normalized())
 			if fall >= 0.0 and (height <= rest + fall * dt
-					or (state.bounce_ticks == 0 and fall < 1.0)):
+					or (state.bounce_ticks == 0 and fall < 1.5)):
 				if state.bounce_ticks == 0 and state.air_ticks >= BOUNCE_MIN_AIR \
 						and fall > tuning.bounce_min_speed:
 					state.landing_speed = fall

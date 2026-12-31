@@ -29,6 +29,11 @@ func _setup_car(paint: ToyPalette.Paint, name: String, length: float) -> void:
 	_meshes = _game_meshes[name].duplicate()
 
 
+## Cuánto sobresale la cara exterior de la rueda respecto de su centro.
+func wheel_face() -> float:
+	return (_meshes[&"Wheel"] as Mesh).get_aabb().end.x
+
+
 ## El lado exterior mira a +X; la izquierda la muestra girada.
 func wheel(left: bool) -> MeshInstance3D:
 	var instance: MeshInstance3D = _instance(&"Wheel", _moving_material)

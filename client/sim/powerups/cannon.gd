@@ -5,6 +5,11 @@ extends RefCounted
 
 ## Altura de la boca sobre el vehículo.
 const MUZZLE_HEIGHT: float = 0.5
+## Aviones y naves: cuánto puede subir o bajar el tiro hacia un rival que tienen delante, y
+## desvío en planta y distancia con los que cuenta como delante.
+const ASSIST_PITCH: float = PI / 9.0
+const ASSIST_YAW: float = PI / 18.0
+const ASSIST_REACH: float = 120.0
 
 
 static func launch(state: RaceState, config: RaceConfig, vehicle: VehicleState,
@@ -25,6 +30,8 @@ static func launch(state: RaceState, config: RaceConfig, vehicle: VehicleState,
 		var flat: Vector3 = Vector3(forward.x, 0.0, forward.z).normalized()
 		var angle: float = deg_to_rad(def.loft)
 		forward = flat * cos(angle) + Vector3.UP * sin(angle)
+	else:
+		forward = _assisted(state, def, vehicle, forward)
 	shell.direction = forward
 	shell.position = vehicle.position + Vector3.UP * MUZZLE_HEIGHT
 	shell.track_offset = vehicle.track_offset
@@ -32,6 +39,37 @@ static func launch(state: RaceState, config: RaceConfig, vehicle: VehicleState,
 	state.missiles.append(shell)
 	events.append(RaceEvent.new(state.tick, RaceEvent.Type.MISSILE_LAUNCHED, vehicle.id,
 			shell.position, shell.id, -1, def.id))
+
+
+## Ángulo sobre la horizontal con el que el obús de un avión o una nave llega a toward,
+## compensando la caída.
+static func elevation(def: PowerupDef, category: VehicleState.Category,
+		toward: Vector3) -> float:
+	var time: float = toward.length() / def.speed
+	var drop: float = 0.5 * def.gravity_for(category) * time * time
+	return atan2(toward.y - MUZZLE_HEIGHT + drop, Vector2(toward.x, toward.z).length())
+
+
+# El rumbo en planta es el del vehículo; la altura, la del rival más cercano que tiene delante
+# si está dentro del cono vertical. Sin rival, la del cabeceo.
+static func _assisted(state: RaceState, def: PowerupDef, vehicle: VehicleState,
+		forward: Vector3) -> Vector3:
+	var flat := Vector2(forward.x, forward.z).normalized()
+	var best: float = ASSIST_REACH
+	var result: Vector3 = forward
+	for other: VehicleState in state.vehicles:
+		if other.id == vehicle.id or not other.is_active():
+			continue
+		var toward: Vector3 = other.position - vehicle.position
+		var distance: float = toward.length()
+		if distance >= best or absf(flat.angle_to(Vector2(toward.x, toward.z))) > ASSIST_YAW:
+			continue
+		var angle: float = elevation(def, vehicle.category, toward)
+		if absf(angle) > ASSIST_PITCH:
+			continue
+		best = distance
+		result = Vector3(flat.x * cos(angle), sin(angle), flat.y * cos(angle))
+	return result
 
 
 ## Recorrido de un paso, con el rumbo ya caído; el desviado sigue recto. También lo usa el
@@ -62,8 +100,7 @@ static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
 	for vehicle: VehicleState in state.vehicles:
 		if vehicle.id == shell.owner_id or not vehicle.is_active():
 			continue
-		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
-				vehicle.position, from, shell.position)
+		var closest: Vector3 = Missiles.pass_point(vehicle, from, shell.position)
 		if closest.distance_to(vehicle.position) < Missiles.HIT_DISTANCE:
 			Damage.apply_hit(state, track, vehicle, def.damage, shell.owner_id, def.id, events,
 					shell.direction)

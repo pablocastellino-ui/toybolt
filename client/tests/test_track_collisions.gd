@@ -170,14 +170,18 @@ func _check_escape(id: String, start: float, span: float, part: float,
 			config.participants[0].stats, _world)
 	vehicle.position = _node.at(offset, 3.0, 0.8)
 	vehicle.track_offset = offset
+	if category != VehicleState.Category.GROUND:
+		vehicle.flight_height = tuning.spawn_heights[0]
 	var input := VehicleInput.new()
 	input.throttle = 1.0
 	# Menos de lo que tarda en reaparecer por atasco.
 	for tick: int in 170:
 		VehicleStep.step(vehicle, input, config, _world, _track)
+		# Sin el avance al día, quien va rápido sigue de largo hasta la otra punta.
+		vehicle.track_offset = _track.closest_offset_near(vehicle.position, vehicle.track_offset)
 		if _track.offset_delta(start + span, vehicle.track_offset) > 0.0:
 			break
-	assert_true(_track.offset_delta(offset, _track.closest_offset(vehicle.position)) > span * 0.3,
+	assert_true(_track.offset_delta(offset, vehicle.track_offset) > span * 0.3,
 			"%s: categoría %d atascada en el salto %.0f, parte %.2f, en %s" % [id, category, start,
 			part, vehicle.position])
 

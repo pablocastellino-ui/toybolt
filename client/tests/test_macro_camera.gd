@@ -27,9 +27,9 @@ func test_fov_stays_in_macro_range() -> void:
 	camera.snap(target, VehicleState.Category.GROUND, _fixture.world)
 	assert_near(camera.fov, 38.0, 0.001, "parado")
 	for step: int in 240:
-		camera.follow(target, false, _fixture.world, 1.0 / 60.0, 90.0)
-		assert_true(camera.fov >= 37.999 and camera.fov <= 45.001, "fov %.3f" % camera.fov)
-	assert_near(camera.fov, 45.0, 0.01, "a 90 u/s")
+		camera.follow(target, false, _fixture.world, 1.0 / 60.0, 1.0)
+		assert_true(camera.fov >= 37.999 and camera.fov <= 51.001, "fov %.3f" % camera.fov)
+	assert_near(camera.fov, 51.0, 0.01, "a la velocidad máxima")
 	camera.free()
 
 
@@ -41,7 +41,7 @@ func test_vehicle_stays_sharp() -> void:
 	_assert_sharp(camera, target.origin, "al colocar")
 	for step: int in 60:
 		target.origin += Vector3(0.0, 0.0, -1.5)
-		camera.follow(target, step > 30, _fixture.world, 1.0 / 60.0, 90.0)
+		camera.follow(target, step > 30, _fixture.world, 1.0 / 60.0, 1.5)
 		_assert_sharp(camera, target.origin, "cuadro %d" % step)
 	camera.free()
 

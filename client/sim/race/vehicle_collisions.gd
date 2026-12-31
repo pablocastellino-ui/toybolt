@@ -67,15 +67,17 @@ static func resolve(state: RaceState, config: RaceConfig, world: SimWorld,
 			var change: float = (1.0 + tuning_a.restitution) * closing
 			impulses[a.id] += normal * minf(tuning_a.max_impulse, change * share_a)
 			impulses[b.id] -= normal * minf(tuning_b.max_impulse, change * (1.0 - share_a))
-			if closing < EVENT_SPEED:
+			# Los umbrales son para la velocidad de diseño: chocar no destruye más por ir rápido.
+			var design: float = closing / ((tuning_a.speed_scale + tuning_b.speed_scale) * 0.5)
+			if design < EVENT_SPEED:
 				continue
-			turns[a.id] += _wing_turn(a, tuning_a, found.point, closing)
-			turns[b.id] += _wing_turn(b, tuning_b, found.point, closing)
+			turns[a.id] += _wing_turn(a, tuning_a, found.point, design)
+			turns[b.id] += _wing_turn(b, tuning_b, found.point, design)
 			events.append(RaceEvent.new(state.tick, RaceEvent.Type.COLLISION, a.id,
 					(a.position + b.position) * 0.5, roundi(closing), b.id))
 			# De varios golpes en un paso, a cada uno le cuenta el más fuerte.
 			for hit: Array in [[a.id, b.id, share_a], [b.id, a.id, 1.0 - share_a]]:
-				var damage: int = Damage.bump_damage(closing, hit[2])
+				var damage: int = Damage.bump_damage(design, hit[2])
 				if damage > damages[hit[0]]:
 					damages[hit[0]] = damage
 					sources[hit[0]] = hit[1]

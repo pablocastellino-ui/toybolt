@@ -6,7 +6,7 @@ extends RefCounted
 ## Constante de tiempo: en 120 ms queda el 5 % del error.
 const TIME_CONSTANT: float = 0.04
 ## Un error mayor se corrige de inmediato.
-const SNAP_DISTANCE: float = 10.0
+const SNAP_DISTANCE: float = 15.0
 
 var offsets: PackedVector3Array = PackedVector3Array()
 var rotations: Array[Quaternion] = []

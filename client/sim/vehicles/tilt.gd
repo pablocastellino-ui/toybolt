@@ -14,12 +14,12 @@ const WOBBLES: float = 5.0
 const SWAY_DEGREES: float = 2.5
 const SWAYS: float = 3.0
 const STEER_FACTOR: float = 0.65
-const MIN_SPEED: float = 12.0
+const MIN_SPEED: float = 18.0
 ## Más de frente que esto (seno del ángulo con el costado) es un choque.
 const MAX_INTO: float = 0.6
 ## Velocidad con la que se aparta del borde de la rampa.
-const PUSH_SPEED: float = 7.0
-const LEAVE_SPEED: float = 2.0
+const PUSH_SPEED: float = 10.5
+const LEAVE_SPEED: float = 3.0
 
 
 ## side es el lado donde está la rampa: 1 a la derecha, -1 a la izquierda.

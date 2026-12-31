@@ -5,6 +5,8 @@ const GLOW_SHADER: Shader = preload("res://presentation/ship_glow.gdshader")
 
 ## Encastre del soporte de exhibición, en la panza.
 var socket: Vector3 = Vector3.ZERO
+## Bocas de las toberas: centro (x, y, z) y radio (w).
+var nozzles: Array[Vector4] = []
 
 var _glow_material: ShaderMaterial
 

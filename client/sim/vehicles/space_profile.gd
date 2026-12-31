@@ -1,6 +1,6 @@
 class_name SpaceProfile
 extends RefCounted
-## Perfil espacial: flota en niveles sobre la curva con inercia y esquiva de costado. No hay
+## Perfil espacial: flota a altura libre sobre la curva con inercia y esquiva de costado. No hay
 ## ruedas ni superficies: sobre los huecos sigue la curva.
 
 ## Volante mínimo para que la pulsación de derrape sea una esquiva.
@@ -11,10 +11,11 @@ const CORRIDOR_STIFFNESS: float = 5.0
 ## también por delante, para empezar a subir antes de llegar.
 const FLOOR_PROBES: Array[float] = [0.0, 5.0, 10.0, 16.0, 22.0]
 const FLOOR_CLEARANCE: float = 1.8
-## Cuánto sobre la curva se busca el piso: menor que la separación entre niveles.
+## Cuánto sobre la curva se busca el piso como mínimo (rampas y bordes); volando más alto se
+## busca desde la nave, para quedar sobre los muebles que ya pasó por encima.
 const FLOOR_SEARCH: float = 5.0
 ## Cambio de velocidad vertical (u/s²): sin tope, cada borde de rampa daba un salto en seco.
-const LIFT_ACCELERATION: float = 150.0
+const LIFT_ACCELERATION: float = 300.0
 
 
 static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
@@ -27,7 +28,6 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var yaw: float = angles.y
 	var roll: float = angles.z
 
-	AirProfile.update_level(state, input, tuning)
 	var max_speed: float = tuning.max_speed_for(stats)
 	if state.slow_ticks > 0:
 		max_speed *= state.slow_factor
@@ -85,12 +85,14 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			(absf(off_center) - (edge.half_width - margin)) / margin, 0.0, 1.0)
 
 	var velocity: Vector3 = forward * planar.x + right * planar.y
-	# Altura: la pendiente de la curva más una corrección suave hacia la del nivel.
+	# Altura: la pendiente de la curva más lo que pide la altura buscada o el piso.
+	var relative: float = state.position.y - center.y
+	var pitch_input: float = AirProfile.update_height(state, input, relative, tuning, dt)
 	var height: float = _target_height(state.position, center, along, velocity,
-			tuning.level_height(state.flight_level), world)
-	var climb: float = clampf(
-			(height - (state.position.y - center.y)) * tuning.hover_response,
-			-tuning.climb_rate, tuning.climb_rate)
+			state.flight_height, tuning, world)
+	# El piso que lo levanta manda sobre el mando.
+	var climb: float = AirProfile.climb_to(state, pitch_input if height == state.flight_height
+			else 0.0, relative, tuning, height)
 	var slope: float = 0.0
 	var flat := Vector2(along.x, along.z)
 	if flat.length() > 0.1:
@@ -136,19 +138,21 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		state.turbo_ticks -= 1
 
 
-# Altura sobre la curva: la del nivel, o más si el piso de debajo o de adelante la supera.
+# Altura sobre la curva: la buscada, o más si el piso de debajo o de adelante la supera.
 static func _target_height(position: Vector3, center: Vector3, along: Vector3,
-		velocity: Vector3, level_height: float, world: SimWorld) -> float:
-	var height: float = level_height
+		velocity: Vector3, wanted: float, tuning: VehicleTuning, world: SimWorld) -> float:
+	var height: float = wanted
 	var planar := Vector3(velocity.x, 0.0, velocity.z)
 	var direction: Vector3 = planar.normalized()
 	var flat := Vector3(along.x, 0.0, along.z)
 	var slope: float = along.y / flat.length() if flat.length() > 0.1 else 0.0
-	for distance: float in FLOOR_PROBES:
+	for probe: float in FLOOR_PROBES:
+		var distance: float = probe * tuning.speed_scale
 		var point: Vector3 = position + direction * distance
 		var base: float = center.y + slope * planar.dot(flat.normalized()) \
 				/ maxf(planar.length(), 1.0) * distance
-		var hit: SimHit = world.raycast(Vector3(point.x, base + FLOOR_SEARCH, point.z),
+		var from: float = maxf(base + FLOOR_SEARCH, position.y + 0.5)
+		var hit: SimHit = world.raycast(Vector3(point.x, from, point.z),
 				Vector3(point.x, base - 1.0, point.z))
 		if hit.hit and hit.normal.y > VehicleMotion.FLOOR_NORMAL_Y:
 			height = maxf(height, hit.position.y - base + FLOOR_CLEARANCE)

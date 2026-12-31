@@ -79,7 +79,7 @@ func _replays_like_server(category: VehicleState.Category) -> void:
 				patch.owner_id = 1
 				patch.powerup = 3
 				var vehicle: VehicleState = _server_own(player)
-				patch.position = vehicle.position + vehicle.linear_velocity * 0.25
+				patch.position = vehicle.position + vehicle.linear_velocity * 0.1
 				_net.server.simulation.state.hazards.append(patch)
 			4:
 				player.input.respawn = true

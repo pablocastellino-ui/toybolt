@@ -10,6 +10,8 @@ const YAW_SCALE: float = 16.0
 const ROTATION_STEPS: int = 1023
 const ROTATION_LIMIT: float = 0.70710678
 const SPIN_SCALE: float = 5.0
+## Altura de vuelo en los vehículos compactos (u16).
+const HEIGHT_SCALE: float = 256.0
 ## Tamaño máximo del paquete de estado; los obstáculos ocupan lo que sobre.
 const MAX_STATE_BYTES: int = 1100
 const MAX_AWAKE: int = 16
@@ -328,7 +330,7 @@ static func _write_vehicle(writer: NetWriter, vehicle: VehicleState,
 			| (roundi(clampf(input.brake, 0.0, 1.0) * 15.0) << 4))
 	if air or space:
 		writer.i8(roundi(clampf(input.pitch, -1.0, 1.0) * 127.0))
-		writer.u8(_pack_flight(vehicle))
+		writer.u16(clampi(roundi(vehicle.flight_height * HEIGHT_SCALE), 0, 65535))
 	if space:
 		writer.i16(vehicle.dash_ticks)
 		# Solo el propulsor de salto empuja aparte, y en vertical.
@@ -385,7 +387,7 @@ static func _read_vehicle(reader: NetReader, vehicle: VehicleState,
 	input.brake = (pedals >> 4) / 15.0
 	if air or space:
 		input.pitch = reader.ranged(reader.i8(), -127, 127) / 127.0
-		_unpack_flight(reader, vehicle, reader.u8())
+		vehicle.flight_height = reader.u16() / HEIGHT_SCALE
 	if space:
 		vehicle.dash_ticks = reader.i16()
 		vehicle.knock_velocity = Vector3(0.0, reader.i16() / NetWriter.VELOCITY_SCALE, 0.0)
@@ -438,7 +440,7 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 			| (OWN_BUMP if vehicle.bump_ticks != 0 else 0) \
 			| (OWN_AIR if vehicle.air_ticks != 0 or vehicle.bounce_ticks != 0 \
 					or vehicle.landing_speed != 0.0 else 0) \
-			| (OWN_FLIGHT if vehicle.flight_level != 0 or vehicle.pitch_held != 0 else 0) \
+			| (OWN_FLIGHT if vehicle.flight_height != 0.0 else 0) \
 			| (OWN_EXIT if vehicle.exit_offset >= 0.0 else 0)
 	writer.u16(mask)
 	writer.u16((1 if vehicle.grounded else 0) | (2 if vehicle.checkpoint_missed else 0)
@@ -511,7 +513,7 @@ static func write_own(writer: NetWriter, vehicle: VehicleState) -> void:
 		writer.u16(vehicle.bounce_ticks)
 		writer.f64(vehicle.landing_speed)
 	if mask & OWN_FLIGHT != 0:
-		writer.u8(_pack_flight(vehicle))
+		writer.f64(vehicle.flight_height)
 	if mask & OWN_EXIT != 0:
 		writer.f64(vehicle.exit_offset)
 		writer.f64(vehicle.exit_saved)
@@ -587,21 +589,10 @@ static func read_own(reader: NetReader, vehicle: VehicleState) -> void:
 		vehicle.bounce_ticks = reader.u16()
 		vehicle.landing_speed = reader.f64()
 	if mask & OWN_FLIGHT != 0:
-		_unpack_flight(reader, vehicle, reader.u8())
+		vehicle.flight_height = reader.f64()
 	if mask & OWN_EXIT != 0:
 		vehicle.exit_offset = reader.f64()
 		vehicle.exit_saved = reader.f64()
-
-
-# Nivel en 2 bits y pulsación atendida (-1, 0, 1) en los 2 siguientes.
-static func _pack_flight(vehicle: VehicleState) -> int:
-	return clampi(vehicle.flight_level, 0, 3) | ((clampi(vehicle.pitch_held, -1, 1) + 1) << 2)
-
-
-static func _unpack_flight(reader: NetReader, vehicle: VehicleState, packed: int) -> void:
-	reader.ranged(packed, 0, 11)
-	vehicle.flight_level = packed & 3
-	vehicle.pitch_held = clampi((packed >> 2) - 1, -1, 1)
 
 
 # Dos huecos de 4 bits; 15 es vacío.

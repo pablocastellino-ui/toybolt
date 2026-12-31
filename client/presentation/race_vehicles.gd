@@ -8,7 +8,7 @@ const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 
 ## Un salto mayor entre dos pasos es un teletransporte: no se interpola.
-const TELEPORT_DISTANCE: float = 5.0
+const TELEPORT_DISTANCE: float = 8.0
 ## Más lejos, el número de un rival solo ensucia la vista.
 const NUMBER_DISTANCE: float = 80.0
 const Effects: GDScript = preload("res://presentation/effects.gd")

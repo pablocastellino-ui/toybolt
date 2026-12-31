@@ -76,10 +76,8 @@ var inventory: PackedInt32Array = PackedInt32Array()
 var use_held: bool = false
 ## Espera hasta que un choque vuelva a dañar.
 var bump_ticks: int = 0
-## Nivel de vuelo elegido (solo aire).
-var flight_level: int = 0
-## Sentido de la pulsación de nivel ya atendida; 0 al soltar.
-var pitch_held: int = 0
+## Altura buscada sobre la curva; en la arena, sobre el piso (solo aire y espacio).
+var flight_height: float = 0.0
 ## Pasos en el aire desde que se perdió el apoyo; 0 apoyado.
 var air_ticks: int = 0
 ## Mayor que 0 durante el saltito posterior a una caída.
@@ -95,6 +93,13 @@ func is_finished() -> bool:
 ## Desarmado en una batalla: no vuelve.
 func is_eliminated() -> bool:
 	return eliminated_tick >= 0
+
+
+## Punto del recorrido del último paso más cercano a point: con 3 u por paso, mirar solo
+## la posición atravesaría cápsulas, minas y manchas.
+func closest_on_step(point: Vector3) -> Vector3:
+	return Geometry3D.get_closest_point_to_segment(point,
+			position - linear_velocity * SimClock.TICK_DELTA, position)
 
 
 ## Puede chocar, recoger cápsulas y ser atacado.

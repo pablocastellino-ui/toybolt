@@ -16,6 +16,7 @@ const WorldProps: GDScript = preload("res://presentation/world_props.gd")
 const MovableViews: GDScript = preload("res://presentation/movable_views.gd")
 const ReturnPath: GDScript = preload("res://presentation/return_path.gd")
 const Effects: GDScript = preload("res://presentation/effects.gd")
+const SpeedEffects: GDScript = preload("res://presentation/speed_effects.gd")
 const KitchenAmbience: GDScript = preload("res://presentation/kitchen_ambience.gd")
 const ChaseCamera: GDScript = preload("res://presentation/chase_camera.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
@@ -29,7 +30,7 @@ const FINISH_PAUSE_TICKS: int = 90
 ## Tiempo por cuadro para completar la carrera sin congelar la imagen.
 const SKIP_BUDGET_USEC: int = 12000
 ## Un salto más corto no levanta polvo.
-const DUST_AIR_TIME: float = 0.25
+const DUST_AIR_TIME: float = 0.17
 ## Tras caer eliminado, tiempo mirando los restos antes de seguir a otro.
 const WRECK_VIEW_TICKS: int = 120
 ## Lo que se ve el final de una batalla antes de los resultados.
@@ -48,6 +49,7 @@ var _props: WorldProps
 var _movables: MovableViews
 var _return_path: ReturnPath
 var _effects: Effects
+var _speed: SpeedEffects
 var _events: RaceEvents
 var _hud: RaceHud
 var _pause: PauseMenu
@@ -94,6 +96,10 @@ func _ready() -> void:
 	_camera = _create_camera()
 	add_child(_camera)
 	_vehicles.scale_numbers(_camera.fov)
+	_speed = SpeedEffects.new()
+	_speed.setup(source, _vehicles, _effects, _camera, audio)
+	add_child(_speed)
+	_apply_speed_setting()
 	_hud = RaceHud.new()
 	_hud.setup(source, _camera)
 	add_child(_hud)
@@ -147,6 +153,12 @@ func _on_jump_finished(vehicle: Node3D, air_time: float, _distance: float) -> vo
 func _apply_settings() -> void:
 	settings.apply(get_viewport())
 	_effects.flash_strength = settings.flashes_percent / 100.0
+	_apply_speed_setting()
+
+
+func _apply_speed_setting() -> void:
+	_speed.strength = settings.speed_effect_percent / 100.0
+	_camera.strength = _speed.strength
 
 
 func _physics_process(_delta: float) -> void:
@@ -177,9 +189,15 @@ func _process(delta: float) -> void:
 	if _battle:
 		_update_spectator(player)
 	var watched: VehicleState = player if _spectated < 0 else source.state.vehicles[_spectated]
+	_speed.measure(source.weight(), delta)
+	var fov: float = _camera.fov
 	_camera.follow(_vehicles.followed_transform(),
 			_spectated < 0 and Input.is_action_pressed("look_back"), source.world, delta,
-			watched.linear_velocity.length(), watched.category)
+			_speed.intensity(watched.id), watched.category, _speed.ground_factor(watched.id))
+	# Los números se ven del mismo tamaño aunque el campo de visión cambie.
+	if not is_equal_approx(fov, _camera.fov):
+		_vehicles.scale_numbers(_camera.fov)
+	_speed.update(watched.id, delta)
 	_hud.refresh(player, delta)
 	_events.update(delta)
 
@@ -210,6 +228,7 @@ func _update_spectator(player: VehicleState) -> void:
 		return
 	_spectated = next
 	_vehicles.followed_id = next
+	_speed.watch(next)
 	_events.listener_id = next
 	_hud.watched_id = next
 	_vehicles.update(source.weight(), 0.0)

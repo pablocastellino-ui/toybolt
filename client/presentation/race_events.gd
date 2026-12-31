@@ -12,7 +12,7 @@ const RaceVehicles: GDScript = preload("res://presentation/race_vehicles.gd")
 ## Separación entre pitidos del aviso de misil.
 const ALARM_SECONDS: float = 0.35
 ## Cierre con el que el golpe a un obstáculo suena a pleno volumen.
-const FULL_HIT_SPEED: float = 40.0
+const FULL_HIT_SPEED: float = 65.0
 ## Distancias hasta las que se oyen un sonido común y una explosión.
 const HEARING: float = 60.0
 const BLAST_HEARING: float = 140.0
@@ -54,7 +54,7 @@ func handle(events: Array[RaceEvent]) -> void:
 func update(delta: float) -> void:
 	var player: int = _source.player_id
 	var state: RaceState = _source.state
-	_audio.update_engines(state.vehicles, _listener())
+	_audio.update_engines(state.vehicles, _listener(), _source.config)
 	_update_dashes()
 	if state.phase == RaceState.Phase.COUNTDOWN:
 		var left: int = ceili((_source.config.countdown_ticks - state.tick)
@@ -223,8 +223,7 @@ func _floor_under(event: RaceEvent) -> float:
 		VehicleState.Category.AIR:
 			return -INF
 		VehicleState.Category.SPACE:
-			return event.position.y - _source.config.space_tuning.level_height(
-					_source.state.vehicles[event.vehicle_id].flight_level)
+			return event.position.y - _source.state.vehicles[event.vehicle_id].flight_height
 	return event.position.y - Effects.GROUND_OFFSET
 
 

@@ -3,9 +3,10 @@ extends RefCounted
 ## Avance en la pista: puntos de control, vueltas, sentido contrario y clasificación.
 
 ## Velocidad en contra a partir de la cual se cuenta sentido contrario.
-const WRONG_WAY_SPEED: float = 4.0
-## Margen en altura con el que un punto de control cuenta.
+const WRONG_WAY_SPEED: float = 6.0
+## Margen bajo la curva y sobre el techo de vuelo con el que un punto de control cuenta.
 const GATE_MARGIN: float = 3.0
+const GATE_TOP_MARGIN: float = 10.0
 ## Sin barandas, a esta distancia en planta de la curva se busca el tramo más cercano.
 const RELOCATE_DISTANCE: float = 40.0
 ## El tramo encontrado se toma solo si está al menos esta distancia más cerca.
@@ -182,7 +183,7 @@ static func _inside_gate(track: TrackDefinition, vehicle: VehicleState) -> bool:
 	var relative: Vector3 = vehicle.position - track.point_at(vehicle.track_offset)
 	return absf(relative.dot(track.side_at(vehicle.track_offset))) \
 			<= maxf(track.gate_half_width, MAX_STRAY) \
-			and relative.y <= track.corridor_max_height + GATE_MARGIN \
+			and relative.y <= track.corridor_max_height + GATE_TOP_MARGIN \
 			and relative.y >= -GATE_MARGIN
 
 

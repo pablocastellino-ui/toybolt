@@ -26,4 +26,4 @@ static func drop(state: RaceState, config: RaceConfig, world: SimWorld,
 static func triggers(patch: HazardPatch, vehicle: VehicleState, def: PowerupDef) -> bool:
 	return vehicle.is_active() and vehicle.immunity_ticks == 0 \
 			and vehicle.id != patch.owner_id \
-			and vehicle.position.distance_to(patch.position) <= def.radius
+			and vehicle.closest_on_step(patch.position).distance_to(patch.position) <= def.radius

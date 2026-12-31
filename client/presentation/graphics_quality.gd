@@ -46,6 +46,14 @@ const SCREEN_INDIRECT: Dictionary[Level, bool] = {
 const MACRO_BLUR: Dictionary[Level, bool] = {
 	Level.LOW: false, Level.MEDIUM: true, Level.HIGH: true,
 }
+## Muestras del desenfoque de movimiento; 0 lo apaga.
+const SPEED_BLUR_SAMPLES: Dictionary[Level, int] = {
+	Level.LOW: 0, Level.MEDIUM: 5, Level.HIGH: 8,
+}
+## Aire caliente detrás de las naves.
+const HEAT_HAZE: Dictionary[Level, bool] = {
+	Level.LOW: false, Level.MEDIUM: false, Level.HIGH: true,
+}
 const SUBSURFACE: Dictionary[Level, RenderingServer.SubSurfaceScatteringQuality] = {
 	Level.LOW: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED,
 	Level.MEDIUM: RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM,

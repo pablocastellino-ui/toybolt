@@ -265,9 +265,9 @@ static func _add_capsules(definition: TrackDefinition, world: SimWorld, ramps: A
 			var floor_height: float = 0.0
 			if airborne:
 				height = heights[random.randi_range(1, heights.size() - 1)]
-				# Sobre una vereda solo queda espacio en el nivel de arriba.
+				# Sobre una vereda no queda espacio en la altura de abajo.
 				if not levels.is_empty() and levels.min() > 4.0 and levels.min() <= FLOOR_LEVEL:
-					height = heights[heights.size() - 1]
+					height = maxf(height, heights[2])
 				spot.y = height
 			else:
 				if levels.is_empty():

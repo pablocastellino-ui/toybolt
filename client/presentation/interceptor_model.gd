@@ -5,6 +5,7 @@ extends "res://presentation/ship_model.gd"
 func _init(paint: ToyPalette.Paint) -> void:
 	_setup(paint, "interceptor")
 	turbo_mount = Vector3(0.0, 0.46, 0.85)
+	nozzles = [Vector4(-0.43, -0.02, 1.49, 0.17), Vector4(0.43, -0.02, 1.49, 0.17)]
 	socket = Vector3(0.0, -0.3, 0.0)
 	engine = Vector3(0.0, 0.25, 0.95)
 	soot = Vector4(0.15, 0.2, 1.0, 0.8)

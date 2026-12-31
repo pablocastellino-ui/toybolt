@@ -207,9 +207,9 @@ func _create_grid() -> void:
 		var vehicle := VehicleState.new()
 		vehicle.id = index
 		if participant.category != VehicleState.Category.GROUND:
-			# Repartidos en los niveles para que la salida no se amontone.
-			vehicle.flight_level = index % tuning.flight_levels.size()
-			point.y += tuning.level_height(vehicle.flight_level)
+			# Repartidos en alturas para que la salida no se amontone.
+			vehicle.flight_height = tuning.spawn_height(index)
+			point.y += vehicle.flight_height
 		vehicle.category = participant.category
 		VehicleMotion.place(vehicle, point, -spawn.basis.z, tuning, participant.stats, world)
 		vehicle.track_offset = track.closest_offset(spawn.origin)
@@ -235,7 +235,7 @@ func _create_battle() -> void:
 		vehicle.id = index
 		vehicle.category = participant.category
 		if participant.category != VehicleState.Category.GROUND:
-			vehicle.flight_level = index % tuning.flight_levels.size()
+			vehicle.flight_height = tuning.spawn_height(index)
 		var at: int = _pick_spawn(order, taken, vehicle, tuning)
 		var spawn: Transform3D = track.spawns[order[at]]
 		order.remove_at(at)
@@ -248,11 +248,11 @@ func _create_battle() -> void:
 	Battle.rank(state)
 
 
-# Aviones y naves aparecen a la altura de su nivel, que se cuenta desde el piso de la arena.
+# Aviones y naves aparecen a su altura, que se cuenta desde el piso de la arena.
 func _spawn_point(spawn: Transform3D, vehicle: VehicleState, tuning: VehicleTuning) -> Vector3:
 	var point: Vector3 = spawn.origin
 	if vehicle.category != VehicleState.Category.GROUND:
-		point.y = tuning.level_height(vehicle.flight_level)
+		point.y = vehicle.flight_height
 	return point
 
 

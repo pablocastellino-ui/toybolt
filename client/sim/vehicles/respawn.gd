@@ -8,7 +8,7 @@ const STUCK_DISTANCE: float = 3.0
 ## Distancia detrás de la meta si todavía no se cruzó ningún punto de control.
 const BEFORE_LINE: float = 12.0
 ## Quien cae y ya no baja a esta velocidad golpeó algo, aunque no haya apoyado las ruedas.
-const CRASH_SPEED: float = 5.0
+const CRASH_SPEED: float = 7.5
 const LANE_SPACING: float = 2.8
 ## Los aviones necesitan más separación por las alas.
 const AIR_LANE_SPACING: float = 4.8
@@ -104,7 +104,10 @@ static func _finish(state: VehicleState, tuning: VehicleTuning, stats: VehicleSt
 	var air: bool = tuning.category == VehicleState.Category.AIR
 	var height: float = 0.0
 	if tuning.category != VehicleState.Category.GROUND:
-		height = tuning.level_height(state.flight_level)
+		# Conserva la altura, sin pasar de la mayor de salida: más arriba puede haber un techo.
+		state.flight_height = clampf(state.flight_height, tuning.min_height,
+				tuning.spawn_heights[-1])
+		height = state.flight_height
 	# Cuatro carriles y dos filas según el id, para no superponer vehículos.
 	var lane: float = (state.id % 4 - 1.5) * (AIR_LANE_SPACING if air else LANE_SPACING)
 	var offset: float = fposmod(state.respawn_offset

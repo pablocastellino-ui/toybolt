@@ -2,26 +2,24 @@ class_name BotPowerups
 extends RefCounted
 ## Uso de powerups por ocasión, con el tiempo de reacción de la dificultad.
 
-const MISSILE_MIN: float = 12.0
-const MISSILE_MAX: float = 140.0
-const MISSILE_MAX_BACK: float = 100.0
+const MISSILE_MIN: float = 20.0
+const MISSILE_MAX: float = 230.0
+const MISSILE_MAX_BACK: float = 165.0
 ## Parte del alcance de la ametralladora a la que un bot la dispara.
 const GUN_REACH: float = 0.7
-const THREAT_DISTANCE: float = 80.0
+const THREAT_DISTANCE: float = 130.0
 ## Un misil a esta distancia amenaza aunque apunte a otro.
-const STRAY_DISTANCE: float = 24.0
+const STRAY_DISTANCE: float = 30.0
 const BEHIND_MIN: float = 4.0
-const BEHIND_MAX: float = 40.0
+const BEHIND_MAX: float = 65.0
 ## Giro de la pista en los próximos 80 u que todavía se considera recta.
 const STRAIGHT_BEND: float = 0.35
 const CANNON_MIN: float = 15.0
 const CANNON_MAX: float = 75.0
 ## Desvío máximo del rumbo al rival para disparar el cañón (6 grados).
 const CANNON_CONE: float = 0.105
-## En el aire, diferencia máxima con la altura a la que llega el obús.
-const CANNON_HEIGHT_GAP: float = 4.0
 ## Un misil que lo apunta a esta distancia se esquiva con el propulsor de salto.
-const JUMP_DISTANCE: float = 40.0
+const JUMP_DISTANCE: float = 66.0
 const EMP_AHEAD: int = 2
 
 
@@ -107,8 +105,8 @@ static func _is_useful(def: PowerupDef, vehicle: VehicleState, memory: BotMemory
 # Mirando a lo largo de un tramo sin curvas.
 static func _on_straight(vehicle: VehicleState, track: TrackDefinition) -> bool:
 	var now: Vector3 = track.direction_at(vehicle.track_offset)
-	return now.angle_to(track.direction_at(vehicle.track_offset + 40.0)) < STRAIGHT_BEND \
-			and now.angle_to(track.direction_at(vehicle.track_offset + 80.0)) < STRAIGHT_BEND \
+	return now.angle_to(track.direction_at(vehicle.track_offset + 65.0)) < STRAIGHT_BEND \
+			and now.angle_to(track.direction_at(vehicle.track_offset + 130.0)) < STRAIGHT_BEND \
 			and (-Basis(vehicle.rotation).z).dot(now) > 0.9
 
 
@@ -123,18 +121,12 @@ static func _in_cone(vehicle: VehicleState, state: RaceState, def: PowerupDef,
 		var distance: float = toward.length()
 		var aim: Vector3 = forward
 		# El auto tira en arco y la explosión alcanza: solo cuenta el ángulo en planta. En el aire
-		# el obús tiene que llegar a la altura del rival, con lo que cae en el camino.
-		if vehicle.category == VehicleState.Category.GROUND:
-			toward.y = 0.0
-			aim.y = 0.0
-		else:
-			var time: float = distance / def.speed
-			var reached: float = forward.y * distance \
-					- 0.5 * def.gravity_for(vehicle.category) * time * time
-			if absf(toward.y - reached) > CANNON_HEIGHT_GAP:
-				continue
-			toward.y = 0.0
-			aim.y = 0.0
+		# el rival tiene que quedar dentro del cono vertical en que apunta el cañón.
+		if vehicle.category != VehicleState.Category.GROUND \
+				and absf(Cannon.elevation(def, vehicle.category, toward)) > Cannon.ASSIST_PITCH:
+			continue
+		toward.y = 0.0
+		aim.y = 0.0
 		if distance > CANNON_MIN and distance < CANNON_MAX and aim.angle_to(toward) < CANNON_CONE:
 			return true
 	return false

@@ -79,7 +79,7 @@ static func _affect(state: RaceState, patch: HazardPatch, def: PowerupDef,
 		var bit: int = 1 << vehicle.id
 		if not vehicle.is_active() or patch.affected & bit != 0 \
 				or (vehicle.id == patch.owner_id and patch.age_ticks <= def.owner_safe_ticks) \
-				or vehicle.position.distance_to(patch.position) > def.radius:
+				or vehicle.closest_on_step(patch.position).distance_to(patch.position) > def.radius:
 			continue
 		patch.affected |= bit
 		if def.kind == PowerupDef.Kind.SMOKE_SCREEN:

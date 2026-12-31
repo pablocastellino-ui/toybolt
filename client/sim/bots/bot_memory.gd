@@ -8,10 +8,10 @@ var lane: float = 0.0
 var line_error: float = 0.0
 ## Carril elegido en la última decisión.
 var lateral: float = 0.0
-## Nivel de vuelo deseado (solo aire); -1 sin decidir.
-var level: int = -1
-## Pasos desde el último cambio de nivel.
-var level_ticks: int = 0
+## Altura de vuelo deseada (solo aire y espacio); -1 sin decidir.
+var height: float = -1.0
+## Pasos desde el último cambio de altura.
+var height_ticks: int = 0
 var slow_ticks: int = 0
 var reverse_ticks: int = 0
 var best_checkpoint: int = 0

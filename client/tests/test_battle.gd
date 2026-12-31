@@ -59,8 +59,8 @@ func _put(simulation: RaceSimulation, id: int, point: Vector3,
 	var vehicle: VehicleState = simulation.state.vehicles[id]
 	var tuning: VehicleTuning = simulation.config.tuning_for(vehicle.category)
 	if vehicle.category != Helper.GROUND:
-		vehicle.flight_level = 0
-		point.y = tuning.level_height(0)
+		vehicle.flight_height = simulation.config.tuning_for(vehicle.category).spawn_heights[0]
+		point.y = vehicle.flight_height
 	VehicleMotion.place(vehicle, point, forward, tuning,
 			simulation.config.participants[id].stats, simulation.world)
 	return vehicle

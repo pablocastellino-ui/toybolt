@@ -7,6 +7,8 @@ const TARGETS: int = 2
 const LAUNCH_DISTANCE: float = 2.0
 const BODY_RADIUS: float = 0.2
 const HIT_DISTANCE: float = 1.7
+## Contra una nave, que se desliza y cambia de altura y de rumbo mientras el disparo viaja.
+const SHIP_HIT_SCALE: float = 1.6
 ## Altura de la boca sobre un auto: a ras, la bala tocaría cualquier desnivel del piso.
 const MUZZLE_HEIGHT: float = 0.5
 ## Con más proyectiles no se dispara: el estado de red no los llevaría a todos.
@@ -60,6 +62,9 @@ static func _shoot(state: RaceState, vehicle: VehicleState, powerup: int, def: P
 		for step: int in 2:
 			time = (target.position + target.linear_velocity * time) \
 					.distance_to(vehicle.position) / def.speed
+		# Sale adelantado y ya avanza en este paso, con el rival todavía quieto: sin descontarlo
+		# pasaría por delante de quien va rápido.
+		time = maxf(0.0, time - LAUNCH_DISTANCE / def.speed - SimClock.TICK_DELTA)
 		var aim: Vector3 = target.position + target.linear_velocity * time - vehicle.position
 		if aim.length_squared() > 0.01:
 			direction = aim.normalized()
@@ -90,9 +95,11 @@ static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
 	for vehicle: VehicleState in state.vehicles:
 		if vehicle.id == shot.owner_id or not vehicle.is_active():
 			continue
-		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
-				vehicle.position, from, shot.position)
-		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
+		var closest: Vector3 = Missiles.pass_point(vehicle, from, shot.position)
+		var reach: float = HIT_DISTANCE
+		if vehicle.category == VehicleState.Category.SPACE:
+			reach *= SHIP_HIT_SCALE
+		if closest.distance_to(vehicle.position) < reach:
 			Damage.apply_light_hit(state, track, vehicle, def.damage, shot.owner_id, def.id,
 					events, shot.direction)
 			return false

@@ -4,6 +4,8 @@ extends RefCounted
 
 const CAPSULE_RESPAWN_TICKS: int = 240
 const CAPSULE_RADIUS: float = 2.2
+## Aviones y naves recogen además con este margen en altura: ya no vuelan a alturas fijas.
+const FLYER_HEIGHT_SLACK: float = 1.0
 const INVENTORY_SIZE: int = 2
 const REPAIR_AMOUNT: int = 25
 ## Batalla (RF-105): lugares activos a la vez, en el suelo y en el aire.
@@ -74,7 +76,9 @@ static func collect_capsules(state: RaceState, config: RaceConfig, track: TrackD
 	var ready := PackedInt32Array()
 	for vehicle: VehicleState in state.vehicles:
 		if vehicle.is_active():
-			ready = track.capsule_grid().collect(vehicle.position, CAPSULE_RADIUS, ready)
+			ready = track.capsule_grid().collect(vehicle.position, CAPSULE_RADIUS
+					+ FLYER_HEIGHT_SLACK + vehicle.linear_velocity.length() * SimClock.TICK_DELTA,
+					ready)
 	ready.sort()
 	var last: int = -1
 	for index: int in ready:
@@ -89,7 +93,7 @@ static func collect_capsules(state: RaceState, config: RaceConfig, track: TrackD
 			if not vehicle.is_active() or (spot.type == CapsuleSpot.Type.REPAIR
 					and vehicle.integrity >= VehicleState.MAX_INTEGRITY):
 				continue
-			var distance: float = vehicle.position.distance_to(spot.position)
+			var distance: float = reach_to(vehicle, spot.position)
 			if distance < best:
 				best = distance
 				winner = vehicle
@@ -109,6 +113,15 @@ static func collect_capsules(state: RaceState, config: RaceConfig, track: TrackD
 	for index: int in state.capsule_ticks.size():
 		if state.capsule_ticks[index] > 0:
 			state.capsule_ticks[index] -= 1
+
+
+## Distancia a la que el vehículo pasó de una cápsula en este paso, con el margen en altura
+## de quien vuela.
+static func reach_to(vehicle: VehicleState, point: Vector3) -> float:
+	var apart: Vector3 = vehicle.closest_on_step(point) - point
+	if vehicle.category != VehicleState.Category.GROUND:
+		apart.y = signf(apart.y) * maxf(0.0, absf(apart.y) - FLYER_HEIGHT_SLACK)
+	return apart.length()
 
 
 static func grant(state: RaceState, config: RaceConfig, vehicle: VehicleState,

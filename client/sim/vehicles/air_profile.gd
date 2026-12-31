@@ -1,10 +1,12 @@
 class_name AirProfile
 extends RefCounted
-## Perfil aéreo asistido: avance continuo, giro con alabeo, niveles de vuelo y corredor.
+## Perfil aéreo asistido: avance continuo, giro con alabeo, altura libre y corredor.
 
-## Umbrales de la pulsación de cambio de nivel.
-const PRESS: float = 0.6
-const RELEASE: float = 0.3
+## Zona muerta del mando de altura.
+const PITCH_DEADZONE: float = 0.15
+## Lo que la altura buscada puede adelantarse a la real mientras se sube o se baja: un
+## obstáculo no la deja cargada.
+const HEIGHT_LEASH: float = 4.0
 ## Parte del avance esperado por debajo de la cual está clavado.
 const WEDGED_SHARE: float = 0.4
 
@@ -21,7 +23,6 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 
 	var steer: float = input.steer * Stagger.steer_factor(state)
 	_update_cruise(state, input, tuning, stats, dt)
-	update_level(state, input, tuning)
 
 	var yaw_rate: float = lerpf(state.angular_velocity.y,
 			-steer * tuning.turn_rate_for(stats), minf(1.0, tuning.yaw_response * dt))
@@ -41,12 +42,10 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	var outward: float = clampf(
 			(absf(lateral) - (edge.half_width - margin)) / margin, 0.0, 1.0)
 
-	# Velocidad vertical: la pendiente de la curva más la corrección hacia el nivel.
-	var target_height: float = clampf(tuning.level_height(state.flight_level),
-			track.corridor_min_height, track.corridor_max_height)
-	var climb: float = clampf(
-			(target_height - (state.position.y - center.y)) * tuning.climb_response,
-			-tuning.climb_rate, tuning.climb_rate)
+	# Velocidad vertical: la pendiente de la curva más lo que pide la altura.
+	var relative: float = state.position.y - center.y
+	var climb: float = climb_to(state, update_height(state, input, relative, tuning, dt),
+			relative, tuning)
 	var heading: Vector3 = -Basis.from_euler(Vector3(0.0, yaw, 0.0)).z
 	var flat := Vector2(along.x, along.z)
 	if flat.length() > 0.1:
@@ -72,10 +71,11 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		state.knock_velocity = Vector3.ZERO
 
 	var start: Vector3 = state.position
-	var target: Vector3 = _clamp_to_corridor(start + velocity * dt, state.track_offset, track)
+	var target: Vector3 = _clamp_to_corridor(start + velocity * dt, state.track_offset, track,
+			tuning)
 	state.linear_velocity = velocity
 	var wall: SimHit = VehicleMotion.move(state, target - start, tuning, world)
-	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
+	state.position = _clamp_to_corridor(state.position, state.track_offset, track, tuning)
 	# En un rincón de la arena las paredes y el borde lo devuelven unas contra otros y queda
 	# clavado: si casi no avanzó, gira siempre hacia el mismo lado hasta encontrar la salida.
 	var wedged: bool = track.is_arena() \
@@ -112,15 +112,27 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		state.turbo_ticks -= 1
 
 
-## Un nivel por pulsación: hay que soltar para volver a cambiar.
-static func update_level(state: VehicleState, input: VehicleInput,
-		tuning: VehicleTuning) -> void:
-	if absf(input.pitch) < RELEASE:
-		state.pitch_held = 0
-	elif absf(input.pitch) > PRESS and state.pitch_held == 0:
-		state.pitch_held = 1 if input.pitch > 0.0 else -1
-		state.flight_level = clampi(state.flight_level + state.pitch_held, 0,
-				tuning.flight_levels.size() - 1)
+## La altura buscada sube o baja mientras se mantiene el mando, en proporción a él, y al
+## soltarlo se conserva. relative es la altura real. Devuelve la parte del mando que cuenta.
+static func update_height(state: VehicleState, input: VehicleInput, relative: float,
+		tuning: VehicleTuning, dt: float) -> float:
+	if absf(input.pitch) <= PITCH_DEADZONE:
+		return 0.0
+	var wanted: float = state.flight_height + input.pitch * tuning.climb_rate * dt
+	wanted = clampf(wanted, relative - HEIGHT_LEASH, relative + HEIGHT_LEASH)
+	state.flight_height = clampf(wanted, tuning.min_height, tuning.max_height)
+	# En el tope ya no empuja.
+	return input.pitch if state.flight_height == wanted else 0.0
+
+
+## Velocidad vertical hacia la altura buscada: la del mando más la corrección. La altura
+## buscada va climb_lead por delante, así al soltar no se pasa.
+static func climb_to(state: VehicleState, pitch: float, relative: float,
+		tuning: VehicleTuning, goal: float = NAN) -> float:
+	var target: float = state.flight_height if is_nan(goal) else goal
+	var push: float = pitch * tuning.climb_rate
+	return clampf(push + (target - relative - push * tuning.climb_lead) * tuning.climb_response,
+			-tuning.climb_rate, tuning.climb_rate)
 
 
 # Las puntas de ala apartan el avión, pero nunca lo frenan: si chocan las dos
@@ -146,7 +158,7 @@ static func _wing_contacts(state: VehicleState, start: Vector3, yaw: float, forw
 	if touched != 1:
 		return yaw
 	VehicleMotion.move(state, away * tuning.wing_push * dt, tuning, world)
-	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
+	state.position = _clamp_to_corridor(state.position, state.track_offset, track, tuning)
 	return turn_toward(yaw, forward, forward + away * 0.3,
 			tuning.obstacle_deflect_rate * 0.35 * dt)
 
@@ -179,11 +191,12 @@ static func turn_toward(yaw: float, forward: Vector3, target: Vector3, max_angle
 	return yaw + clampf(-from.angle_to(to), -max_angle, max_angle)
 
 
-static func _clamp_to_corridor(position: Vector3, hint: float,
-		track: TrackDefinition) -> Vector3:
+static func _clamp_to_corridor(position: Vector3, hint: float, track: TrackDefinition,
+		tuning: VehicleTuning) -> Vector3:
+	var top: float = minf(track.corridor_max_height, tuning.max_height)
 	if track.is_arena():
 		position = ArenaBounds.clamp_position(track.arena, position)
-		position.y = clampf(position.y, track.corridor_min_height, track.corridor_max_height)
+		position.y = clampf(position.y, track.corridor_min_height, top)
 		return position
 	var offset: float = track.closest_offset_near(position, hint)
 	var center: Vector3 = track.point_at(offset)
@@ -191,6 +204,5 @@ static func _clamp_to_corridor(position: Vector3, hint: float,
 	var lateral: float = (position - center).dot(side)
 	var limited: float = clampf(lateral, -track.corridor_half_width, track.corridor_half_width)
 	position += side * (limited - lateral)
-	position.y = clampf(position.y, center.y + track.corridor_min_height,
-			center.y + track.corridor_max_height)
+	position.y = clampf(position.y, center.y + track.corridor_min_height, center.y + top)
 	return position

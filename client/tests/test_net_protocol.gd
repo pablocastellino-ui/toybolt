@@ -105,6 +105,7 @@ func test_own_block_keeps_every_active_field() -> void:
 	vehicle.category = VehicleState.Category.AIR
 	vehicle.angular_velocity = Vector3(0.1, 0.2, 0.3)
 	vehicle.cruise_speed = 21.123456789
+	vehicle.flight_height = 27.123456789
 	vehicle.knock_velocity = Vector3(1, 0, 1)
 	vehicle.track_offset = 1234.56789
 	vehicle.integrity = 25
@@ -179,6 +180,22 @@ func test_new_vehicle_and_missile_fields_round_trip() -> void:
 	var decoded: Dictionary = NetEventCodec.decode_events(
 			NetEventCodec.encode_events(1, [deflected] as Array[RaceEvent]))
 	assert_equal(decoded["events"][0].type, RaceEvent.Type.MISSILE_DEFLECTED, "hecho")
+	fixture.dispose()
+
+
+func test_flight_height_round_trip() -> void:
+	var fixture: Fixture = Fixture.create_flat()
+	var simulation: RaceSimulation = RaceHelper.create(fixture, 4, VehicleState.Category.SPACE)
+	var state: RaceState = simulation.state
+	for id: int in 4:
+		state.vehicles[id].flight_height = [2.4, 13.37, 28.0, 42.0][id]
+	var packet: Dictionary = NetStateCodec.decode(NetStateCodec.encode(state,
+			simulation.last_inputs, 1, 0, 0), PackedInt32Array([2, 2, 2, 2]))
+	var vehicles: Array[VehicleState] = packet["vehicles"]
+	assert_equal(vehicles[0].flight_height, 2.4, "propia exacta")
+	for id: int in [1, 2, 3]:
+		assert_true(absf(vehicles[id].flight_height - state.vehicles[id].flight_height)
+				<= 0.5 / 256.0, "rival %d: %f" % [id, vehicles[id].flight_height])
 	fixture.dispose()
 
 

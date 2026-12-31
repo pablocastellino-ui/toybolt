@@ -3,7 +3,8 @@ extends RefCounted
 ## Arma un mensaje binario (little endian).
 
 const POSITION_SCALE: float = 64.0
-const VELOCITY_SCALE: float = 256.0
+## Alcanza para ±255 u/s: una nave con turbo va a 193.
+const VELOCITY_SCALE: float = 128.0
 
 var _buffer: StreamPeerBuffer = StreamPeerBuffer.new()
 

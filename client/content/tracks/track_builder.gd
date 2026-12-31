@@ -19,7 +19,7 @@ const REFLECTION_PROBE_LAYER: int = 1 << 18
 const GLOW_ENERGY: float = 3.0
 ## Alturas de las cápsulas sobre la curva: la primera para autos y el resto para los
 ## niveles de vuelo.
-const CAPSULE_HEIGHTS: Array[float] = [1.2, 7.0, 14.0]
+const CAPSULE_HEIGHTS: Array[float] = [1.2, 7.0, 14.0, 22.0]
 ## Separación entre filas y entre columnas de la grilla.
 const SPAWN_ROW: float = 6.0
 const SPAWN_LANE: float = 3.5

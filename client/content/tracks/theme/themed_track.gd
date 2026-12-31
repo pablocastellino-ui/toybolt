@@ -105,7 +105,7 @@ func _populate() -> void:
 	definition.corridor_half_width = data.get("corridor_half_width", 28.0)
 	definition.gate_half_width = data.get("gate_half_width", 28.0)
 	definition.corridor_min_height = data.get("corridor_min_height", 4.0)
-	definition.corridor_max_height = data.get("corridor_max_height", 20.0)
+	definition.corridor_max_height = data.get("corridor_max_height", 42.0)
 	definition.fall_depth = data.get("fall_depth", 9.0)
 	definition.prepare()
 	jumps.clear()
@@ -139,7 +139,7 @@ func _populate_arena() -> void:
 	definition.corridor_half_width = definition.arena.size.length()
 	definition.gate_half_width = definition.arena.size.length()
 	definition.corridor_min_height = data.get("corridor_min_height", 4.0)
-	definition.corridor_max_height = data.get("corridor_max_height", 20.0)
+	definition.corridor_max_height = data.get("corridor_max_height", 42.0)
 	definition.fall_depth = INF
 	definition.prepare()
 	jumps.clear()

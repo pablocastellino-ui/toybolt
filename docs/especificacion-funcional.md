@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.14 (borrador para revisión) |
-| Fecha | 30/12/2026 |
+| Versión | 0.15 (borrador para revisión) |
+| Fecha | 31/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
 
@@ -42,6 +42,7 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 | RF-82 | El daño de un vehículo se ve por etapas en su modelo, sin alterar su manejo ni su colisión. | 1.0 |
 | RF-83 | El jugador elige calidad gráfica Baja, Media o Alta y puede ajustar por separado sombras, reflejos, antialiasing y escala de resolución. | 1.0 |
 | RF-84 | Los efectos especiales (explosiones, fuego, chispas, humo, polvo, salpicaduras, daño y desarme) tienen estilo realista: forma, luz, color y movimiento como los de su equivalente físico, a la escala de la miniatura. No se usan formas ni colores de caricatura. | 1.0 |
+| RF-109 | La sensación de velocidad crece de forma continua con la rapidez del vehículo y es máxima con turbo: desenfoque de movimiento, campo de visión, vibración leve, viento y efectos propios de cada categoría (polvo de las ruedas, vapor en las alas, chorro de los propulsores). El vehículo, los rivales y el HUD siguen nítidos. | 1.0 |
 
 ### Público
 
@@ -62,7 +63,7 @@ Jugadores de PC de carreras arcade y juegos de fiesta, incluidos grupos de amigo
 
 ## 2. Bucle de juego
 
-1. **Carrera (3 a 5 minutos):** correr, recoger powerups, atacar, defenderse y llegar.
+1. **Carrera (2 a 3 minutos):** correr, recoger powerups, atacar, defenderse y llegar.
 2. **Sesión:** ganar XP y Tornillos, completar desafíos, desbloquear vehículos y cosméticos, y volver a correr.
 3. **Temporada (90 días):** avanzar en el pase, estrenar contenido y completar colecciones.
 
@@ -75,13 +76,13 @@ Jugadores de PC de carreras arcade y juegos de fiesta, incluidos grupos de amigo
 | Categoría | Ejemplos | Manejo | Ventaja | Limitación |
 |---|---|---|---|---|
 | Terrestre | Compacto, buggy, deportivo, camioneta | Aceleración, freno y derrape | Atajos estrechos a ras del suelo; el derrape carga un turbo | Depende del terreno: agua, migas y alfombra lo frenan |
-| Aérea | Avioneta, caza, biplano, hidroavión | Vuelo asistido en dos niveles de altura | Evita los obstáculos del suelo y adelanta por otro nivel | Giros más amplios; vulnerable a corrientes de aire |
-| Espacial | Interceptor, transbordador, platillo, carguero | Flotación con inercia, desplazamiento lateral y tres niveles de altura | Esquiva lateral rápida; ignora el tipo de terreno | La inercia penaliza el frenado tardío |
+| Aérea | Avioneta, caza, biplano, hidroavión | Vuelo asistido con altura libre | Evita los obstáculos del suelo y adelanta por arriba o por abajo | Giros más amplios; vulnerable a corrientes de aire |
+| Espacial | Interceptor, transbordador, platillo, carguero | Flotación con inercia, desplazamiento lateral y altura libre | Esquiva lateral rápida; ignora el tipo de terreno | La inercia penaliza el frenado tardío |
 | Acuática (Post) | Lancha, submarino, aerodeslizador | Flotación con oleaje | Se define con el contenido correspondiente | Requiere pistas con agua |
 
-El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor amplio con techo y límites suaves. Hay dos niveles de altura: subir o bajar cambia de nivel con una pulsación y el avión se mantiene en él. No se busca simulación.
+El vuelo es asistido: no existe pérdida de sustentación y el vehículo se mantiene dentro de un corredor amplio con techo y límites suaves. La altura es libre: el avión sube o baja mientras se mantiene la tecla o el stick, y al soltarla conserva la altura. Llega hasta 28 u sobre la pista. No se busca simulación.
 
-La nave flota sobre la pista en tres niveles de altura, que cambia igual que el avión, y cruza los huecos de los saltos sin caer. En el nivel más bajo va casi a ras del suelo y recoge las cápsulas de los autos; en los otros dos, las del aire.
+La nave flota sobre la pista con altura libre, que se maneja igual que en el avión, y cruza los huecos de los saltos sin caer. Llega hasta 42 u, un 50 % más que el avión. Abajo de todo va casi a ras del suelo y recoge las cápsulas de los autos; más arriba, las del aire.
 
 ### 3.2 Arquetipos
 
@@ -105,6 +106,8 @@ Los cuatro vehículos de una categoría tienen el mismo volumen de colisión: la
 
 El peso determina quién desplaza a quién en un choque y quién recibe más daño.
 
+Las naves son las más rápidas y los autos los más lentos: con velocidad 5, el auto alcanza 90 u/s, el avión 99 y la nave 118,6.
+
 El turbo aumenta un 50 % la velocidad máxima del vehículo.
 
 ### 3.3 Requisitos
@@ -117,13 +120,13 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 | RF-04 | Los demás vehículos se desbloquean jugando, nunca pagando. | 1.0 |
 | RF-05 | Los cosméticos no modifican estadísticas, volumen de colisión ni visibilidad competitiva. | 1.0 |
 | RF-06 | Un vehículo que cae de un tramo elevado sigue cayendo hasta golpear el piso u otro objeto, se destruye ahí y reaparece sin daño en el último punto de control, 2 segundos después. Un vehículo atascado también reaparece allí en 2 segundos, y puede pedirse manualmente. Salirse del recorrido sin caer no hace reaparecer. | MVP |
-| RF-88 | Los aviones vuelan en dos niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | MVP |
+| RF-88 | Los aviones suben y bajan libremente, hasta 28 u de altura, para pasar por encima o por debajo de otros. | MVP |
 | RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
 | RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. En las curvas la carrocería se inclina hacia afuera, y cabecea al acelerar y frenar. | MVP |
 | RF-96 | El auto que no alcanza a tomar una rampa y la roza de costado no choca: sigue unos 2 s sobre las dos ruedas del lado opuesto, tambaleando y con menos volante, y vuelve a apoyar solo. Si llega muy de frente al costado, choca. | MVP |
 | RF-97 | La nave conserva la inercia: se abre en las curvas y frena la mitad que un auto. Ninguna superficie la frena. | 1.0 |
 | RF-98 | Al pulsar derrape mientras gira, la nave esquiva unas 7 u hacia ese lado sin perder velocidad de avance. Puede repetirlo a los 1,5 s, y el HUD muestra la espera. | 1.0 |
-| RF-99 | Las naves vuelan en tres niveles de altura y cambian de nivel para pasar por encima o por debajo de otros. | 1.0 |
+| RF-99 | Las naves suben y bajan libremente, hasta 42 u de altura, para pasar por encima o por debajo de otros. | 1.0 |
 
 ---
 
@@ -156,7 +159,7 @@ Candidatos para temporadas: garaje, supermercado, biblioteca, playa y aeropuerto
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-07 | Una carrera tiene 3 vueltas por defecto y dura entre 3 y 5 minutos. | MVP |
+| RF-07 | Una carrera tiene 3 vueltas por defecto y dura entre 2 y 3 minutos. | MVP |
 | RF-08 | Cada pista tiene al menos un atajo con riesgo y dos rutas alternativas, siempre marcados por la guía. Salirse de la pista no es un atajo (RF-91). | 1.0 |
 | RF-09 | Los peligros ambientales se anuncian con sonido y señal visual al menos 1 segundo antes. | 1.0 |
 | RF-10 | Los puntos de control son obligatorios; saltarse uno anula el atajo y avisa al jugador. | MVP |
@@ -214,7 +217,7 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 | Blindaje | Defensa | Placas que absorben un impacto; duran 5 s | Sí |
 | Contramedidas | Defensa | Bengalas que desvían durante 3 s los proyectiles ajenos a menos de 12 u. El desviado sigue recto, pierde su objetivo y puede golpear a otro rival | No |
 | Cohete impulsor | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
-| Propulsor de salto | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe; la nave sube unas 6 u y vuelve a su nivel. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
+| Propulsor de salto | Movilidad | El auto salta unas 6 u; el avión sube 8 u de golpe; la nave sube unas 8 u y vuelve a su altura. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
 | Napalm | Trampa | Solo autos. Charco en llamas: 10 de daño y un 40 % menos de velocidad durante 2 s; arde 15 s | Sí |
 | Cortina de humo | Trampa | Solo aviones y naves, en lugar del napalm. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
 | Minas | Trampa | Siembra detrás 4 minas que explotan cuando un rival se acerca: 30 de daño y desestabilizan; en el aire quedan suspendidas. Permanecen 20 s | No |
@@ -452,7 +455,7 @@ Las entradas cuya función todavía no está disponible se ven atenuadas, con la
 
 ### 12.2 Información en carrera
 
-Posición, vuelta, tiempo, powerups disponibles, daño, minimapa, velocidad y avisos de ataque. En vehículos voladores se agrega el nivel de altura.
+Posición, vuelta, tiempo, powerups disponibles, daño, minimapa, velocidad y avisos de ataque. En vehículos voladores se agrega la altura.
 
 El indicador de daño se llama **Daño**: va de 0 % a 100 %, con una barra en degradé de verde a rojo y el porcentaje escrito (RF-74).
 
@@ -462,7 +465,7 @@ El indicador de daño se llama **Daño**: va de 0 % a 100 %, con una barra en de
 |---|---|---|
 | Acelerar / frenar | W / S | RT / LT |
 | Girar | A / D | Stick izquierdo |
-| Subir / bajar un nivel (vuelo) | Flecha arriba / abajo | Stick derecho |
+| Subir / bajar (vuelo, mantener) | Flecha arriba / abajo | Stick derecho |
 | Derrape / esquiva lateral | Espacio | A |
 | Usar powerup | E | X |
 | Apuntar hacia atrás | Q (mantener) | LB (mantener) |
@@ -476,7 +479,7 @@ El indicador de daño se llama **Daño**: va de 0 % a 100 %, con una barra en de
 | RF-72 | Se puede jugar por completo con teclado o con mando, incluidos los menús, y reasignar todos los controles. | 1.0 |
 | RF-73 | La cámara por defecto sigue al vehículo desde atrás; hay una alternativa elevada. | 1.0 |
 | RF-74 | Hay modos para daltonismo y ningún dato depende solo del color. | 1.0 |
-| RF-75 | Se pueden ajustar el tamaño de texto, la vibración, el movimiento de cámara y los destellos. | 1.0 |
+| RF-75 | Se pueden ajustar el tamaño de texto, la vibración, el movimiento de cámara, el efecto de velocidad y los destellos. | 1.0 |
 | RF-76 | Las señales sonoras importantes tienen un equivalente visual. | 1.0 |
 | RF-77 | Hay asistencias opcionales de dirección, frenado y altura. En línea se permiten en partidas públicas. | 1.0 |
 | RF-78 | Idiomas de lanzamiento: español e inglés. Los textos se preparan para agregar otros. | 1.0 |

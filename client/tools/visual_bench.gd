@@ -2,6 +2,7 @@ extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
 ## Argumentos tras "--": --track=ID (una arena implica batalla) --mode=battle --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
 ## --quality=low|medium|high --category=ground|air|space --no-hud --tour (recorre el trazado sin seguir a un auto)
+## --height=U (altura buscada del vehículo seguido, en aviones y naves)
 ## --view=X,Y,Z,X,Y,Z (cámara fija: posición y punto al que mira)
 ## --powerups (detiene la carrera, monta escenas con los powerups, las captura en --out y termina)
 
@@ -29,6 +30,7 @@ var _race: RaceView
 var _quality: String = "high"
 var _hud: bool = true
 var _tour: bool = false
+var _height: float = 0.0
 var _powerups: bool = false
 var _staging: bool = false
 var _view: PackedFloat64Array = PackedFloat64Array()
@@ -36,6 +38,8 @@ var _elapsed: float = 0.0
 var _frame: PackedFloat32Array = PackedFloat32Array()
 var _gpu: PackedFloat32Array = PackedFloat32Array()
 var _cpu: PackedFloat32Array = PackedFloat32Array()
+## Tiempo de los guiones por fotograma.
+var _process_time: PackedFloat32Array = PackedFloat32Array()
 var _draws: int = 0
 var _triangles: int = 0
 
@@ -63,6 +67,8 @@ func _ready() -> void:
 				_shots.append(value.to_int())
 		elif argument.begins_with("--quality="):
 			_quality = argument.trim_prefix("--quality=")
+		elif argument.begins_with("--height="):
+			_height = argument.trim_prefix("--height=").to_float()
 		elif argument == "--no-hud":
 			_hud = false
 		elif argument == "--powerups":
@@ -109,11 +115,14 @@ func _process(delta: float) -> void:
 			_stage()
 		return
 	_elapsed += delta
+	if _height > 0.0:
+		_race.source.state.vehicles[_race.source.player_id].flight_height = _height
 	if _elapsed > WARMUP_SECONDS:
 		var viewport: RID = get_viewport().get_viewport_rid()
 		_frame.append(delta * 1000.0)
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
 		_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
+		_process_time.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 		_draws = maxi(_draws, int(Performance.get_monitor(
 				Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		_triangles = maxi(_triangles, int(Performance.get_monitor(
@@ -234,7 +243,7 @@ func _spot(category: VehicleState.Category, offset: float, side: float) -> Vecto
 	var track: TrackDefinition = _race.source.track
 	var tuning: VehicleTuning = _race.source.config.tuning_for(category)
 	return track.point_at(offset) + track.side_at(offset) * side + Vector3.UP \
-			* (tuning.flight_height if category == VehicleState.Category.SPACE
+			* (tuning.spawn_heights[0] if category == VehicleState.Category.SPACE
 			else tuning.ride_height)
 
 
@@ -278,6 +287,7 @@ func _report() -> void:
 		"frame_ms": _summary(_frame),
 		"render_gpu_ms": _summary(_gpu),
 		"render_cpu_ms": _summary(_cpu),
+		"process_ms": _summary(_process_time),
 		"draw_calls_max": _draws,
 		"triangles_max": _triangles,
 		"video_mb": snappedf(Performance.get_monitor(

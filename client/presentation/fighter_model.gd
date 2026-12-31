@@ -6,6 +6,7 @@ func _init(paint: ToyPalette.Paint) -> void:
 	_setup(paint, "fighter")
 	turbo_mount = Vector3(0.0, 0.55, 1.55)
 	hubs = [Vector3(0.0, -0.02, -1.34)]
+	wing_tip = Vector3(2.24, 0.38, 0.1)
 	socket = Vector3(0.0, -0.44, 0.0)
 	engine = Vector3(0.0, 0.2, -1.05)
 	soot = Vector4(0.2, 0.05, -0.9, 0.8)

@@ -114,7 +114,7 @@ static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
 			break
 		if vehicle.id == bomb.owner_id or not vehicle.is_active():
 			continue
-		touched = Geometry3D.get_closest_point_to_segment(vehicle.position, from, bomb.position) \
+		touched = Missiles.pass_point(vehicle, from, bomb.position) \
 				.distance_to(vehicle.position) < Missiles.HIT_DISTANCE
 	if not touched:
 		return true

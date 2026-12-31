@@ -289,7 +289,7 @@ if ($predicted.Count -gt 0) {
     Write-Host ("  tiempo sin rival cercano: {0:N0} %" -f (100 * $apart / [Math]::Max(1, $apart + $near)))
     # Cada cliente observa a todos los vehiculos: los saltos se reparten entre ellos.
     $snaps = ($predicted | Measure-Object own_snaps -Sum).Sum + ($predicted | Measure-Object rival_snaps -Sum).Sum
-    Write-Host ("  saltos > 5 u por minuto y vehiculo: {0:N2} (propio {1:N2}, rivales {2:N2} cada uno)" -f
+    Write-Host ("  saltos > 15 u por minuto y vehiculo: {0:N2} (propio {1:N2}, rivales {2:N2} cada uno)" -f
         ($snaps / [Math]::Max($minutes, 0.001) / $Participants), (Get-PerMinute "own_snaps"), ((Get-PerMinute "rival_snaps") / ($Participants - 1)))
     Write-Host ("  saltos por reaparicion {0}, por resincronizar {1} (totales); resimulaciones de rivales por minuto {2:N0}" -f
         ($predicted | Measure-Object respawn_snaps -Sum).Sum, ($predicted | Measure-Object resync_snaps -Sum).Sum, (Get-PerMinute "rival_resimulations"))

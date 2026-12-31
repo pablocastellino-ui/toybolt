@@ -92,7 +92,7 @@ func _check_respawn(vehicle: VehicleState, tuning: VehicleTuning,
 func _check_place(tuning: VehicleTuning, point: Vector3, where: String) -> void:
 	var center: Vector3 = point
 	if tuning.category != VehicleState.Category.GROUND:
-		center.y += tuning.flight_height
+		center.y += tuning.spawn_heights[0]
 	else:
 		var ground: SimHit = _world.raycast(point + Vector3.UP * 3.0, point + Vector3.DOWN * 3.0)
 		assert_true(ground.hit and ground.normal.y > VehicleMotion.FLOOR_NORMAL_Y,
@@ -164,7 +164,7 @@ func test_race_lines_are_clear() -> void:
 				_config.ground_tuning.ride_height + 0.3)]
 		for category: VehicleState.Category in [VehicleState.Category.AIR,
 				VehicleState.Category.SPACE]:
-			for level: float in _config.tuning_for(category).flight_levels:
+			for level: float in _config.tuning_for(category).spawn_heights:
 				lines.append(Vector2(category, level))
 		for line: Vector2 in lines:
 			var tuning: VehicleTuning = _config.tuning_for(int(line.x) as VehicleState.Category)
@@ -248,7 +248,10 @@ func test_kitchen_lap_time() -> void:
 			continue
 		var seconds: float = (laps[1] - laps[0]) * SimClock.TICK_DELTA
 		print("vuelta Cocina %d: %.2f s (%.0f u)" % [category, seconds, _track.length()])
-		assert_true(seconds >= 70.0 and seconds <= 85.0, "vuelta de %.1f s" % seconds)
+		# La geometría no cambió con las velocidades: los márgenes se dividen por su factor.
+		var quicker: float = _config.tuning_for(category).speed_scale
+		assert_true(seconds >= 70.0 / quicker and seconds <= 85.0 / quicker,
+				"vuelta de %.1f s" % seconds)
 
 
 ## Un equilibrado solo completa una vuelta sin reaparecer, a un ritmo que deja 3 vueltas en
@@ -270,7 +273,9 @@ func test_themed_lap_time() -> void:
 						lap = event.tick
 			var seconds: float = lap * SimClock.TICK_DELTA
 			print("vuelta %s %d: %.2f s (%.0f u)" % [id, category, seconds, _track.length()])
-			assert_true(seconds >= 55.0 and seconds <= 95.0, "%s: vuelta de %.1f s" % [id, seconds])
+			var quicker: float = _config.tuning_for(category).speed_scale
+			assert_true(seconds >= 55.0 / quicker and seconds <= 95.0 / quicker,
+					"%s: vuelta de %.1f s" % [id, seconds])
 
 
 func test_slow_car_gets_past_the_ramps() -> void:
@@ -307,16 +312,19 @@ func _check_two_wheels(id: String) -> void:
 		var span: float = TrackBuilder.ramp_span(ramp)
 		for side: float in [-1.0, 1.0]:
 			var edge: float = float(ramp.get("lateral", 0.0)) * side + float(ramp["half"])
+			var quicker: float = _config.ground_tuning.speed_scale
 			for gap: float in [-0.7, 0.1, 0.4, 0.7]:
 				var name: String = "%s: rampa %.0f, lado %+.0f, a %+.1f" % [id, start, side, gap]
 				var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 				var vehicle: VehicleState = simulation.state.vehicles[0]
+				# Un objeto suelto al costado de la rampa también frenaría.
+				simulation.state.movables.clear()
 				var forward: Vector3 = _track.direction_at(start)
 				VehicleMotion.place(vehicle, _track.point_at(start - 6.0)
 						+ _track.side_at(start) * side * (edge + gap), forward,
 						_config.ground_tuning, simulation.config.participants[0].stats, _world)
 				vehicle.track_offset = start - 6.0
-				vehicle.linear_velocity = forward * 60.0
+				vehicle.linear_velocity = forward * 60.0 * quicker
 				var input := VehicleInput.new()
 				input.throttle = 1.0
 				var inputs: Dictionary[int, VehicleInput] = {0: input}
@@ -324,7 +332,8 @@ func _check_two_wheels(id: String) -> void:
 				var highest: float = 0.0
 				var tilted: int = 0
 				# Quien la toma necesita unos pasos más para llegar arriba.
-				for tick: int in int(span) + (8 if gap < -0.5 else 0):
+				var steps: int = int(span / quicker)
+				for tick: int in steps + (8 if gap < -0.5 else 0):
 					simulation.step(inputs)
 					slowest = minf(slowest, vehicle.linear_velocity.length())
 					highest = maxf(highest, vehicle.position.y
@@ -336,8 +345,8 @@ func _check_two_wheels(id: String) -> void:
 					assert_equal(tilted, 0, name + ": la toma entera")
 					assert_true(highest > float(ramp["height"]), name + ": sube")
 					continue
-				assert_true(tilted > int(span) - 14, "%s: %d pasos en dos ruedas" % [name, tilted])
-				assert_true(slowest > 57.0, "%s: baja a %.0f u/s" % [name, slowest])
+				assert_true(tilted > steps - 14, "%s: %d pasos en dos ruedas" % [name, tilted])
+				assert_true(slowest > 57.0 * quicker, "%s: baja a %.0f u/s" % [name, slowest])
 				assert_true(highest < 1.9, "%s: sube a %.1f" % [name, highest])
 
 
@@ -350,7 +359,8 @@ func test_jumps_land_on_the_road() -> void:
 
 func _check_landing(id: String) -> void:
 	for ramp: Dictionary in _jumps():
-		for speed: float in [60.0, 90.0]:
+		var quicker: float = _config.ground_tuning.speed_scale
+		for speed: float in [60.0 * quicker, 90.0 * quicker]:
 			var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 			var vehicle: VehicleState = simulation.state.vehicles[0]
 			var start: float = _track.closest_offset(ramp["at"])
@@ -367,7 +377,7 @@ func _check_landing(id: String) -> void:
 			var flew: bool = false
 			var landed: float = -1.0
 			for tick: int in 90:
-				if speed > 60.0:
+				if speed > 60.0 * quicker:
 					vehicle.turbo_ticks = 2
 				simulation.step(inputs)
 				flew = flew or not vehicle.grounded
@@ -400,7 +410,9 @@ func _check_far_side(id: String) -> void:
 		var start: float = _track.closest_offset(ramp["at"])
 		var forward: Vector3 = _track.direction_at(start)
 		var lip: float = float(ramp["length"])
-		for speed: float in [55.0, 60.0, 70.0, 90.0]:
+		var quicker: float = _config.ground_tuning.speed_scale
+		for design: float in [55.0, 60.0, 70.0, 90.0]:
+			var speed: float = design * quicker
 			var simulation: RaceSimulation = _solo(VehicleState.Category.GROUND)
 			var vehicle: VehicleState = simulation.state.vehicles[0]
 			VehicleMotion.place(vehicle, _track.point_at(start - 4.0), forward,
@@ -568,14 +580,16 @@ func test_kitchen_car_leaves_and_returns_without_a_step() -> void:
 		VehicleMotion.place(vehicle, from, heading, _config.ground_tuning,
 				simulation.config.participants[0].stats, _world)
 		vehicle.track_offset = start
-		vehicle.linear_velocity = heading * 60.0
+		var quick: float = 60.0 * _config.ground_tuning.speed_scale
+		vehicle.linear_velocity = heading * quick
 		var input := VehicleInput.new()
 		input.throttle = 1.0
 		var inputs: Dictionary[int, VehicleInput] = {0: input}
-		var slowest: float = 60.0
+		var slowest: float = quick
 		var bumpiest: float = 0.0
 		var height: float = vehicle.position.y
-		for tick: int in 60:
+		# El mismo recorrido que antes, en menos pasos.
+		for tick: int in int(60.0 / _config.ground_tuning.speed_scale):
 			simulation.step(inputs)
 			slowest = minf(slowest,
 					Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length())
@@ -583,7 +597,7 @@ func test_kitchen_car_leaves_and_returns_without_a_step() -> void:
 		var across: float = (vehicle.position - _track.point_at(vehicle.track_offset)) \
 				.dot(_track.side_at(vehicle.track_offset))
 		assert_true(across > 10.0, "no cruzó en %.0f: %.1f" % [start, across])
-		assert_true(slowest > 50.0, "se frenó en %.0f: %.1f" % [start, slowest])
+		assert_true(slowest > quick * 5.0 / 6.0, "se frenó en %.0f: %.1f" % [start, slowest])
 		assert_true(bumpiest < 0.3, "escalón en %.0f: %.2f" % [start, bumpiest])
 
 
@@ -597,8 +611,14 @@ func test_kitchen_has_two_repairs_per_height() -> void:
 			var key: int = roundi(relative)
 			per_height[key] = per_height.get(key, 0) + 1
 	assert_equal(per_height.size(), TrackBuilder.CAPSULE_HEIGHTS.size(), "alturas")
+	# Dos a ras del suelo y cuatro repartidas entre las tres alturas de vuelo.
+	var flying: int = 0
 	for key: int in per_height:
-		assert_equal(per_height[key], 2, "reparaciones a %d" % key)
+		if key == roundi(TrackBuilder.CAPSULE_HEIGHTS[0]):
+			assert_equal(per_height[key], 2, "reparaciones a ras")
+		else:
+			flying += per_height[key]
+	assert_equal(flying, 4, "reparaciones en el aire")
 	assert_true(_track.capsules.size() < 400, "cápsulas: %d" % _track.capsules.size())
 
 

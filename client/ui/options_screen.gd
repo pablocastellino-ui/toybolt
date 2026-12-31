@@ -1,5 +1,5 @@
 extends Control
-## Opciones gráficas (RF-83) y destellos (RF-75). Se abre desde la preparación y desde la pausa.
+## Opciones gráficas (RF-83), destellos y efecto de velocidad (RF-75). Se abre desde la preparación y desde la pausa.
 
 signal changed
 signal closed
@@ -25,6 +25,7 @@ var _reflections: Selector
 var _antialiasing: Selector
 var _scale: Selector
 var _flashes: Selector
+var _speed_effect: Selector
 
 
 func _ready() -> void:
@@ -46,6 +47,9 @@ func _ready() -> void:
 			func(index: int) -> void: settings.scale_percent = GraphicsSettings.SCALES[index])
 	_flashes = _selector(content, "Destellos", _percents(GraphicsSettings.FLASHES),
 			func(index: int) -> void: settings.flashes_percent = GraphicsSettings.FLASHES[index])
+	_speed_effect = _selector(content, "Efecto de velocidad",
+			_percents(GraphicsSettings.SPEED_EFFECTS), func(index: int) -> void:
+				settings.speed_effect_percent = GraphicsSettings.SPEED_EFFECTS[index])
 	_button(content, "Restablecer", func() -> void:
 		settings.reset()
 		_apply_change())
@@ -86,6 +90,8 @@ func _show_values() -> void:
 	_antialiasing.show_index(settings.antialiasing)
 	_scale.show_index(GraphicsSettings.SCALES.find(settings.scale_percent))
 	_flashes.show_index(GraphicsSettings.FLASHES.find(settings.flashes_percent))
+	_speed_effect.show_index(
+			GraphicsSettings.SPEED_EFFECTS.find(settings.speed_effect_percent))
 
 
 func _selector(parent: Control, title: String, values: Array, assign: Callable) -> Selector:

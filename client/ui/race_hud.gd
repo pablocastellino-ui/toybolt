@@ -42,6 +42,8 @@ var _damage_label: Label
 var _speed: Label
 var _extra: Label
 var _charge: ProgressBar
+## Barra vertical de la altura de vuelo.
+var _altitude: ProgressBar
 var _icons: Array[PowerupIcon] = []
 var _hint: Label
 var _minimap: Minimap
@@ -99,8 +101,20 @@ func _ready() -> void:
 	car.add_child(_damage)
 	_speed = UiStyle.label("", 40)
 	car.add_child(_speed)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	car.add_child(row)
+	_altitude = _bar(row, 1.0)
+	_altitude.fill_mode = ProgressBar.FILL_BOTTOM_TO_TOP
+	_altitude.custom_minimum_size = Vector2(8, 56)
+	# Sin los márgenes de las cajas del tema, que la engordan hasta parecer un botón.
+	for part: Array in [[&"background", Color(UiStyle.CREAM, 0.22)], [&"fill", UiStyle.CREAM]]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = part[1]
+		style.set_corner_radius_all(3)
+		_altitude.add_theme_stylebox_override(part[0], style)
 	_extra = UiStyle.label("", 24)
-	car.add_child(_extra)
+	row.add_child(_extra)
 	_charge = _bar(car, 1.0)
 	_own.append(car.get_parent() as Control)
 
@@ -162,13 +176,18 @@ func refresh(player: VehicleState, delta: float) -> void:
 	var air: bool = player.category == VehicleState.Category.AIR
 	var tuning: VehicleTuning = config.tuning_for(player.category)
 	_charge.visible = not air
+	_altitude.visible = player.category != VehicleState.Category.GROUND
+	if _altitude.visible:
+		_altitude.min_value = tuning.min_height
+		_altitude.max_value = tuning.max_height
+		_altitude.value = player.flight_height
 	if player.category == VehicleState.Category.SPACE:
 		var dash_ready: bool = player.dash_ticks == 0
-		_extra.text = "%s   %s" % [_level_text(player, tuning),
+		_extra.text = "%s   %s" % [_height_text(player),
 				"Esquiva: " + DASH_HINT if dash_ready else "Esquiva"]
 		_charge.value = 1.0 - float(absi(player.dash_ticks)) / tuning.dash_cooldown_ticks
 	elif air:
-		_extra.text = _level_text(player, tuning)
+		_extra.text = _height_text(player)
 	else:
 		var full: bool = player.drift_ticks >= tuning.drift_min_ticks
 		_extra.text = "Derrape: turbo listo" if full else "Carga de derrape"
@@ -232,8 +251,8 @@ func _update_feed(delta: float) -> void:
 	_feed.text = "\n".join(_news)
 
 
-func _level_text(player: VehicleState, tuning: VehicleTuning) -> String:
-	return "Nivel %d / %d" % [player.flight_level + 1, tuning.flight_levels.size()]
+func _height_text(player: VehicleState) -> String:
+	return "Altura %d u" % roundi(player.flight_height)
 
 
 func _status_text(player: VehicleState) -> String:

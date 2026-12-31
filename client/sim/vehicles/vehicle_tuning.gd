@@ -4,6 +4,10 @@ extends Resource
 ## entre los extremos, pasando por el valor de la estadística 5.
 
 @export var category: VehicleState.Category = VehicleState.Category.GROUND
+## Cuántas veces más rápida es la categoría que los valores de diseño (autos 60 u/s con
+## velocidad 5). Escala los umbrales en u/s repartidos por el código; los valores de abajo ya
+## lo tienen aplicado.
+@export var speed_scale: float = 1.0
 
 @export_group("Estadísticas (valor para 1, 5 y 10)")
 @export var max_speed: Vector3 = Vector3(58.4, 60.0, 62.0)
@@ -102,12 +106,19 @@ extends Resource
 @export var corridor_steer_rate: float = 2.5
 ## Cuánto se desvía el rumbo al chocar un obstáculo (rad/s).
 @export var obstacle_deflect_rate: float = 6.0
-## Alturas de los niveles de vuelo de aviones y naves sobre la curva, de abajo hacia arriba.
-@export var flight_levels: PackedFloat32Array = PackedFloat32Array([6.0, 14.0])
-## Velocidad vertical máxima al cambiar de nivel.
+## Límites de la altura libre de aviones y naves, sobre la curva (en la arena, sobre el piso).
+@export var min_height: float = 4.0
+@export var max_height: float = 28.0
+## Alturas en que se reparte la salida, de abajo hacia arriba.
+@export var spawn_heights: PackedFloat32Array = PackedFloat32Array([6.0, 14.0])
+## Alturas entre las que eligen los bots para esquivar.
+@export var bot_heights: PackedFloat32Array = PackedFloat32Array([6.0, 14.0, 22.0, 27.0])
+## Velocidad vertical máxima con el mando a fondo.
 @export var climb_rate: float = 10.0
-## Cuánto se frena la subida al acercarse al nivel (1/s).
+## Cuánto se frena la subida al acercarse a la altura buscada (1/s).
 @export var climb_response: float = 6.0
+## Segundos de inercia vertical que se descuentan al subir, para no rebotar al soltar.
+@export var climb_lead: float = 0.06
 ## Rapidez con la que un ala rozada aparta el avión de un obstáculo.
 @export var wing_push: float = 8.0
 
@@ -119,14 +130,9 @@ extends Resource
 @export var dash_speed: float = 30.0
 @export var dash_cooldown_ticks: int = 90
 
-## Altura del nivel inicial.
-var flight_height: float:
-	get:
-		return flight_levels[0]
-
-
-func level_height(level: int) -> float:
-	return flight_levels[clampi(level, 0, flight_levels.size() - 1)]
+## Altura de salida del vehículo número index.
+func spawn_height(index: int) -> float:
+	return spawn_heights[index % spawn_heights.size()]
 
 
 func max_speed_for(stats: VehicleStats) -> float:

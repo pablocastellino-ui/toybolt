@@ -27,37 +27,40 @@ const GIVE_UP_TICKS: int = 360
 const IGNORE_TICKS: int = 480
 const PROGRESS: float = 8.0
 ## Cerca de un rival no cuenta como falta de avance.
-const ENGAGED: float = 45.0
+const ENGAGED: float = 65.0
 ## Lo que un auto puede subir sin rampa, y lo que sobra por encima del techo de vuelo.
 const CLIMB: float = 3.0
 ## Abanico de rumbos que se prueban, respecto del deseado (grados).
 const FAN: Array[float] = [0.0, 20.0, -20.0, 45.0, -45.0, 80.0, -80.0]
 const PROBE_LIFT: float = 0.6
-const PROBE_REACH: float = 12.0
+const PROBE_REACH: float = 18.0
 const PROBE_PER_SPEED: float = 0.45
 ## Distancia a los bordes que se respeta al elegir rumbo.
 const CAR_EDGE: float = 4.0
 const FLYER_EDGE: float = 14.0
 const HAZARD_MARGIN: float = 2.0
-const LEVEL_HOLD_TICKS: int = 60
+## Pasos que se mantiene la altura elegida para pasar sobre algo.
+const HEIGHT_HOLD_TICKS: int = 60
 ## Avanzar menos que esto en BotDriver.BLOCKED_TICKS es estar trabado.
 const BLOCKED_DISTANCE: float = 3.0
 const ANCHOR_TICKS: int = 600
 const ANCHOR_DISTANCE: float = 10.0
 const ROAM_MARGIN: float = 80.0
-const ROAM_REACHED: float = 30.0
+const ROAM_REACHED: float = 45.0
 ## Alcances para usar cada powerup.
 const MISSILE_MIN: float = 8.0
 ## Distancias de tiro del cañón y error admitido (la explosión alcanza 7 u).
 const CANNON_MIN: float = 10.0
 const CANNON_MAX: float = 85.0
 const CANNON_MISS: float = 4.0
-const TRAP_REACH: float = 30.0
+const TRAP_REACH: float = 45.0
 const STRIKE_REACH: float = 120.0
 const CLOSE_THREAT: float = 20.0
-const BOOST_DISTANCE: float = 70.0
-const JUMP_DISTANCE: float = 40.0
-const DASH_DISTANCE: float = 20.0
+const BOOST_DISTANCE: float = 115.0
+const JUMP_DISTANCE: float = 66.0
+const DASH_DISTANCE: float = 33.0
+## Dentro de este radio y con un giro grande daría vueltas alrededor de la cápsula.
+const ORBIT_DISTANCE: float = 40.0
 
 
 ## Conduce cualquier vehículo, como piloto automático. memory guarda las decisiones entre
@@ -90,8 +93,8 @@ static func drive(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		_choose_goal(vehicle, memory, state, config, track, random)
 		_choose_course(vehicle, memory, state, config, track, world)
 		BotPowerups.decide(vehicle, memory, state, config, track, world)
-		_dodge_missile(vehicle, memory, state, input)
-	_steer(vehicle, memory, input)
+		_dodge_missile(vehicle, memory, state, config, input)
+	_steer(vehicle, memory, input, config.tuning_for(vehicle.category).speed_scale)
 	input.use_powerup = memory.press
 	input.aim_back = memory.press and memory.aim_back
 	memory.press = false
@@ -158,7 +161,6 @@ static func _cannon_shot(vehicle: VehicleState, state: RaceState, def: PowerupDe
 	var forward: Vector3 = -Basis(vehicle.rotation).z * side
 	var aim := Vector2(forward.x, forward.z).normalized()
 	var ground: bool = vehicle.category == VehicleState.Category.GROUND
-	var gravity: float = def.gravity_for(vehicle.category)
 	for other: VehicleState in state.vehicles:
 		if other.id == vehicle.id or not other.is_active():
 			continue
@@ -170,10 +172,11 @@ static func _cannon_shot(vehicle: VehicleState, state: RaceState, def: PowerupDe
 		if distance < CANNON_MIN or distance > CANNON_MAX \
 				or absf(aim.angle_to(flat)) * distance > CANNON_MISS:
 			continue
-		# El auto tira con un ángulo fijo: la altura solo depende del terreno.
-		var reached: float = 0.0 if ground \
-				else forward.y * distance - 0.5 * gravity * time * time
-		if absf(toward.y - reached) <= CANNON_MISS and _clear_shot(vehicle, other, world):
+		# El auto tira con un ángulo fijo: la altura solo depende del terreno. El resto apunta
+		# solo dentro de su cono vertical.
+		var reachable: bool = absf(toward.y) <= CANNON_MISS if ground \
+				else absf(Cannon.elevation(def, vehicle.category, toward)) <= Cannon.ASSIST_PITCH
+		if reachable and _clear_shot(vehicle, other, world):
 			return true
 	return false
 
@@ -189,11 +192,12 @@ static func _choose_goal(vehicle: VehicleState, memory: BotMemory, state: RaceSt
 	var id: int = -1
 	var room: bool = vehicle.inventory.size() < PowerupSystem.INVENTORY_SIZE
 	if vehicle.integrity < HURT:
-		id = _best_capsule(vehicle, memory, state, track, CapsuleSpot.Type.REPAIR)
+		id = _best_capsule(vehicle, memory, state, config, track,
+				CapsuleSpot.Type.REPAIR)
 		if id >= 0 and vehicle.position.distance_to(track.capsules[id].position) < REPAIR_SIGHT:
 			goal = Goal.REPAIR
 	if goal == Goal.NONE:
-		var capsule: int = _best_capsule(vehicle, memory, state, track,
+		var capsule: int = _best_capsule(vehicle, memory, state, config, track,
 				CapsuleSpot.Type.POWERUP) if room else -1
 		var weapon: PowerupDef = _weapon(vehicle, config)
 		var rival: int = -1 if weapon == null else _best_rival(vehicle, memory, state)
@@ -263,7 +267,7 @@ static func _roam_point(track: TrackDefinition, random: RandomNumberGenerator) -
 
 
 static func _best_capsule(vehicle: VehicleState, memory: BotMemory, state: RaceState,
-		track: TrackDefinition, type: CapsuleSpot.Type) -> int:
+		config: RaceConfig, track: TrackDefinition, type: CapsuleSpot.Type) -> int:
 	var goal: int = Goal.REPAIR if type == CapsuleSpot.Type.REPAIR else Goal.CAPSULE
 	var ground: bool = vehicle.category == VehicleState.Category.GROUND
 	var air: bool = vehicle.category == VehicleState.Category.AIR
@@ -279,7 +283,7 @@ static func _best_capsule(vehicle: VehicleState, memory: BotMemory, state: RaceS
 			continue
 		if ground and spot.position.y - vehicle.position.y > CLIMB:
 			continue
-		if not ground and spot.position.y > track.corridor_max_height + 1.0:
+		if not ground and spot.position.y > config.tuning_for(vehicle.category).max_height + 1.0:
 			continue
 		var toward: Vector3 = spot.position - vehicle.position
 		var distance: float = toward.length()
@@ -289,7 +293,7 @@ static func _best_capsule(vehicle: VehicleState, memory: BotMemory, state: RaceS
 				Vector2(toward.x, toward.z)))
 		var cost: float = distance + angle * CAPSULE_TURN
 		# Dentro del radio de giro daría vueltas alrededor.
-		if distance < 25.0 and angle > 1.2:
+		if distance < ORBIT_DISTANCE and angle > 1.2:
 			cost += SECOND_CAPSULE
 		if goal == memory.goal and index == memory.goal_id:
 			cost -= KEEP
@@ -354,7 +358,7 @@ static func _lead(vehicle: VehicleState, other: VehicleState, weapon: PowerupDef
 	return other.position + Vector3(other.linear_velocity.x, 0.0, other.linear_velocity.z) * time
 
 
-# Rumbo libre más parecido al del objetivo y, para quien vuela, el nivel.
+# Rumbo libre más parecido al del objetivo y, para quien vuela, la altura.
 static func _choose_course(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		config: RaceConfig, track: TrackDefinition, world: SimWorld) -> void:
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
@@ -368,15 +372,15 @@ static func _choose_course(vehicle: VehicleState, memory: BotMemory, state: Race
 	var speed: float = Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length()
 	var reach: float = PROBE_REACH + speed * PROBE_PER_SPEED
 	var height: float = vehicle.position.y + PROBE_LIFT
-	var level: int = vehicle.flight_level
 	if flying:
-		memory.level_ticks += config.bot_difficulty.decision_interval_ticks
-		if memory.level < 0:
-			memory.level = vehicle.flight_level
-		level = memory.level
-		if memory.level_ticks >= LEVEL_HOLD_TICKS and memory.goal != Goal.ROAM:
-			level = _nearest_level(tuning, memory.goal_point.y)
-		height = tuning.level_height(level)
+		memory.height_ticks += config.bot_difficulty.decision_interval_ticks
+		if memory.height < 0.0:
+			memory.height = vehicle.flight_height
+		height = memory.height
+		if memory.height_ticks >= HEIGHT_HOLD_TICKS:
+			# A la altura del rival o de la cápsula; paseando, a la de salida.
+			height = tuning.spawn_height(vehicle.id) if memory.goal == Goal.ROAM \
+					else clampf(memory.goal_point.y, tuning.min_height, tuning.max_height)
 	# Primero el lado por el que ya venía esquivando.
 	var lean: float = 1.0 if memory.course == Vector3.ZERO \
 			or desired.signed_angle_to(memory.course, Vector3.UP) >= 0.0 else -1.0
@@ -394,16 +398,15 @@ static func _choose_course(vehicle: VehicleState, memory: BotMemory, state: Race
 			best = direction
 		if free >= 1.0:
 			break
+	var dodged: bool = false
 	if flying and best_free < 0.6:
-		for other: int in tuning.flight_levels.size():
-			if other == level:
-				continue
-			var free: float = _free(vehicle, desired, reach, tuning.level_height(other), state,
-					config, track, world)
+		for other: float in tuning.bot_heights:
+			var free: float = _free(vehicle, desired, reach, other, state, config, track, world)
 			if free > best_free:
 				best_free = free
 				best = desired
-				level = other
+				height = other
+				dodged = true
 	# Sin salida hacia ese lado: media vuelta.
 	if best_free < 0.15:
 		best = -desired if desired.dot(forward) > 0.0 else desired
@@ -417,17 +420,11 @@ static func _choose_course(vehicle: VehicleState, memory: BotMemory, state: Race
 		best = frame.along * signf(frame.along.dot(inward))
 	memory.course = best
 	memory.clearance = best_free
-	if flying and level != memory.level:
-		memory.level = level
-		memory.level_ticks = 0
-
-
-static func _nearest_level(tuning: VehicleTuning, height: float) -> int:
-	var best: int = 0
-	for level: int in tuning.flight_levels.size():
-		if absf(tuning.level_height(level) - height) < absf(tuning.level_height(best) - height):
-			best = level
-	return best
+	if flying:
+		# Solo una altura de esquive se sostiene; la del objetivo se sigue sin demora.
+		if dodged:
+			memory.height_ticks = 0
+		memory.height = height
 
 
 # Parte del tramo libre de geometría, bordes, trampas, bombas y obstáculos pesados.
@@ -487,7 +484,8 @@ static func _around(free: float, start: Vector3, direction: Vector3, reach: floa
 	return maxf(0.0, along - radius) / reach
 
 
-static func _steer(vehicle: VehicleState, memory: BotMemory, input: VehicleInput) -> void:
+static func _steer(vehicle: VehicleState, memory: BotMemory, input: VehicleInput,
+		speed_scale: float) -> void:
 	var forward: Vector3 = -Basis(vehicle.rotation).z
 	forward = Vector3(forward.x, 0.0, forward.z).normalized()
 	var speed: float = Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length()
@@ -501,18 +499,18 @@ static func _steer(vehicle: VehicleState, memory: BotMemory, input: VehicleInput
 	# La esquiva de la nave ya fijó el volante.
 	if not input.drift:
 		input.steer = clampf(-angle * 3.0, -1.0, 1.0)
-	if (absf(angle) > 1.1 and speed > 28.0) or (memory.clearance < 0.5 and speed > 30.0):
+	if (absf(angle) > 1.1 and speed > 28.0 * speed_scale) \
+			or (memory.clearance < 0.5 and speed > 30.0 * speed_scale):
 		input.brake = 1.0
 	else:
 		input.throttle = 1.0
-	if vehicle.category != VehicleState.Category.GROUND and memory.level >= 0 \
-			and vehicle.pitch_held == 0:
-		input.pitch = signf(memory.level - vehicle.flight_level)
+	if vehicle.category != VehicleState.Category.GROUND and memory.height >= 0.0:
+		input.pitch = PathFollower.climb_input(vehicle, memory.height)
 
 
-# Con un misil encima: la nave esquiva de costado y quien vuela cambia de nivel.
+# Con un misil encima: la nave esquiva de costado y quien vuela cambia de altura.
 static func _dodge_missile(vehicle: VehicleState, memory: BotMemory, state: RaceState,
-		input: VehicleInput) -> void:
+		config: RaceConfig, input: VehicleInput) -> void:
 	if vehicle.category == VehicleState.Category.GROUND:
 		return
 	for missile: MissileState in state.missiles:
@@ -523,9 +521,11 @@ static func _dodge_missile(vehicle: VehicleState, memory: BotMemory, state: Race
 				and vehicle.drift_ticks == 0:
 			input.drift = true
 			input.steer = -1.0 if missile.id % 2 == 0 else 1.0
-		elif memory.level_ticks >= LEVEL_HOLD_TICKS:
-			memory.level = 0 if memory.level > 0 else 1
-			memory.level_ticks = 0
+		elif memory.height_ticks >= HEIGHT_HOLD_TICKS:
+			var tuning: VehicleTuning = config.tuning_for(vehicle.category)
+			memory.height = tuning.spawn_heights[0] if memory.height > tuning.spawn_heights[0] \
+					else tuning.spawn_heights[-1]
+			memory.height_ticks = 0
 
 
 # Trabado contra algo: retrocede; si se repite, se va hacia otro lado.

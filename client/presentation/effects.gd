@@ -114,6 +114,15 @@ func _ready() -> void:
 			rest = 0.06})
 	_add(&"armor", Props.load_meshes()[&"ArmorPlate"], {capacity = 12, gravity = 30.0,
 			bounce = 0.4, rest = 0.1, shadows = true})
+	# Lo que levanta la velocidad: tenue y sin pegarse a la cámara (RF-81).
+	_add(&"wheel_dust", EffectMeshes.cloud(false, 0), {facing = Facing.SPRITE, capacity = 192,
+			gravity = -0.8, drag = 2.8, grow = 2.6, shrink = 1.0, frames = Vector3(0.1, 0.9, 1.0)})
+	var trail := (_kinds[&"wheel_dust"].node.multimesh.mesh as QuadMesh).material
+	(trail as ShaderMaterial).set_shader_parameter("near_fade", Vector2(3.0, 7.0))
+	_add(&"grit", EffectMeshes.paper(), {capacity = 160, gravity = 22.0, drag = 1.2,
+			bounce = 0.2, rest = 0.02, shrink = 0.7})
+	_add(&"spray", EffectMeshes.droplet(), {facing = Facing.STRETCH, capacity = 128,
+			gravity = 34.0, drag = 0.8, bounce = 0.0, rest = 0.0, shrink = 0.6})
 	for index: int in FLASHES[GraphicsQuality.Level.HIGH]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.56, 0.22)
@@ -292,6 +301,57 @@ func _process(delta: float) -> void:
 		var left: float = 1.0 - _light_age[index] / FLASH_SECONDS
 		_lights[index].visible = left > 0.0
 		_lights[index].light_energy = FLASH_ENERGY * flash_strength * maxf(left, 0.0) * left
+
+
+## Lo que levanta una rueda trasera según el piso (nombre de su superficie). `velocity` es la
+## del vehículo y `strength` la intensidad de la velocidad.
+func wheel_trail(at: Vector3, velocity: Vector3, surface: StringName, strength: float) -> void:
+	var power: float = minf(strength, 1.5)
+	var side: Vector3 = _direction(-0.2, 0.4)
+	var drift: Vector3 = velocity * 0.72 + side * 1.6 + Vector3.UP * _random.randf_range(0.8, 2.2)
+	var up: Vector3 = at + Vector3.UP * 0.2
+	match surface:
+		&"water":
+			for index: int in _count(4):
+				var out: Vector3 = _direction(0.5, 1.4)
+				_drop(&"spray", up + out * 0.2,
+						velocity * 0.72 + out * _random.randf_range(3.0, 7.0) * power,
+						_random.randf_range(0.05, 0.11), _random.randf_range(0.25, 0.45),
+						Color(0.8, 0.88, 0.95, 0.55), at.y)
+			_cloud(&"wheel_dust", up, drift, 0.5, 0.35, Color(0.85, 0.9, 0.95, 0.16 * power))
+		&"grass":
+			_grit(up, velocity, Color(0.24, 0.42, 0.12), power, at.y)
+			_cloud(&"wheel_dust", up, drift, 0.45, 0.4, Color(0.45, 0.44, 0.28, 0.16 * power))
+		&"sand":
+			_grit(up, velocity, Color(0.42, 0.29, 0.17), power, at.y)
+			_cloud(&"wheel_dust", up, drift, 0.7, 0.55, Color(0.55, 0.43, 0.28, 0.42 * power))
+		_:
+			# Madera, azulejo o alfombra: polvo fino, apenas visible.
+			_cloud(&"wheel_dust", up, drift, 0.45, 0.45, Color(0.72, 0.68, 0.6, 0.2 * power))
+
+
+## Briznas, terrones o miguitas que saltan.
+func _grit(at: Vector3, velocity: Vector3, color: Color, power: float, floor_y: float) -> void:
+	for index: int in _count(2):
+		var out: Vector3 = _direction(0.5, 1.6)
+		_solid(&"grit", at + out * 0.2, velocity * 0.68 + out * _random.randf_range(2.0, 6.0) * power,
+				_random.randf_range(0.09, 0.2), _random.randf_range(0.35, 0.6),
+				color.darkened(_random.randf() * 0.35), floor_y, 16.0)
+
+
+## Miguitas que arrastra el aire detrás de quien va a toda velocidad.
+func slipstream(at: Vector3, velocity: Vector3, floor_y: float) -> void:
+	var out: Vector3 = _direction(0.2, 1.0)
+	_solid(&"grit", at + out * 0.5, velocity * 0.82 + out * _random.randf_range(1.0, 4.0),
+			_random.randf_range(0.04, 0.09), _random.randf_range(0.3, 0.55),
+			Color(0.62, 0.5, 0.34), floor_y, 20.0)
+
+
+## Bruma corta: el impulsor de un avión o el aire que sacude el piso bajo una nave.
+func haze(at: Vector3, velocity: Vector3, color: Color, size: float) -> void:
+	var out: Vector3 = _direction(-0.1, 0.3)
+	_cloud(&"wheel_dust", at + out * 0.4, velocity + out * 2.0, size,
+			_random.randf_range(0.3, 0.5), color)
 
 
 ## Soplido de los propulsores laterales de una nave: sale hacia el lado contrario a `side`.

@@ -6,6 +6,7 @@ func _init(paint: ToyPalette.Paint) -> void:
 	_setup(paint, "shuttle")
 	# Sobre el bulto izquierdo: en el medio atravesaría la deriva.
 	turbo_mount = Vector3(-0.36, 0.6, 0.5)
+	nozzles = [Vector4(0.0, 0.0, 1.31, 0.22), Vector4(-0.39, -0.21, 1.18, 0.09), Vector4(0.39, -0.21, 1.18, 0.09)]
 	socket = Vector3(0.0, -0.4, 0.0)
 	engine = Vector3(0.0, 0.38, 0.9)
 	soot = Vector4(0.2, 0.2, 0.95, 0.8)

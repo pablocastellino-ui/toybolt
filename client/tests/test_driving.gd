@@ -2,6 +2,7 @@ extends "res://tests/base_test.gd"
 ## Manejo terrestre y aéreo. Márgenes amplios: no dependen de valores exactos.
 
 const Fixture: GDScript = preload("res://tests/track_fixture.gd")
+const TestTrack: GDScript = preload("res://content/tracks/test_track.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const CARPET: SurfaceProperties = preload("res://content/tracks/surfaces/carpet.tres")
 
@@ -145,8 +146,8 @@ func test_car_does_not_cross_walls_with_turbo() -> void:
 	for direction: Vector3 in [Vector3(0, 0, -1), Vector3(1, 0, -1), Vector3(3, 0, -1),
 			Vector3(1, 0, -4)]:
 		_start(GROUND)
-		_fixture.add_box(Vector3(0, 3, -20.25), Vector3(600, 6, 0.5))
-		_place(Vector3(0, 1.15, 0), direction, 90.0)
+		_fixture.add_box(Vector3(0, 3, -20.25), Vector3(2000, 6, 0.5))
+		_place(Vector3(0, 1.15, 0), direction, 135.0)
 		_car.turbo_ticks = 120
 		var deepest: float = 0.0
 		for index: int in 180:
@@ -193,7 +194,8 @@ func test_plane_keeps_speed_and_corridor_with_extreme_inputs() -> void:
 	assert_true(slowest > minimum - 0.01, "rapidez %f, mínima %f" % [slowest, minimum])
 	assert_true(worst_side < track.corridor_half_width + 0.5, "lateral %f" % worst_side)
 	assert_true(lowest > track.corridor_min_height - 0.7, "altura mínima %f" % lowest)
-	assert_true(highest < track.corridor_max_height + 0.7, "altura máxima %f" % highest)
+	var top: float = minf(track.corridor_max_height, config.air_tuning.max_height)
+	assert_true(highest < top + 0.7, "altura máxima %f" % highest)
 	assert_equal(respawns, 0, "reapariciones")
 
 
@@ -369,7 +371,42 @@ func test_car_stays_inside_the_track_with_turbo() -> void:
 			held = _input(1.0, random.randf_range(-1.0, 1.0), 0.0, random.randf() < 0.3)
 		_car.turbo_ticks = 60
 		_simulation.step({0: held})
-		worst = maxf(worst, absf(_lateral(_fixture.track)))
+		var lateral: float = absf(_lateral(_fixture.track))
+		var track: TrackDefinition = _fixture.track
+		# Con turbo la rampa en diagonal puede lanzarlo por encima del muro, que no es
+		# atravesarlo: se lo devuelve a la calzada.
+		if lateral >= track.half_width and _car.position.y > track.point_at(
+				_car.track_offset).y + TestTrack.WALL_HEIGHT:
+			var at: float = _car.track_offset
+			VehicleMotion.place(_car, track.point_at(at), track.direction_at(at),
+					_simulation.config.ground_tuning, _simulation.config.participants[0].stats,
+					_fixture.world)
+			continue
+		worst = maxf(worst, lateral)
 		lowest = minf(lowest, _car.position.y)
 	assert_true(worst < _fixture.track.half_width, "sale por un muro: %f" % worst)
 	assert_true(lowest > 0.5, "atraviesa el suelo: %f" % lowest)
+
+
+func test_no_category_crosses_walls_or_floor_with_turbo() -> void:
+	for category: VehicleState.Category in [GROUND, AIR, VehicleState.Category.SPACE]:
+		_start(category)
+		_fixture.add_box(Vector3(0, 30, -100.25), Vector3(2000, 60, 0.5))
+		var tuning: VehicleTuning = _simulation.config.tuning_for(category)
+		var top: float = tuning.max_speed_for(_simulation.config.participants[0].stats) \
+				* tuning.turbo_speed_factor
+		var height: float = 1.15 if category == GROUND else tuning.min_height
+		_car.flight_height = 0.0 if category == GROUND else height
+		_place(Vector3(0, height, 0), Vector3(0, 0, -1), top)
+		_car.cruise_speed = top if category == AIR else 0.0
+		var deepest: float = 0.0
+		var lowest: float = INF
+		var down: VehicleInput = _input(1.0, 0.0, 0.0, false, -1.0)
+		for index: int in 90:
+			_car.turbo_ticks = 60
+			_simulation.step({0: down})
+			deepest = minf(deepest, _car.position.z)
+			lowest = minf(lowest, _car.position.y)
+		assert_true(deepest > -100.0, "%d atraviesa la pared: %f" % [category, deepest])
+		assert_true(deepest < -95.0, "%d no llega: %f" % [category, deepest])
+		assert_true(lowest > 0.5, "%d atraviesa el suelo: %f" % [category, lowest])

@@ -6,11 +6,12 @@ extends RefCounted
 
 ## Diferencias con el servidor a partir de las cuales se repite el vehículo propio.
 const POSITION_THRESHOLD: float = 0.05
-const VELOCITY_THRESHOLD: float = 1.0
+const VELOCITY_THRESHOLD: float = 1.5
+const HEIGHT_THRESHOLD: float = 0.05
 const ANGLE_THRESHOLD: float = 0.02
 ## Con diferencias mayores, a un rival se lo vuelve a simular.
-const RIVAL_POSITION_LIMIT: float = 2.0
-const RIVAL_VELOCITY_LIMIT: float = 8.0
+const RIVAL_POSITION_LIMIT: float = 3.0
+const RIVAL_VELOCITY_LIMIT: float = 12.0
 ## Rival a esta distancia: el paso cuenta como choque cercano en las medidas.
 const CONTACT_DISTANCE: float = 8.0
 const MAX_STEPS_PER_UPDATE: int = 30
@@ -18,7 +19,7 @@ const MAX_STEPS_PER_UPDATE: int = 30
 const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"armor_ticks",
 	&"slow_ticks", &"respawn_ticks", &"immunity_ticks", &"integrity", &"inventory",
 	&"finish_tick", &"checkpoints_passed", &"use_held", &"bump_ticks", &"air_ticks",
-	&"bounce_ticks", &"flight_level", &"pitch_held", &"must_return", &"stagger_ticks", &"smoke_ticks",
+	&"bounce_ticks", &"must_return", &"stagger_ticks", &"smoke_ticks",
 	&"gun_ticks", &"tilt_ticks", &"falling", &"flare_ticks", &"strike_ticks",
 	&"dash_ticks"]
 
@@ -250,6 +251,7 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 	var shift: Vector3 = fresh.position - predicted.position
 	var change: Vector3 = fresh.linear_velocity - predicted.linear_velocity
 	var turn: Quaternion = (fresh.rotation * predicted.rotation.inverse()).normalized()
+	var raise: float = fresh.flight_height - predicted.flight_height
 	var ahead: int = state.tick - tick
 	for step: int in range(tick + 1, state.tick + 1):
 		var steps: int = mini(step - tick, NetPredictionStep.RIVAL_HORIZON)
@@ -260,6 +262,7 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 				continue
 			entry.position += moved
 			entry.linear_velocity += change
+			entry.flight_height += raise
 			entry.rotation = (turn * entry.rotation).normalized()
 	var current: VehicleState = fresh.duplicate_state()
 	_history.put(tick, fresh)
@@ -271,6 +274,7 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 	current.linear_velocity = base.linear_velocity
 	current.rotation = base.rotation
 	current.track_offset = base.track_offset
+	current.flight_height = base.flight_height
 	current.turbo_ticks = maxi(0, fresh.turbo_ticks - ahead)
 	current.armor_ticks = maxi(0, fresh.armor_ticks - ahead)
 	current.slow_ticks = maxi(0, fresh.slow_ticks - ahead)
@@ -481,7 +485,8 @@ static func _differs(predicted: VehicleState, server: VehicleState) -> bool:
 			or predicted.knock_velocity.distance_to(server.knock_velocity) \
 					> VELOCITY_THRESHOLD \
 			or absf(predicted.cruise_speed - server.cruise_speed) > VELOCITY_THRESHOLD \
-			or predicted.rotation.angle_to(server.rotation) > ANGLE_THRESHOLD:
+			or predicted.rotation.angle_to(server.rotation) > ANGLE_THRESHOLD \
+			or absf(predicted.flight_height - server.flight_height) > HEIGHT_THRESHOLD:
 		return true
 	for counter: StringName in COUNTERS:
 		if predicted.get(counter) != server.get(counter):

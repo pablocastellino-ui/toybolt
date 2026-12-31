@@ -3,18 +3,22 @@ extends RefCounted
 ## Conduce siguiendo la curva central: anticipa y frena antes de las curvas.
 
 ## Puntos, delante del vehículo, donde empieza cada ventana de curva revisada.
-const BRAKE_PROBES: int = 9
+const BRAKE_PROBES: int = 13
 const BRAKE_SPACING: float = 15.0
 
 
 ## La nave derrapa: corrige el volante con la marcha y frena antes.
 const SHIP_SLIP: float = 0.5
-const SHIP_BRAKE_LEAD: float = 6.0
+const SHIP_BRAKE_LEAD: float = 11.0
+## Metros de diferencia de altura con los que se lleva el mando a fondo, y diferencia que ya
+## no se corrige.
+const CLIMB_RANGE: float = 4.0
+const CLIMB_SLACK: float = 0.3
 
 
-## lateral desplaza la trazada respecto de la curva; level es el nivel de vuelo buscado (< 0: el actual).
+## lateral desplaza la trazada respecto de la curva; height es la altura buscada (< 0: la actual).
 static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStats,
-		track: TrackDefinition, lateral: float = 0.0, level: int = -1) -> VehicleInput:
+		track: TrackDefinition, lateral: float = 0.0, height: float = -1.0) -> VehicleInput:
 	var input := VehicleInput.new()
 	var basis := Basis(state.rotation)
 	var forward := Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
@@ -48,10 +52,18 @@ static func drive(state: VehicleState, tuning: VehicleTuning, stats: VehicleStat
 		wanted = minf(wanted, sqrt(corner * corner + tuning.brake_deceleration * start))
 	if speed < wanted:
 		input.throttle = 1.0
-	elif speed > wanted + 4.0:
+	elif speed > wanted + 4.0 * tuning.speed_scale:
 		input.brake = 1.0
 
-	# Una pulsación por nivel: tras pedir uno hay que soltar un paso.
-	if state.category != VehicleState.Category.GROUND and level >= 0 and state.pitch_held == 0:
-		input.pitch = signf(level - state.flight_level)
+	if state.category != VehicleState.Category.GROUND and height >= 0.0:
+		input.pitch = climb_input(state, height)
 	return input
+
+
+## Mando de altura para llegar a height: proporcional, para no oscilar.
+static func climb_input(state: VehicleState, height: float) -> float:
+	var apart: float = height - state.flight_height
+	if absf(apart) < CLIMB_SLACK:
+		return 0.0
+	# Fuera de la zona muerta del mando.
+	return signf(apart) * clampf(absf(apart) / CLIMB_RANGE, 0.2, 1.0)

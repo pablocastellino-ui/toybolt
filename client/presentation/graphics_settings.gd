@@ -8,6 +8,7 @@ const PATH: String = "user://options.json"
 const VERSION: int = 1
 const SCALES: Array[int] = [50, 75, 100]
 const FLASHES: Array[int] = [0, 50, 100]
+const SPEED_EFFECTS: Array[int] = [0, 50, 100]
 
 ## Nivel base: de él dependen también la oclusión de contacto y las partículas.
 var level: GraphicsQuality.Level = GraphicsQuality.Level.HIGH
@@ -17,6 +18,8 @@ var antialiasing: GraphicsQuality.Antialiasing = GraphicsQuality.Antialiasing.MS
 var scale_percent: int = 100
 ## Intensidad de los destellos; no depende del nivel.
 var flashes_percent: int = 100
+## Desenfoque, vibración y apertura del campo de visión; no depende del nivel.
+var speed_effect_percent: int = 100
 ## Archivo donde guarda `save`; las pruebas lo cambian.
 var path: String = PATH
 
@@ -46,6 +49,7 @@ func shader_key() -> Array:
 func reset() -> void:
 	set_level(GraphicsQuality.Level.HIGH)
 	flashes_percent = 100
+	speed_effect_percent = 100
 
 
 ## El ambiente de la pista debe estar ya en el árbol.
@@ -75,6 +79,8 @@ func load_saved() -> void:
 			GraphicsQuality.Antialiasing.size() - 1) as GraphicsQuality.Antialiasing
 	scale_percent = _nearest(SCALES, _number(data, "scale_percent", scale_percent))
 	flashes_percent = _nearest(FLASHES, _number(data, "flashes_percent", flashes_percent))
+	speed_effect_percent = _nearest(SPEED_EFFECTS,
+			_number(data, "speed_effect_percent", speed_effect_percent))
 
 
 ## Escribe en un archivo temporal y reemplaza el anterior de una vez.
@@ -93,6 +99,7 @@ func save() -> void:
 		"antialiasing": antialiasing,
 		"scale_percent": scale_percent,
 		"flashes_percent": flashes_percent,
+		"speed_effect_percent": speed_effect_percent,
 	}, "\t"))
 	file.close()
 	var error: Error = DirAccess.rename_absolute(temporary, path) if stored else ERR_FILE_CANT_WRITE

@@ -87,7 +87,7 @@ func _populate() -> void:
 	definition.corridor_half_width = CORRIDOR_HALF_WIDTH
 	definition.gate_half_width = GATE_HALF_WIDTH
 	definition.corridor_min_height = 4.0
-	definition.corridor_max_height = 20.0
+	definition.corridor_max_height = 42.0
 	definition.fall_depth = FALL_DEPTH
 	definition.prepare()
 	Road.build(self, layout["ramps"], layout["zones"])
@@ -118,7 +118,7 @@ func _populate_arena() -> void:
 	definition.corridor_half_width = definition.arena.size.length()
 	definition.gate_half_width = definition.arena.size.length()
 	definition.corridor_min_height = 4.0
-	definition.corridor_max_height = 20.0
+	definition.corridor_max_height = 42.0
 	definition.fall_depth = INF
 	definition.prepare()
 	Room.build(self)

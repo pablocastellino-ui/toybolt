@@ -12,7 +12,7 @@ const MAX_POINTS: int = 160
 ## La cinta empieza delante del vehículo, para no taparlo.
 const START_GAP: float = 4.0
 ## Cuánto más adelante se vuelve si no hubo atajo.
-const REJOIN_AHEAD: float = 24.0
+const REJOIN_AHEAD: float = 40.0
 ## El trazado se rehace cada tanto; el comienzo sigue al vehículo en cada cuadro.
 const ROUTE_SECONDS: float = 0.25
 ## Desvíos laterales que se prueban para rodear lo que corta el paso.
@@ -23,6 +23,8 @@ const BEACON_HEIGHT: float = 14.0
 const BEACON_RADIUS: float = 1.1
 ## Un avión ve la cinta un poco por debajo de su altura.
 const PLANE_DROP: float = 1.6
+## Altura hasta la que una nave va a ras del suelo.
+const SHIP_LOW: float = 4.0
 
 var _track: TrackDefinition
 var _world: SimWorld
@@ -76,7 +78,8 @@ func update(vehicle: VehicleState, at: Vector3, delta: float) -> void:
 		return
 	# Una nave a ras del suelo usa la flecha sobre el piso, como los autos.
 	var air: bool = vehicle.category == VehicleState.Category.AIR \
-			or vehicle.category == VehicleState.Category.SPACE and vehicle.flight_level > 0
+			or vehicle.category == VehicleState.Category.SPACE \
+			and vehicle.flight_height > SHIP_LOW
 	var target: Vector3 = _track.point_at(offset)
 	if air:
 		target.y += clampf(at.y - _track.point_at(vehicle.track_offset).y,
