@@ -29,6 +29,8 @@ var checkpoints: PackedFloat32Array = PackedFloat32Array([0.0])
 var capsules: Array[CapsuleSpot] = []
 ## Obstáculos sueltos (RF-86).
 var movables: Array[MovableSpot] = []
+## Arena de batalla: rectángulo libre en planta (x, z). Sin área en las carreras.
+var arena: Rect2 = Rect2()
 
 var _length: float = 0.0
 var _spacing: float = 0.0
@@ -51,6 +53,10 @@ func prepare() -> void:
 		var from: Vector3 = direction_at(index * _spacing)
 		var to: Vector3 = direction_at(index * _spacing + BEND_WINDOW)
 		_bends[index] = absf(Vector2(from.x, from.z).angle_to(Vector2(to.x, to.z)))
+
+
+func is_arena() -> bool:
+	return arena.has_area()
 
 
 ## Se arman la primera vez que se piden, con la lista ya completa.

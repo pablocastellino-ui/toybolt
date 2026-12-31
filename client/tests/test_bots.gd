@@ -99,7 +99,7 @@ func _decide(powerup: int, own: float, rival: float) -> BotMemory:
 
 
 func test_bot_aims_back_when_the_rival_is_behind() -> void:
-	for powerup: int in [Helper.MISSILE, Helper.BAND]:
+	for powerup: int in [Helper.MISSILE, Helper.CANNON]:
 		var memory: BotMemory = _decide(powerup, 150.0, 120.0)
 		assert_true(memory.press and memory.aim_back, "atrás %d" % powerup)
 		_fixture.dispose()
@@ -109,7 +109,7 @@ func test_bot_aims_back_when_the_rival_is_behind() -> void:
 	_fixture = Fixture.create_flat()
 
 
-func test_bot_keeps_the_spring_without_a_threat() -> void:
-	assert_true(not _decide(Helper.SPRING, 100.0, 130.0).press, "sin amenaza")
+func test_bot_keeps_the_jump_jet_without_a_threat() -> void:
+	assert_true(not _decide(Helper.JUMP, 100.0, 130.0).press, "sin amenaza")
 	_fixture.dispose()
-	assert_true(_decide(Helper.GIANT, 100.0, 115.0).press, "gigante con rival cerca")
+	assert_true(_decide(Helper.AIRSTRIKE, 100.0, 115.0).press, "bombardeo con rival delante")

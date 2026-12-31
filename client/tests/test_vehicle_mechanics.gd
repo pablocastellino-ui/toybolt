@@ -91,15 +91,15 @@ func test_lighter_vehicle_takes_more_damage_up_to_the_cap() -> void:
 	assert_true(light > heavy and light <= 20 and heavy > 0, "%d y %d" % [light, heavy])
 
 
-func test_bubble_and_immunity_block_bump_damage() -> void:
+func test_armor_and_immunity_block_bump_damage() -> void:
 	var simulation: RaceSimulation = _facing(60.0)
 	var first: VehicleState = simulation.state.vehicles[0]
 	var second: VehicleState = simulation.state.vehicles[1]
-	first.bubble_ticks = 100
+	first.armor_ticks = 100
 	second.immunity_ticks = 100
 	assert_equal(Helper.count(_resolve(simulation), RaceEvent.Type.BUMP_DAMAGE), 0, "protegidos")
 	assert_equal(first.integrity + second.integrity, 200, "sin daño")
-	assert_equal(first.bubble_ticks, 100, "la burbuja no se gasta")
+	assert_equal(first.armor_ticks, 100, "el blindaje no se gasta")
 
 
 func test_bump_wrecks_at_zero_and_prediction_never_damages() -> void:

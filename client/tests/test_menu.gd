@@ -177,3 +177,60 @@ func test_menu_leads_to_the_setup_and_back() -> void:
 	await _frames(3)
 	menu = game.get("_screen")
 	assert_true(menu is MenuScreen and _focused(menu) == menu.buttons["options"], "de opciones")
+
+
+func _selector(setup: SetupScreen, title: String) -> Button:
+	for node: Node in setup.find_children("*", "Button", true, false):
+		if node.get("title") == title:
+			return node as Button
+	return null
+
+
+func _labels(node: Node) -> Array:
+	return node.find_children("*", "Button", true, false).map(
+			func(button: Node) -> String: return (button as Button).text)
+
+
+func test_setup_switches_between_race_and_battle() -> void:
+	var setup: SetupScreen = SetupScreen.new()
+	setup.options = RaceOptions.new()
+	setup.options.track_id = "bedroom_2"
+	setup.options.bots = 1
+	setup.audio = _add(AudioDirector.new()) as AudioDirector
+	_add(setup)
+	await _frames(3)
+	var mode: Button = _selector(setup, "Modo")
+	assert_true(mode != null and _selector(setup, "Pista") != null, "selectores")
+	assert_true(mode.get_index() < _selector(setup, "Pista").get_index(), "Modo va primero")
+	assert_true(_labels(setup).has("Correr"), "botón de carrera")
+	mode.call("move", 1)
+	assert_true(setup.options.is_battle(), "batalla")
+	assert_equal(setup.options.track_id, "bedroom_arena", "arena del mismo ambiente")
+	var arena: Button = _selector(setup, "Arena")
+	assert_true(arena != null and _selector(setup, "Pista") == null, "la lista es de arenas")
+	assert_equal((arena.get("options") as PackedStringArray).size(), 12, "una por ambiente")
+	assert_true(_labels(setup).has("Batallar"), "botón de batalla")
+	arena.call("move", 1)
+	assert_equal(setup.options.track_id, "hospital_arena", "cambia de arena")
+	mode.call("move", 1)
+	assert_equal(setup.options.track_id, "bedroom_2", "recupera la pista")
+	assert_true(_labels(setup).has("Correr"), "vuelve a carrera")
+	mode.call("move", 1)
+	assert_equal(setup.options.track_id, "hospital_arena", "recupera la arena")
+	var bots: Button = _selector(setup, "Bots")
+	assert_equal((bots.get("options") as PackedStringArray)[0], "1", "al menos un bot")
+
+
+func test_battle_options() -> void:
+	var options: RaceOptions = RaceOptions.new()
+	assert_true(not options.create_config().is_battle(), "carrera por defecto")
+	assert_true(options.choose_track("ship_arena"), "arena conocida")
+	assert_true(options.is_battle(), "la arena implica batalla")
+	var config: RaceConfig = options.create_config()
+	assert_true(config.is_battle(), "configuración de batalla")
+	assert_equal(config.max_ticks, config.countdown_ticks
+			+ SimClock.seconds_to_ticks(RaceConfig.BATTLE_SECONDS), "4 minutos")
+	assert_true(options.choose_track("farm"), "pista conocida")
+	assert_true(not options.is_battle(), "la pista implica carrera")
+	assert_true(not options.choose_track("nada_arena"), "arena desconocida")
+	assert_equal(options.track_id, "farm")

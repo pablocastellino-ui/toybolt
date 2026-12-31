@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PowerupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/powerups/powerup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"machine_gun"
+type = 0
+kind = 5
+duration_ticks = 46
+damage = 3
+emit_ticks = 100
+emit_interval = 5
+speed = 220.0
+homing_distance = 120.0

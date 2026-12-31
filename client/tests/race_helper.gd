@@ -8,17 +8,17 @@ const GROUND: VehicleState.Category = VehicleState.Category.GROUND
 const AIR: VehicleState.Category = VehicleState.Category.AIR
 ## Índices de RaceSetup.POWERUPS.
 const MISSILE: int = 0
-const BUBBLE: int = 1
-const TURBO: int = 2
-const GLUE: int = 3
+const ARMOR: int = 1
+const ROCKET: int = 2
+const NAPALM: int = 3
 const SMOKE: int = 4
-const BURST: int = 5
-const BAND: int = 6
-const MAGNET: int = 7
-const SPRING: int = 8
-const MARBLES: int = 9
-const TIMER: int = 10
-const GIANT: int = 11
+const GUN: int = 5
+const CANNON: int = 6
+const FLARES: int = 7
+const JUMP: int = 8
+const MINES: int = 9
+const EMP: int = 10
+const AIRSTRIKE: int = 11
 
 
 static func create(fixture: Fixture, participants: int = 1,

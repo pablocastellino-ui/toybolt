@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PowerupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/powerups/powerup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mines"
+type = 3
+kind = 9
+duration_ticks = 1200
+radius = 3.0
+blast_damage = 30
+blast_radius = 6.0

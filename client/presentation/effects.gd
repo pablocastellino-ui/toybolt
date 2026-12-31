@@ -8,6 +8,7 @@ extends Node3D
 
 const EffectMeshes: GDScript = preload("res://presentation/effect_meshes.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
+const Props: GDScript = preload("res://presentation/prop_models.gd")
 const GraphicsQuality: GDScript = preload("res://presentation/graphics_quality.gd")
 
 ## TUMBLE: sólidos que giran. SPRITE: nubes animadas. STREAK: chispas. STRETCH: gotas e hilos.
@@ -15,7 +16,6 @@ enum Facing { TUMBLE, SPRITE, STREAK, STRETCH }
 
 ## Por debajo del centro de un auto está el suelo.
 const GROUND_OFFSET: float = 1.1
-const GLUE_COLOR: Color = Color("#571F69")
 ## Luces de destello simultáneas según la calidad gráfica.
 const FLASHES: Array[int] = [0, 2, 4]
 const AMOUNT: Array[float] = [0.5, 0.75, 1.0]
@@ -104,9 +104,6 @@ func _ready() -> void:
 	_add(&"screw", EffectMeshes.screw(), {capacity = 24, gravity = 30.0, rest = 0.36,
 			flat_axis = Vector3.RIGHT})
 	_add(&"washer", EffectMeshes.washer(), {capacity = 24, gravity = 30.0, rest = 0.1})
-	for index: int in 2:
-		_add(StringName("cork%d" % index), EffectMeshes.cork_chunk(5 + index), {capacity = 40,
-				gravity = 26.0, drag = 0.8, rest = 0.3, shrink = 0.75})
 	_add(&"paper", EffectMeshes.paper(), {capacity = 48, gravity = 12.0, drag = 3.5,
 			bounce = 0.0, rest = 0.02})
 	_add(&"cap_clear", EffectMeshes.shell(true), {capacity = 8, gravity = 22.0, shrink = 0.75,
@@ -115,17 +112,8 @@ func _ready() -> void:
 			rest = 0.2})
 	_add(&"cap_ring", EffectMeshes.ring(), {capacity = 4, gravity = 22.0, shrink = 0.75,
 			rest = 0.06})
-	_add(&"glue", EffectMeshes.drop(false), {facing = Facing.STRETCH, capacity = 96,
-			gravity = 26.0, drag = 0.6, sticks = true, rest = 0.06})
-	_add(&"strand", EffectMeshes.strand(), {facing = Facing.STRETCH, capacity = 32,
-			gravity = 26.0, drag = 0.6, shrink = 0.6})
-	for index: int in 2:
-		_add(StringName("splat%d" % index), EffectMeshes.splat(3 + index), {capacity = 32,
-				gravity = 0.0, drag = 0.0, shrink = 0.75})
-	_add(&"droplet", EffectMeshes.drop(true), {facing = Facing.STRETCH, capacity = 128,
-			gravity = 20.0, drag = 3.0, shrink = 0.5})
-	_add(&"film", EffectMeshes.film(), {capacity = 48, gravity = 7.0, drag = 5.0,
-			shrink = 0.35})
+	_add(&"armor", Props.load_meshes()[&"ArmorPlate"], {capacity = 12, gravity = 30.0,
+			bounce = 0.4, rest = 0.1, shadows = true})
 	for index: int in FLASHES[GraphicsQuality.Level.HIGH]:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.56, 0.22)
@@ -148,25 +136,53 @@ func sparks(at: Vector3, amount: int = 24, floor_y: float = -INF) -> void:
 				floor_y)
 
 
-## El imán desvía un proyectil: chispazo azul.
+## Una bengala desvía un proyectil: chispazo incandescente.
 func zap(at: Vector3) -> void:
 	for index: int in _count(36):
 		var direction: Vector3 = _direction(-0.8, 1.0)
 		_emit(_kinds[&"zap"], at + direction * 0.3, direction * _random.randf_range(9.0, 24.0),
 				_random.randf_range(0.07, 0.13), _random.randf_range(0.2, 0.45),
-				Color(0.12, 1.1, 5.0))
+				Color(5.0, 2.6, 0.5))
 
 
-## Destellos de vidrio de dos canicas que se golpean.
-func glint(at: Vector3) -> void:
-	for index: int in _count(14):
-		var direction: Vector3 = _direction(-0.3, 1.0)
-		_emit(_kinds[&"zap"], at + direction * 0.4, direction * _random.randf_range(5.0, 14.0),
-				_random.randf_range(0.04, 0.08), _random.randf_range(0.12, 0.3),
-				Color(2.6, 3.0, 3.4))
+## Arcos eléctricos sobre un vehículo alcanzado por el pulso.
+func arcs(at: Vector3, velocity: Vector3) -> void:
+	for index: int in _count(9):
+		var direction: Vector3 = _direction(-0.6, 1.0)
+		_emit(_kinds[&"zap"], at + direction * 1.3,
+				velocity + _direction(-1.0, 1.0) * _random.randf_range(4.0, 12.0),
+				_random.randf_range(0.04, 0.09), _random.randf_range(0.07, 0.16),
+				Color(0.3, 2.6, 6.0))
 
 
-## Golpe sordo de goma: una nube corta y clara.
+## Fogonazo del cañón: destello, humo y chispas.
+func muzzle_blast(at: Vector3) -> void:
+	_flash(at)
+	for index: int in _count(5):
+		var direction: Vector3 = _direction(-0.1, 0.7)
+		_cloud(&"smoke", at + direction * 0.4, direction * _random.randf_range(2.0, 5.0),
+				_random.randf_range(0.9, 1.5), _random.randf_range(0.35, 0.6),
+				Color(0.6, 0.58, 0.55, 0.45))
+	sparks(at, 10)
+
+
+## Explosión de un obús, una mina o una bomba. `floor_y` es el suelo, si hay.
+func explosion(at: Vector3, floor_y: float = -INF, scale: float = 1.2) -> void:
+	_blast(at, scale)
+	_dust(at, floor_y, scale)
+	sparks(at, 30, floor_y)
+
+
+## Llamarada corta al pisar el napalm.
+func ignite(at: Vector3) -> void:
+	for index: int in _count(4):
+		var direction: Vector3 = _direction(0.4, 1.2)
+		_cloud(&"fire", at + direction * 0.6, direction * _random.randf_range(2.0, 4.0),
+				_random.randf_range(1.0, 1.6), _random.randf_range(0.35, 0.55), Color.WHITE,
+				index * 0.03)
+
+
+## Golpe sordo: una nube corta y clara.
 func thud(at: Vector3) -> void:
 	for index: int in _count(5):
 		var direction: Vector3 = _direction(-0.2, 0.8)
@@ -184,13 +200,12 @@ func smoke(at: Vector3, color: Color = Color(0.3, 0.29, 0.28, 0.6)) -> void:
 				index * 0.04)
 
 
-## Impacto de un misil: destello, bola de fuego chica, humo, polvo del suelo, chispas y corcho.
+## Impacto de un misil: destello, bola de fuego chica, humo, polvo del suelo y chispas.
 ## `floor_y` es el suelo; un avión en el aire no lo tiene.
-func missile_blast(at: Vector3, floor_y: float = -INF) -> void:
-	_blast(at, 1.0)
-	_dust(at, floor_y, 1.0)
+func missile_blast(at: Vector3, floor_y: float = -INF, scale: float = 1.0) -> void:
+	_blast(at, scale)
+	_dust(at, floor_y, scale)
 	sparks(at, 28, floor_y)
-	_cork_pieces(at, 12, floor_y)
 
 
 ## La cápsula de máquina expendedora se abre: cascos, aro y papelitos.
@@ -215,54 +230,14 @@ func capsule(at: Vector3, repair: bool, floor_y: float = -INF) -> void:
 				18.0)
 
 
-## La burbuja de jabón absorbe un golpe: la película se rompe en retazos, gotitas y niebla.
+## El blindaje absorbe un golpe: saltan chispas y las placas.
 func shield_pop(at: Vector3) -> void:
-	for index: int in _count(30):
-		var direction: Vector3 = _direction(-0.6, 1.2)
-		_solid(&"film", at + direction * 2.05, direction * _random.randf_range(2.0, 7.0),
-				_random.randf_range(0.35, 0.95), _random.randf_range(0.16, 0.34),
-				Color(1, 1, 1, 0.9), -INF, 14.0)
-	for index: int in _count(80):
-		var direction: Vector3 = _direction(-0.6, 1.4)
-		_drop(&"droplet", at + direction * _random.randf_range(1.8, 2.2),
-				direction * _random.randf_range(3.0, 11.0),
-				0.03 + 0.11 * pow(_random.randf(), 2.0), _random.randf_range(0.22, 0.5),
-				Color(0.86, 0.95, 1.0, 0.75), -INF)
-	for index: int in _count(5):
-		var direction: Vector3 = _direction(-0.2, 0.8)
-		_cloud(&"dust", at + direction * 1.7, direction * 3.0, _random.randf_range(1.2, 1.8),
-				_random.randf_range(0.25, 0.4), Color(0.8, 0.88, 0.95, 0.12))
-
-
-## Salpicadura de pegamento: gotas de tamaños muy distintos, hilos y manchas en el suelo.
-func glue(at: Vector3, floor_y: float = -INF) -> void:
-	for index: int in _count(46):
-		var direction: Vector3 = _direction(0.2, 1.5)
-		var big: float = pow(_random.randf(), 3.0)
-		_drop(&"glue", at + direction * _random.randf_range(0.3, 1.1),
-				direction * _random.randf_range(3.0, 11.0) * (1.0 - big * 0.4),
-				0.05 + 0.34 * big, _random.randf_range(0.7, 1.0), GLUE_COLOR, floor_y)
-	for index: int in _count(7):
-		var direction: Vector3 = _direction(0.3, 1.3)
-		_drop(&"strand", at + direction * 0.8, direction * _random.randf_range(4.0, 8.0),
-				_random.randf_range(0.45, 0.85), _random.randf_range(0.2, 0.4), GLUE_COLOR, floor_y)
-	# Sin suelo debajo no hay manchas.
-	for index: int in (0 if floor_y == -INF else _count(9)):
-		var side: Vector3 = _direction(0.0, 0.0) * _random.randf_range(0.2, 2.6)
-		_solid(StringName("splat%d" % (index % 2)), Vector3(at.x + side.x,
-				floor_y + 0.02 + index * 0.001, at.z + side.z), Vector3.ZERO,
-				_random.randf_range(0.5, 1.5), _random.randf_range(1.0, 1.4), GLUE_COLOR,
-				floor_y, 0.0, _random.randf_range(0.0, 0.12))
-
-
-## El misil de corcho se rompe: trozos y polvo de corcho.
-func cork(at: Vector3, floor_y: float = -INF) -> void:
-	_cork_pieces(at, 26, floor_y)
-	for index: int in _count(5):
-		var direction: Vector3 = _direction(-0.2, 1.0)
-		_cloud(&"dust", at + direction * 0.4, direction * _random.randf_range(2.0, 5.0),
-				_random.randf_range(0.9, 1.5), _random.randf_range(0.4, 0.7),
-				Color(0.55, 0.4, 0.24, 0.55))
+	sparks(at, 34)
+	for index: int in 4:
+		var direction: Vector3 = _direction(0.3, 1.0)
+		_solid(&"armor", at + direction * 1.6, direction * _random.randf_range(6.0, 11.0),
+				_random.randf_range(0.75, 1.0), _random.randf_range(0.8, 1.2), Color.WHITE,
+				at.y - GROUND_OFFSET, 14.0)
 
 
 ## Desarme: explosión breve y restos de chapa (con la pintura del participante), vidrio,
@@ -379,15 +354,6 @@ func _dust(at: Vector3, floor_y: float, scale: float) -> void:
 				side * _random.randf_range(7.0, 12.0) * scale + Vector3.UP * 0.8,
 				_random.randf_range(1.0, 1.6), _random.randf_range(0.45, 0.8),
 				Color(0.5, 0.43, 0.34, 0.42))
-
-
-func _cork_pieces(at: Vector3, amount: int, floor_y: float) -> void:
-	for index: int in _count(amount):
-		var tone: float = _random.randf_range(0.7, 1.15)
-		var color := Color(EffectMeshes.CORK.r * tone, EffectMeshes.CORK.g * tone,
-				EffectMeshes.CORK.b * tone)
-		_part(StringName("cork%d" % (index % 2)), at,
-				0.07 + 0.3 * pow(_random.randf(), 2.0), color, floor_y, 16.0)
 
 
 func _flash(at: Vector3) -> void:

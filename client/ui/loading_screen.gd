@@ -36,7 +36,8 @@ func _ready() -> void:
 	var root := Control.new()
 	add_child(root)
 	var content: VBoxContainer = UiStyle.package_screen(root, 800.0)
-	content.add_child(UiStyle.label("Preparando la carrera", 48, UiStyle.ACTION))
+	content.add_child(UiStyle.label("Preparando la batalla" if TrackRegistry.is_arena(track_id)
+			else "Preparando la carrera", 48, UiStyle.ACTION))
 	content.add_child(UiStyle.label(TrackRegistry.title(track_id), 32, UiStyle.SECONDARY))
 	var text: Label = UiStyle.label(
 			"La primera vez en cada equipo puede tardar un poco más.", 28)
@@ -67,7 +68,7 @@ func _process(_delta: float) -> void:
 
 func _start_race() -> void:
 	var options: RaceOptions = RaceOptions.new()
-	options.track_id = track_id
+	options.choose_track(track_id)
 	options.autopilot = true
 	_race = RaceView.new()
 	_race.options = options

@@ -7,7 +7,7 @@ const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
 const CarModel: GDScript = preload("res://presentation/car_model.gd")
 const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
-const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
+const BoosterPack: GDScript = preload("res://presentation/booster_pack.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const ShipModel: GDScript = preload("res://presentation/ship_model.gd")
 
@@ -38,7 +38,7 @@ func test_triangle_budget() -> void:
 			var triangles: int = 0
 			for node: Node in view.find_children("*", "MeshInstance3D", true, false):
 				var instance := node as MeshInstance3D
-				if instance.get_parent() is TurboPack:
+				if instance.get_parent() is BoosterPack:
 					continue
 				for surface: int in instance.mesh.get_surface_count():
 					triangles += instance.mesh.surface_get_arrays(surface)[

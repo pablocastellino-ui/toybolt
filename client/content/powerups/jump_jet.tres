@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PowerupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/powerups/powerup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jump_jet"
+type = 2
+kind = 8
+speed = 27.0
+homing_distance = 40.0

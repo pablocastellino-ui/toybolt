@@ -131,6 +131,8 @@ static func _box(builder: TrackBuilder, center: Vector3, size: Vector3, turn: fl
 static func _add_hanging(builder: TrackBuilder) -> void:
 	var track: TrackDefinition = builder.definition
 	for data: Array in [[Vector3(216, 0, -35), 6.0], [Vector3(-150, 16, -118), -6.0]]:
+		if track.is_arena():
+			break
 		var offset: float = track.closest_offset(data[0])
 		if track.point_at(offset).distance_to(data[0]) > 25.0:
 			continue

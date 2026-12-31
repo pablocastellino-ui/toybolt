@@ -5,8 +5,8 @@ extends RefCounted
 const MISSILE_MIN: float = 12.0
 const MISSILE_MAX: float = 140.0
 const MISSILE_MAX_BACK: float = 100.0
-## Parte del alcance de la ráfaga a la que un bot la dispara.
-const BURST_REACH: float = 0.7
+## Parte del alcance de la ametralladora a la que un bot la dispara.
+const GUN_REACH: float = 0.7
 const THREAT_DISTANCE: float = 80.0
 ## Un misil a esta distancia amenaza aunque apunte a otro.
 const STRAY_DISTANCE: float = 24.0
@@ -14,18 +14,19 @@ const BEHIND_MIN: float = 4.0
 const BEHIND_MAX: float = 40.0
 ## Giro de la pista en los próximos 80 u que todavía se considera recta.
 const STRAIGHT_BEND: float = 0.35
-const BAND_MIN: float = 8.0
-const BAND_MAX: float = 70.0
-## Desvío máximo del rumbo al rival para tirar la banda.
-const BAND_CONE: float = 0.105
-## Un misil que lo apunta a esta distancia se esquiva con el resorte.
-const SPRING_DISTANCE: float = 40.0
-const TIMER_AHEAD: int = 2
-const GIANT_REACH: float = 25.0
+const CANNON_MIN: float = 15.0
+const CANNON_MAX: float = 75.0
+## Desvío máximo del rumbo al rival para disparar el cañón (6 grados).
+const CANNON_CONE: float = 0.105
+## En el aire, diferencia máxima con la altura a la que llega el obús.
+const CANNON_HEIGHT_GAP: float = 4.0
+## Un misil que lo apunta a esta distancia se esquiva con el propulsor de salto.
+const JUMP_DISTANCE: float = 40.0
+const EMP_AHEAD: int = 2
 
 
 static func decide(vehicle: VehicleState, memory: BotMemory, state: RaceState,
-		config: RaceConfig, track: TrackDefinition) -> void:
+		config: RaceConfig, track: TrackDefinition, world: SimWorld = null) -> void:
 	var difficulty: BotDifficulty = config.bot_difficulty
 	if vehicle.inventory.is_empty() or not vehicle.is_active():
 		memory.ready_ticks = -1
@@ -34,10 +35,12 @@ static func decide(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 	memory.held_ticks += difficulty.decision_interval_ticks
 	var def: PowerupDef = config.powerups[vehicle.inventory[0]]
 	memory.aim_back = false
-	# El resorte sin motivo, solo en recta: en una curva saltaría fuera de la pista.
-	var wanted: bool = _is_useful(def, vehicle, memory, state, track) \
-			or (memory.held_ticks >= difficulty.hoard_ticks
-					and (def.kind != PowerupDef.Kind.SPRING or _on_straight(vehicle, track)))
+	# El salto sin motivo, solo en recta: en una curva saltaría fuera de la pista.
+	var useful: bool = BotArena.is_useful(def, vehicle, memory, state, world) \
+			if track.is_arena() else _is_useful(def, vehicle, memory, state, track)
+	var wanted: bool = useful or (memory.held_ticks >= difficulty.hoard_ticks
+			and (def.kind != PowerupDef.Kind.JUMP_JET or track.is_arena()
+					or _on_straight(vehicle, track)))
 	if not wanted:
 		memory.ready_ticks = -1
 		return
@@ -53,7 +56,7 @@ static func decide(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 static func _is_useful(def: PowerupDef, vehicle: VehicleState, memory: BotMemory,
 		state: RaceState, track: TrackDefinition) -> bool:
 	match def.kind:
-		PowerupDef.Kind.CORK_MISSILE:
+		PowerupDef.Kind.GUIDED_MISSILE:
 			var target: int = Missiles.target_for(state, vehicle)
 			if target < 0:
 				target = Missiles.target_for(state, vehicle, true)
@@ -66,35 +69,32 @@ static func _is_useful(def: PowerupDef, vehicle: VehicleState, memory: BotMemory
 				gap = -gap
 			return gap > MISSILE_MIN \
 					and gap < (MISSILE_MAX_BACK if memory.aim_back else MISSILE_MAX)
-		PowerupDef.Kind.RUBBER_BAND:
-			if _in_cone(vehicle, state, 1.0):
+		PowerupDef.Kind.CANNON:
+			if _in_cone(vehicle, state, def, 1.0):
 				return true
-			memory.aim_back = _in_cone(vehicle, state, -1.0)
+			memory.aim_back = _in_cone(vehicle, state, def, -1.0)
 			return memory.aim_back
-		PowerupDef.Kind.SPRING:
+		PowerupDef.Kind.JUMP_JET:
 			for missile: MissileState in state.missiles:
 				if missile.target_id == vehicle.id \
-						and missile.position.distance_to(vehicle.position) < SPRING_DISTANCE:
+						and missile.position.distance_to(vehicle.position) < JUMP_DISTANCE:
 					return true
-		PowerupDef.Kind.KITCHEN_TIMER:
+		PowerupDef.Kind.EMP:
 			var ahead: int = 0
 			for other: VehicleState in state.vehicles:
 				ahead += int(other.is_active() and other.race_position < vehicle.race_position)
-			return ahead >= TIMER_AHEAD
-		PowerupDef.Kind.GIANT:
-			if not _on_straight(vehicle, track):
-				return false
-			for other: VehicleState in state.vehicles:
-				if other.id != vehicle.id and other.is_active() \
-						and other.position.distance_to(vehicle.position) < GIANT_REACH:
+			return ahead >= EMP_AHEAD
+		PowerupDef.Kind.AIRSTRIKE:
+			for other: VehicleState in Airstrike.targets(state, vehicle):
+				if other.race_position < vehicle.race_position:
 					return true
-		PowerupDef.Kind.BUBBLE, PowerupDef.Kind.MAGNET:
+		PowerupDef.Kind.ARMOR, PowerupDef.Kind.COUNTERMEASURES:
 			return _is_threatened(vehicle, state)
-		PowerupDef.Kind.TURBO_CELL:
+		PowerupDef.Kind.ROCKET_BOOSTER:
 			return vehicle.slow_ticks == 0 and _on_straight(vehicle, track)
-		PowerupDef.Kind.BURST:
-			return not Burst.targets_for(state, vehicle, def.homing_distance * BURST_REACH).is_empty()
-		PowerupDef.Kind.GLUE, PowerupDef.Kind.SMOKE_TRAIL, PowerupDef.Kind.MARBLES:
+		PowerupDef.Kind.MACHINE_GUN:
+			return not MachineGun.targets_for(state, vehicle, def.homing_distance * GUN_REACH).is_empty()
+		PowerupDef.Kind.NAPALM, PowerupDef.Kind.SMOKE_SCREEN, PowerupDef.Kind.MINES:
 			for other: VehicleState in state.vehicles:
 				if other.id == vehicle.id or not other.is_active():
 					continue
@@ -113,7 +113,8 @@ static func _on_straight(vehicle: VehicleState, track: TrackDefinition) -> bool:
 
 
 # Un rival a tiro recto; side -1 mira hacia atrás.
-static func _in_cone(vehicle: VehicleState, state: RaceState, side: float) -> bool:
+static func _in_cone(vehicle: VehicleState, state: RaceState, def: PowerupDef,
+		side: float) -> bool:
 	var forward: Vector3 = -Basis(vehicle.rotation).z * side
 	for other: VehicleState in state.vehicles:
 		if other.id == vehicle.id or not other.is_active():
@@ -121,11 +122,20 @@ static func _in_cone(vehicle: VehicleState, state: RaceState, side: float) -> bo
 		var toward: Vector3 = other.position - vehicle.position
 		var distance: float = toward.length()
 		var aim: Vector3 = forward
-		# El auto tira a ras: solo cuenta el ángulo en planta.
+		# El auto tira en arco y la explosión alcanza: solo cuenta el ángulo en planta. En el aire
+		# el obús tiene que llegar a la altura del rival, con lo que cae en el camino.
 		if vehicle.category == VehicleState.Category.GROUND:
 			toward.y = 0.0
 			aim.y = 0.0
-		if distance > BAND_MIN and distance < BAND_MAX and aim.angle_to(toward) < BAND_CONE:
+		else:
+			var time: float = distance / def.speed
+			var reached: float = forward.y * distance \
+					- 0.5 * def.gravity_for(vehicle.category) * time * time
+			if absf(toward.y - reached) > CANNON_HEIGHT_GAP:
+				continue
+			toward.y = 0.0
+			aim.y = 0.0
+		if distance > CANNON_MIN and distance < CANNON_MAX and aim.angle_to(toward) < CANNON_CONE:
 			return true
 	return false
 

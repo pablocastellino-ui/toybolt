@@ -100,6 +100,8 @@ static func _add_hanging(builder: TrackBuilder) -> void:
 	_box(builder, Vector3(175.0, TOP + 32.0, -229.0), Vector3(20.0, 26.0, 12.0), Colors.STEEL)
 	# Utensilios sobre las curvas del lado este, en el nivel del medio.
 	for data: Array in [[Vector3(280, 36, -68), -5.0], [Vector3(282, 36, 28), 5.0]]:
+		if builder.definition.is_arena():
+			break
 		var offset: float = builder.definition.closest_offset(data[0])
 		if builder.definition.point_at(offset).distance_to(data[0]) > 20.0:
 			continue

@@ -1,0 +1,11 @@
+{
+	"base": "farm",
+	"arena": true,
+	"platforms": [
+		{"name": "loft", "rect": [250, -398, 458, -64], "top": 30.0, "block": true}
+	],
+	"ramps": [
+		{"from": [150, 0, -74], "to": [250, 30, -74], "half": 10},
+		{"from": [150, 0, -378], "to": [250, 30, -378], "half": 10}
+	]
+}

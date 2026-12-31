@@ -1,6 +1,6 @@
 class_name NetEventCodec
 extends RefCounted
-## Hechos de la carrera y pegamentos, por el canal confiable.
+## Hechos de la carrera y trampas puestas, por el canal confiable.
 
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 
@@ -8,7 +8,7 @@ const NO_POWERUP: int = 255
 const MAX_EVENTS: int = 255
 ## Tope de obstáculos sueltos de una pista.
 const MAX_MOVABLES: int = 1024
-const MAX_GLUES: int = Glue.MAX_PATCHES
+const MAX_HAZARDS: int = Hazards.MAX_PATCHES
 
 
 static func powerup_count() -> int:
@@ -61,35 +61,35 @@ static func decode_events(data: PackedByteArray) -> Dictionary:
 	return {"race": race, "events": events}
 
 
-static func encode_glues(race: int, glues: Array[GluePatch]) -> PackedByteArray:
-	var writer := NetWriter.new(NetProtocol.Message.GLUES)
+static func encode_hazards(race: int, hazards: Array[HazardPatch]) -> PackedByteArray:
+	var writer := NetWriter.new(NetProtocol.Message.HAZARDS)
 	writer.u8(race)
-	writer.u8(mini(glues.size(), MAX_GLUES))
-	for index: int in mini(glues.size(), MAX_GLUES):
-		var patch: GluePatch = glues[index]
+	writer.u8(mini(hazards.size(), MAX_HAZARDS))
+	for index: int in mini(hazards.size(), MAX_HAZARDS):
+		var patch: HazardPatch = hazards[index]
 		writer.u8(patch.owner_id)
 		writer.u8(patch.powerup)
 		writer.position16(patch.position)
 		writer.u16(clampi(patch.age_ticks, 0, 65535))
-		writer.u8(patch.affected & 0xFF)
+		writer.u16(patch.affected & 0xFFFF)
 	return writer.data()
 
 
-## {race, glues}; vacío si no es válido.
-static func decode_glues(data: PackedByteArray) -> Dictionary:
+## {race, hazards}; vacío si no es válido.
+static func decode_hazards(data: PackedByteArray) -> Dictionary:
 	var reader := NetReader.new(data)
-	reader.ranged(reader.u8(), NetProtocol.Message.GLUES, NetProtocol.Message.GLUES)
+	reader.ranged(reader.u8(), NetProtocol.Message.HAZARDS, NetProtocol.Message.HAZARDS)
 	var race: int = reader.u8()
-	var count: int = reader.ranged(reader.u8(), 0, MAX_GLUES)
-	var glues: Array[GluePatch] = []
+	var count: int = reader.ranged(reader.u8(), 0, MAX_HAZARDS)
+	var hazards: Array[HazardPatch] = []
 	for index: int in count:
-		var patch := GluePatch.new()
+		var patch := HazardPatch.new()
 		patch.owner_id = reader.ranged(reader.u8(), 0, RaceConfig.MAX_PARTICIPANTS - 1)
 		patch.powerup = reader.ranged(reader.u8(), 0, powerup_count() - 1)
 		patch.position = reader.position16()
 		patch.age_ticks = reader.u16()
-		patch.affected = reader.u8()
-		glues.append(patch)
+		patch.affected = reader.u16()
+		hazards.append(patch)
 	if not reader.finished():
 		return {}
-	return {"race": race, "glues": glues}
+	return {"race": race, "hazards": hazards}

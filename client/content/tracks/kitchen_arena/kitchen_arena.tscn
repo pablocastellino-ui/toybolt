@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://content/tracks/kitchen/kitchen_track.gd" id="1"]
+
+[node name="KitchenArena" type="Node3D"]
+script = ExtResource("1")
+track_id = "kitchen_arena"

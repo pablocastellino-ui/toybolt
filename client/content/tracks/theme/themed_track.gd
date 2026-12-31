@@ -5,6 +5,8 @@ extends "res://content/tracks/track_builder.gd"
 
 const TrackPath: GDScript = preload("res://content/tracks/theme/track_path.gd")
 const TrackMovables: GDScript = preload("res://content/tracks/theme/track_movables.gd")
+const ArenaRamps: GDScript = preload("res://content/tracks/arena_ramps.gd")
+const ArenaScatter: GDScript = preload("res://content/tracks/arena_scatter.gd")
 const CapsuleScatter: GDScript = preload("res://content/tracks/capsule_scatter.gd")
 const TrackGuide: GDScript = preload("res://content/tracks/track_guide.gd")
 const SURFACE_DIR: String = "res://content/tracks/surfaces/%s.tres"
@@ -23,6 +25,9 @@ const BANDS: int = 4
 const CAPSULE_OUTSIDE: float = 0.4
 const REPAIRS_PER_LAP: int = 2
 const SUPPORT_SEGMENT: float = 3.0
+## Arenas: margen desde el borde del piso y desde la cara interior de los muros.
+const ARENA_MARGIN: float = 6.0
+const WALL_MARGIN: float = 2.0
 
 @export var track_id: String = ""
 
@@ -35,7 +40,7 @@ var supports: Array[Dictionary] = []
 
 ## Ambiente de un recorrido: "bedroom_2" usa los modelos de "bedroom".
 static func environment(id: String) -> String:
-	return id.trim_suffix("_2").trim_suffix("_3")
+	return id.trim_suffix("_arena").trim_suffix("_2").trim_suffix("_3")
 
 
 static func data_path(id: String) -> String:
@@ -89,6 +94,9 @@ func ramps() -> Array[Dictionary]:
 
 func _populate() -> void:
 	data = load_data(track_id)
+	if data.get("arena", false):
+		_populate_arena()
+		return
 	var vertices: Array[Vector4] = []
 	for item: Array in data["vertices"]:
 		vertices.append(Vector4(item[0], item[1], item[2], item[3]))
@@ -120,6 +128,53 @@ func _populate() -> void:
 	CapsuleScatter.build(definition, world, int(capsules.get("seed", 14)),
 			int(capsules.get("cells", 40)), CAPSULE_OUTSIDE, REPAIRS_PER_LAP)
 	_add_loose(world)
+
+
+# Arena de batalla (RF-101): el ambiente sin calzada, saltos, apoyos ni guía, con rampas.
+func _populate_arena() -> void:
+	definition.arena = arena_area(data)
+	definition.curve = ArenaScatter.loop(definition.arena)
+	definition.half_width = data.get("half_width", 10.0)
+	# Sin corredor: los vehículos circulan por toda la arena.
+	definition.corridor_half_width = definition.arena.size.length()
+	definition.gate_half_width = definition.arena.size.length()
+	definition.corridor_min_height = data.get("corridor_min_height", 4.0)
+	definition.corridor_max_height = data.get("corridor_max_height", 20.0)
+	definition.fall_depth = INF
+	definition.prepare()
+	jumps.clear()
+	supports.clear()
+	_add_ground()
+	_add_patches()
+	_add_platforms()
+	_add_objects()
+	ArenaRamps.add_collision(self, data.get("ramps", []))
+	var kinds: Array[String] = []
+	for zone_kinds: Array in data.get("loose", {}).get("kinds", {}).values():
+		for kind: String in zone_kinds:
+			if not kinds.has(kind):
+				kinds.append(kind)
+	ArenaScatter.build(definition, create_world(), data.get("ramps", []),
+			int(data.get("capsules", {}).get("seed", 14)), kinds)
+
+
+## Interior transitable: el piso menos un margen, o menos donde haya un muro más adentro.
+static func arena_area(source: Dictionary) -> Rect2:
+	var ground: Array = source["ground"]["rect"]
+	var low := Vector2(ground[0] + ARENA_MARGIN, ground[1] + ARENA_MARGIN)
+	var high := Vector2(ground[2] - ARENA_MARGIN, ground[3] - ARENA_MARGIN)
+	for wall: Array in source.get("walls", []):
+		# Cada muro cierra el lado hacia el que corre.
+		if wall[2] - wall[0] > wall[3] - wall[1]:
+			if wall[1] + wall[3] < ground[1] + ground[3]:
+				low.y = maxf(low.y, wall[3] + WALL_MARGIN)
+			else:
+				high.y = minf(high.y, wall[1] - WALL_MARGIN)
+		elif wall[0] + wall[2] < ground[0] + ground[2]:
+			low.x = maxf(low.x, wall[2] + WALL_MARGIN)
+		else:
+			high.x = minf(high.x, wall[0] - WALL_MARGIN)
+	return Rect2(low, high - low)
 
 
 func jump_start(jump: Dictionary) -> float:
@@ -351,7 +406,8 @@ func add_lighting() -> void:
 		var copy: Dictionary = jump.duplicate()
 		copy["start"] = jump_start(jump)
 		placed.append(copy)
-	TrackGuide.new().build(self, placed, data.get("guide_contrast", 1.0))
+	if not definition.is_arena():
+		TrackGuide.new().build(self, placed, data.get("guide_contrast", 1.0))
 	if baked != null:
 		_add_ambience(baked)
 	var fixer: Node = (load(RENDER_FIXER) as GDScript).new()

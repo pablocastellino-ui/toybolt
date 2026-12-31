@@ -24,6 +24,8 @@ const ENVIRONMENTS: Dictionary[String, String] = {
 ## Recorridos de cada ambiente. El primero lleva el id del ambiente; los otros agregan _2 y _3.
 const LAYOUTS: int = 3
 const SINGLE: Array[String] = [TEST]
+## Las arenas de batalla (RF-101) llevan el ambiente con este sufijo. No están en ids().
+const ARENA_SUFFIX: String = "_arena"
 
 
 static func scene(id: String) -> PackedScene:
@@ -36,8 +38,22 @@ static func has(id: String) -> bool:
 	return ids().has(id)
 
 
+static func arena_of(environment_id: String) -> String:
+	return environment_id + ARENA_SUFFIX
+
+
+static func arenas() -> Array[String]:
+	var result: Array[String] = []
+	result.assign(ENVIRONMENTS.keys().map(arena_of))
+	return result
+
+
+static func is_arena(id: String) -> bool:
+	return id.ends_with(ARENA_SUFFIX) and ENVIRONMENTS.has(environment(id))
+
+
 static func environment(id: String) -> String:
-	return id.trim_suffix("_2").trim_suffix("_3")
+	return id.trim_suffix(ARENA_SUFFIX).trim_suffix("_2").trim_suffix("_3")
 
 
 ## Número de recorrido dentro de su ambiente, desde 0.
@@ -56,6 +72,8 @@ static func layouts(environment_id: String) -> Array[String]:
 static func title(id: String) -> String:
 	if id == TEST:
 		return "Pista de prueba"
+	if is_arena(id):
+		return ENVIRONMENTS[environment(id)]
 	if not has(id):
 		return id
 	var place: String = ENVIRONMENTS[environment(id)]

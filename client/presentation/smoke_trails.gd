@@ -20,15 +20,15 @@ func _ready() -> void:
 	var puff := EffectMeshes.cloud(false, 1) as QuadMesh
 	(puff.material as ShaderMaterial).shader = TrailShader
 	multimesh.mesh = puff
-	multimesh.instance_count = Glue.MAX_PATCHES * PUFFS
+	multimesh.instance_count = Hazards.MAX_PATCHES * PUFFS
 	multimesh.visible_instance_count = 0
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
 
 
-func update(patches: Array[GluePatch], config: RaceConfig) -> void:
+func update(patches: Array[HazardPatch], config: RaceConfig) -> void:
 	var shown: int = 0
-	for patch: GluePatch in patches:
+	for patch: HazardPatch in patches:
 		if shown + PUFFS > multimesh.instance_count:
 			break
 		var def: PowerupDef = config.powerups[patch.powerup]

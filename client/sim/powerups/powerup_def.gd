@@ -3,12 +3,12 @@ extends Resource
 ## Datos de un powerup. Cada kind tiene su comportamiento en sim/powerups.
 
 enum Type { ATTACK, DEFENSE, MOBILITY, TRAP, SPECIAL }
-enum Kind { CORK_MISSILE, BUBBLE, TURBO_CELL, GLUE, SMOKE_TRAIL, BURST, RUBBER_BAND, MAGNET,
-		SPRING, MARBLES, KITCHEN_TIMER, GIANT }
+enum Kind { GUIDED_MISSILE, ARMOR, ROCKET_BOOSTER, NAPALM, SMOKE_SCREEN, MACHINE_GUN, CANNON,
+		COUNTERMEASURES, JUMP_JET, MINES, EMP, AIRSTRIKE }
 
 @export var id: StringName
 @export var type: Type = Type.ATTACK
-@export var kind: Kind = Kind.CORK_MISSILE
+@export var kind: Kind = Kind.GUIDED_MISSILE
 ## Categorías que pueden recibirlo.
 @export_flags("Auto", "Avión", "Nave") var categories: int = 7
 ## Duración del efecto, o vida del proyectil o de la trampa.
@@ -25,11 +25,19 @@ enum Kind { CORK_MISSILE, BUBBLE, TURBO_CELL, GLUE, SMOKE_TRAIL, BURST, RUBBER_B
 
 @export_group("Proyectil")
 @export var speed: float = 0.0
-## Distancia a la que deja la curva y va directo al objetivo; en la ráfaga, la distancia
+## Distancia a la que deja la curva y va directo al objetivo; en la ametralladora, la distancia
 ## máxima de un objetivo.
 @export var homing_distance: float = 0.0
-## Rebotes contra el escenario antes de romperse.
-@export var bounces: int = 0
+## Caída del obús (u/s2) y ángulo inicial hacia arriba, en grados (solo autos).
+@export var gravity: float = 0.0
+@export var loft: float = 0.0
+## Caída del obús disparado desde un avión o una nave; 0 usa gravity.
+@export var air_gravity: float = 0.0
+
+@export_group("Explosión")
+## Daño en el centro de la explosión y alcance (RF-100).
+@export var blast_damage: int = 0
+@export var blast_radius: float = 0.0
 
 @export_group("Ralentización")
 ## Factor de velocidad del afectado.
@@ -37,6 +45,13 @@ enum Kind { CORK_MISSILE, BUBBLE, TURBO_CELL, GLUE, SMOKE_TRAIL, BURST, RUBBER_B
 @export var effect_ticks: int = 0
 ## Pasos en los que la trampa no afecta a su dueño.
 @export var owner_safe_ticks: int = 0
+
+
+## Caída del obús según la categoría de quien lo dispara.
+func gravity_for(category: VehicleState.Category) -> float:
+	if category == VehicleState.Category.GROUND or air_gravity <= 0.0:
+		return gravity
+	return air_gravity
 
 
 func allows(category: VehicleState.Category) -> bool:

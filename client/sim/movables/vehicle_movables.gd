@@ -14,12 +14,12 @@ static func shape(vehicle: VehicleState, config: RaceConfig) -> MovableVehicle:
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
 	var result := MovableVehicle.new()
 	var axis: Vector3 = VehicleCollisions.body_axis(vehicle, tuning)
-	var center: Vector3 = vehicle.position + VehicleMotion.lift(vehicle, tuning.body_radius)
-	result.add_capsule(center - axis, center + axis, tuning.body_radius * vehicle.size())
+	var center: Vector3 = vehicle.position
+	result.add_capsule(center - axis, center + axis, tuning.body_radius)
 	var wing: PackedVector3Array = VehicleCollisions.wing_segment(vehicle, tuning,
 			vehicle.position)
 	if not wing.is_empty():
-		result.add_capsule(wing[0], wing[1], tuning.wing_radius * vehicle.size())
+		result.add_capsule(wing[0], wing[1], tuning.wing_radius)
 	result.mass = VehicleCollisions.mass_of(vehicle, config)
 	result.velocity = vehicle.linear_velocity
 	result.motion = vehicle.linear_velocity * SimClock.TICK_DELTA

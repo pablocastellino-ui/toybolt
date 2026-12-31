@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.13 (borrador para revisión) |
-| Fecha | 27/12/2026 |
+| Versión | 0.14 (borrador para revisión) |
+| Fecha | 30/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
 
@@ -36,7 +36,7 @@ Carreras caóticas entre autos, aviones y naves espaciales de juguete en lugares
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-79 | Los vehículos y powerups se ven fabricados con materiales de juguete reconocibles (plástico, metal pintado, goma) e incluyen detalles de fabricación, como uniones, tornillos o calcomanías. | 1.0 |
+| RF-79 | Los vehículos se ven fabricados con materiales de juguete reconocibles (plástico, metal pintado, goma) e incluyen detalles de fabricación, como uniones, tornillos o calcomanías. Las armas son bélicas, a la escala del vehículo: metal pintado, sin marcas ni insignias reales. | 1.0 |
 | RF-80 | Los escenarios usan materiales y luz realistas, con detalles que refuercen la escala, como polvo, migas o rayones. | 1.0 |
 | RF-81 | El detalle visual no dificulta distinguir la pista, los rivales, las cápsulas ni los peligros. | MVP |
 | RF-82 | El daño de un vehículo se ve por etapas en su modelo, sin alterar su manejo ni su colisión. | 1.0 |
@@ -97,7 +97,7 @@ Cada categoría tiene cuatro vehículos en 1.0 (**12 en total**), uno por arquet
 | Arquetipo | Terrestre | Aérea | Espacial |
 |---|---|---|---|
 | Equilibrado | Compacto | Avioneta | Interceptor |
-| Ligero | Buggy | Caza de hélice, sin armas ni marcas militares | Transbordador |
+| Ligero | Buggy | Caza de hélice, sin marcas militares | Transbordador |
 | Ágil | Deportivo descubierto | Biplano | Platillo |
 | Pesado | Camioneta | Hidroavión bimotor | Carguero |
 
@@ -148,7 +148,7 @@ Doce escenarios y **36 pistas**: tres recorridos por escenario.
 | Sala de juguetes | Bloques, vías de tren, estantes, alfombra | Por definir |
 | Finca | Fardos, cercas, huerta, tractor | Por definir |
 
-El hospital se presenta en tono de juguete: sin pacientes sufriendo, sangre ni agujas utilizadas como arma.
+El hospital se presenta en tono de juguete: sin pacientes sufriendo, sangre ni agujas utilizadas como arma. Las armas bélicas destruyen vehículos sin conductor; nunca aparecen personas heridas.
 
 Candidatos para temporadas: garaje, supermercado, biblioteca, playa y aeropuerto.
 
@@ -187,7 +187,7 @@ Mezclar categorías es el mayor riesgo de balance del juego. Se resuelve así:
 | RF-14 | Los powerups se obtienen al atravesar cápsulas de juguete repartidas al azar a lo largo del recorrido, dentro y fuera de la pista, en el suelo y en el aire. No forman filas ni columnas. | MVP |
 | RF-15 | Una cápsula recogida reaparece a los 4 segundos. | MVP |
 | RF-16 | El jugador lleva hasta 2 powerups y usa primero el más antiguo. Con el inventario lleno, la cápsula se consume sin otorgar nada. | MVP |
-| RF-17 | Los ataques pueden dirigirse hacia adelante o hacia atrás cuando el powerup lo permite: el misil y la banda elástica. Hacia atrás, el misil persigue al rival inmediato de atrás. | 1.0 |
+| RF-17 | Los ataques pueden dirigirse hacia adelante o hacia atrás cuando el powerup lo permite: el misil y el cañón. Hacia atrás, el misil persigue al rival inmediato de atrás. | 1.0 |
 | RF-18 | Todo ataque teledirigido avisa al objetivo con sonido e indicador de dirección. | MVP |
 | RF-19 | Tras recibir un impacto de powerup hay 2 segundos de inmunidad a nuevos impactos. | MVP |
 | RF-20 | La partida privada permite desactivar powerups, individualmente o en su totalidad. | 1.0 |
@@ -199,28 +199,29 @@ Cada vehículo acumula daño, de 0 % a 100 %. Lo suman los ataques y los choques
 | ID | Requisito | Prioridad |
 |---|---|---|
 | RF-87 | Los choques entre vehículos causan daño según la velocidad del golpe y el peso de cada uno. Los roces no dañan y los golpes repetidos se acumulan. | MVP |
-| RF-92 | El impacto de un misil desestabiliza al vehículo de forma moderada durante 0,7 s: el auto pierde agarre y da un coletazo; el avión y la nave se ladean y se desvían. El piloto conserva parte del control y el rumbo se recupera solo. La burbuja lo evita. | MVP |
-| RF-93 | El avión o la nave que usa la estela de humo, densa y negra, la suelta detrás durante 1,5 s. Cada vehículo que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
-| RF-94 | La ráfaga alcanza 120 u, mucho menos que el misil, hace poco daño, no frena y desestabiliza un 35 % de lo que un misil. | MVP |
+| RF-92 | El impacto directo de un misil o de un obús desestabiliza al vehículo de forma moderada durante 0,7 s: el auto pierde agarre y da un coletazo; el avión y la nave se ladean y se desvían. El piloto conserva parte del control y el rumbo se recupera solo. El blindaje lo evita. | MVP |
+| RF-93 | El avión o la nave que usa la cortina de humo, densa y negra, la suelta detrás durante 1,5 s. Cada vehículo que la atraviesa pierde un 40 % de velocidad durante 1,5 s, una sola vez por estela. No afecta a su dueño. | MVP |
+| RF-94 | La ametralladora alcanza 120 u, mucho menos que el misil, hace poco daño, no frena y desestabiliza un 35 % de lo que un misil. | MVP |
+| RF-100 | Las explosiones (obús, mina y bomba) dañan a todos los rivales dentro de su radio, menos cuanto más lejos del centro. No dañan a quien las causó. | 1.0 |
 
 ### 5.3 Catálogo de 1.0
 
 | Powerup | Tipo | Efecto | MVP |
 |---|---|---|:---:|
-| Misil de corcho | Ataque | Persigue al rival inmediato de adelante; 40 de daño, frena y desestabiliza (RF-92) | Sí |
-| Banda elástica | Ataque | Disparo recto que rebota hasta 3 veces; 30 de daño, frena y desestabiliza como el misil | No |
-| Ráfaga de bolitas | Ataque | Solo aviones y naves. 20 disparos rectos en 1,7 s, repartidos entre los dos rivales más cercanos, a menos de 120 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
-| Burbuja de jabón | Defensa | Absorbe un impacto; dura 5 s | Sí |
-| Imán invertido | Defensa | Desvía durante 3 s los proyectiles ajenos a menos de 12 u. El desviado sigue recto, pierde su objetivo y puede golpear a otro rival | No |
-| Pila turbo | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
-| Resorte | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe; la nave sube unas 6 u y vuelve a su nivel. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
-| Pegamento | Trampa | Solo autos. Mancha que reduce la velocidad un 40 % durante 2 s; permanece 15 s | Sí |
-| Estela de humo | Trampa | Solo aviones y naves, en lugar del pegamento. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
-| Canicas | Trampa | Esparce detrás 6 canicas que desestabilizan sin frenar ni dañar, una vez por vehículo; en el aire quedan suspendidas. Permanecen 12 s | No |
-| Reloj de cocina | Especial | Ralentiza un 20 % a todos los que van adelante durante 3 s. No se suma a otra ralentización: queda la más fuerte | No |
-| Gigante | Especial | Duplica el tamaño y empuja rivales durante 6 s; no atraviesa pasos estrechos | No |
+| Misil guiado | Ataque | Persigue a un rival: en carrera, al inmediato de adelante; 40 de daño, frena y desestabiliza (RF-92) | Sí |
+| Cañón | Ataque | Obús balístico: sale recto, cae en arco y explota al tocar algo; 35 de daño directo y hasta 25 en 7 u | No |
+| Ametralladora | Ataque | 20 disparos rectos en 1,7 s, repartidos entre los dos rivales más cercanos, a menos de 120 u; 3 de daño cada uno y poca desestabilización (RF-94) | Sí |
+| Blindaje | Defensa | Placas que absorben un impacto; duran 5 s | Sí |
+| Contramedidas | Defensa | Bengalas que desvían durante 3 s los proyectiles ajenos a menos de 12 u. El desviado sigue recto, pierde su objetivo y puede golpear a otro rival | No |
+| Cohete impulsor | Movilidad | Impulso de velocidad durante 1,5 s | Sí |
+| Propulsor de salto | Movilidad | El auto salta unas 6 u; el avión sube un nivel de golpe; la nave sube unas 6 u y vuelve a su nivel. Los misiles que lo persiguen a menos de 40 u lo pierden | No |
+| Napalm | Trampa | Solo autos. Charco en llamas: 10 de daño y un 40 % menos de velocidad durante 2 s; arde 15 s | Sí |
+| Cortina de humo | Trampa | Solo aviones y naves, en lugar del napalm. Rastro que ralentiza a quien lo atraviesa; permanece 4 s (RF-93) | Sí |
+| Minas | Trampa | Siembra detrás 4 minas que explotan cuando un rival se acerca: 30 de daño y desestabilizan; en el aire quedan suspendidas. Permanecen 20 s | No |
+| Pulso electromagnético | Especial | Ralentiza un 20 % durante 3 s: en carrera, a todos los que van adelante; en batalla, a los rivales a menos de 80 u. No se suma a otra ralentización: queda la más fuerte | No |
+| Bombardeo | Especial | 8 bombas caen durante 2,5 s sobre hasta 3 rivales: en carrera, los inmediatos de adelante; en batalla, los más cercanos. 25 de daño en 6 u. Un techo o un mueble protege | No |
 
-La ráfaga no da inmunidad: cada disparo daña por separado, salvo durante la inmunidad que deja un misil (RF-19). Los efectos se adaptan a cada categoría, pero conservan función y potencia.
+El catálogo es el mismo en carrera y en batalla. La ametralladora no da inmunidad: cada disparo daña por separado, salvo durante la inmunidad que deja otra arma (RF-19). Los efectos se adaptan a cada categoría, pero conservan función y potencia.
 
 ### 5.4 Probabilidad según posición
 
@@ -241,13 +242,26 @@ Con menos participantes, las franjas se escalan en proporción. En línea, el se
 | Carrera rápida | Una pista, hasta 16 participantes | Sí | Sí | MVP |
 | Copa | 4 pistas con puntos acumulados | Sí | Privada | 1.0 |
 | Contrarreloj | Sin rivales ni powerups, contra el fantasma propio | Sí | Tablas de tiempos | 1.0 |
-| Batalla | Arena de 4 minutos; gana quien logra más desarmes | Sí | Sí | 1.0 |
+| Batalla | Todos contra todos en una arena, sin reapariciones; gana el último en pie (6.1) | Sí | Sí | 1.0 |
 | Eventos de temporada | Reglas especiales por tiempo limitado | Sí | Sí | Post |
 | Clasificatoria | Emparejamiento por rango | No | Sí | Post |
 
 **Puntos de Copa, de 1.º a 8.º:** 10, 8, 6, 5, 4, 3, 2, 1. Los empates se resuelven por la mejor posición en la última carrera.
 
 **Fin de carrera.** Cuando llega el primero comienza una cuenta de 30 segundos. Quienes no lleguen se ordenan según la distancia recorrida.
+
+### 6.1 Batalla
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-101 | Hay una arena por escenario: el mismo ambiente, con sus muebles y objetos, sin pista, guía, saltos ni puntos de control. | 1.0 |
+| RF-102 | Los vehículos circulan libremente por todo el escenario; solo los limitan sus bordes y los objetos. Hay rampas para subir a los niveles elevados. | 1.0 |
+| RF-103 | Es todos contra todos, de 2 a 16 participantes de una misma categoría. Termina cuando queda un solo vehículo o a los 4 minutos. | 1.0 |
+| RF-104 | Gana el último en pie. Los eliminados se ordenan por cuánto resistieron. Si se acaba el tiempo, los que siguen en pie se ordenan por desarmes logrados y después por menos daño. | 1.0 |
+| RF-105 | Las cápsulas aparecen en lugares aleatorios de la arena mientras se desarrolla la batalla. Al recoger una, vuelve a aparecer 1 segundo después en otro lugar aleatorio, lejos de los vehículos si hay sitio. | 1.0 |
+| RF-106 | Al empezar, los vehículos aparecen en lugares aleatorios de la arena, nunca encima de otro ni de un objeto. No hay reapariciones: el vehículo desarmado queda eliminado, y su piloto puede seguir mirando a los demás o salir. | 1.0 |
+| RF-107 | En batalla, el misil elige al rival más cercano que tenga delante (o detrás, al apuntar hacia atrás), y las probabilidades de 5.4 dependen del puesto entre los que siguen en pie. | 1.0 |
+| RF-108 | El HUD muestra vehículos en pie, desarmes logrados, tiempo restante y un plano de la arena. | 1.0 |
 
 ---
 
@@ -512,7 +526,7 @@ Verificado el 25/12/2026 mediante resúmenes de búsqueda, no en el texto comple
 
 ## 14. Criterios de aceptación principales
 
-1. **Powerups.** Dado un jugador con el inventario vacío, cuando atraviesa una cápsula, recibe un powerup, la cápsula desaparece y vuelve a los 4 segundos.
+1. **Powerups.** Dado un jugador con el inventario vacío, cuando atraviesa una cápsula, recibe un powerup, la cápsula desaparece y vuelve a los 4 segundos. En batalla vuelve en otro lugar.
 2. **Bots.** Dada una carrera con 15 bots en cualquier pista, todos la terminan sin quedar atascados de forma permanente en 100 simulaciones consecutivas.
 3. **Grupo entre tiendas.** Dado un líder en Steam y un amigo en Epic, cuando el amigo ingresa el código, aparece en el grupo y ambos entran en la misma carrera.
 4. **Desconexión.** Dado un jugador que pierde la conexión, un bot toma su vehículo; si vuelve antes de 60 segundos, recupera el control.

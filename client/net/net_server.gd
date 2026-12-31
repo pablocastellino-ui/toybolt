@@ -72,7 +72,7 @@ var _race: int = 0
 var _race_info: Dictionary = {}
 var _report: RaceReport
 var _result: PackedByteArray = PackedByteArray()
-var _glue_signature: Array = []
+var _hazard_signature: Array = []
 var _close_deadline: int = 0
 var _match_id: PackedByteArray = PackedByteArray()
 var _ticket_key: PackedByteArray = PackedByteArray()
@@ -325,7 +325,7 @@ func _resume(peer: int, link: Link, seat: NetSeat, returning: bool) -> void:
 		_hand_to_bot(seat)
 		seat.queue.clear()
 		_send(peer, NetMessages.race_start(_race_info))
-		_send(peer, NetEventCodec.encode_glues(_race, simulation.state.glues))
+		_send(peer, NetEventCodec.encode_hazards(_race, simulation.state.hazards))
 		_send(peer, NetStateCodec.encode(simulation.state, simulation.last_inputs, _race,
 				seat.id, seat.margin))
 		return
@@ -531,7 +531,7 @@ func _start_race() -> void:
 			"finish_countdown_ticks": finish_countdown_ticks, "participants": entries}
 	simulation = RaceSimulation.new(config, _world, _track)
 	_report = RaceReport.new()
-	_glue_signature = []
+	_hazard_signature = []
 	phase = Phase.RACE
 	for seat: NetSeat in seats.values():
 		seat.ready = false
@@ -563,7 +563,7 @@ func _step_race() -> void:
 			missed_inputs += seat.queue.missed - missed_before
 	_publish_events(simulation.step(inputs))
 	var finished: bool = state.phase == RaceState.Phase.FINISHED
-	_publish_glues()
+	_publish_hazards()
 	if state.tick % NetProtocol.STATE_INTERVAL == 0 or finished:
 		var shared: Dictionary = NetStateCodec.encode_shared(state, simulation.last_inputs)
 		for seat: NetSeat in seats.values():
@@ -581,13 +581,13 @@ func _publish_events(events: Array[RaceEvent]) -> void:
 	_broadcast(NetEventCodec.encode_events(_race, events))
 
 
-func _publish_glues() -> void:
+func _publish_hazards() -> void:
 	var signature: Array = []
-	for patch: GluePatch in simulation.state.glues:
+	for patch: HazardPatch in simulation.state.hazards:
 		signature.append_array([patch.get_instance_id(), patch.affected])
-	if signature != _glue_signature:
-		_glue_signature = signature
-		_broadcast(NetEventCodec.encode_glues(_race, simulation.state.glues))
+	if signature != _hazard_signature:
+		_hazard_signature = signature
+		_broadcast(NetEventCodec.encode_hazards(_race, simulation.state.hazards))
 
 
 func _finish_race() -> void:

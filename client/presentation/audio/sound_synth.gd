@@ -14,26 +14,24 @@ static func create_all() -> Dictionary[String, AudioStreamWAV]:
 		"alarm": _tones([1320.0, 990.0], 0.07),
 		"pick": _tones([990.0, 1480.0], 0.05),
 		"click": _tones([700.0], 0.03),
+		"appear": _sweep(700.0, 2100.0, 0.18, 1.0),
 		"launch": _sweep(200.0, 900.0, 0.3, 0.5),
 		"turbo": _sweep(120.0, 420.0, 0.6, 0.6),
-		"bubble": _sweep(500.0, 1100.0, 0.2, 0.0),
-		"glue": _sweep(260.0, 80.0, 0.3, 0.3),
+		"armor": _strikes([420.0, 310.0, 560.0], 0.05, 0.18),
 		"smoke": _sweep(120.0, 60.0, 0.7, 1.6),
-		"burst": _repeat(_sweep(700.0, 160.0, 0.07, 1.0), 20, 5.0 / 60.0),
+		"gun": _repeat(_sweep(240.0, 90.0, 0.06, 1.7), 20, 5.0 / 60.0),
 		"hit": _sweep(180.0, 50.0, 0.3, 0.8),
 		"bump": _sweep(130.0, 70.0, 0.1, 0.6),
-		"rubber": _wobble(320.0, 620.0, 0.22, 30.0, 0.18),
-		"boing": _wobble(260.0, 170.0, 0.25, 18.0, 0.3),
-		"snap": _sweep(900.0, 120.0, 0.12, 0.9),
-		"magnet": _wobble(160.0, 330.0, 0.5, 12.0, 0.1),
+		"cannon": _boom(95.0, 0.45, 0.5),
+		"explosion": _boom(70.0, 1.1, 1.0),
+		"whistle": _wobble(1900.0, 620.0, 0.55, 9.0, 0.02),
+		"fire": _boom(110.0, 0.7, 2.0),
+		"emp": _wobble(900.0, 120.0, 0.6, 70.0, 0.55),
+		"arm": _strikes([1800.0, 2400.0], 0.09, 0.05),
+		"flare": _sweep(2200.0, 900.0, 0.5, 1.6),
+		"jet": _sweep(180.0, 620.0, 0.35, 1.3),
 		"deflect": _wobble(1500.0, 2600.0, 0.18, 45.0, 0.15),
-		"spring": _wobble(150.0, 700.0, 0.45, 22.0, 0.35),
-		"marbles": _strikes([2100.0, 2650.0, 1900.0, 2400.0, 2900.0, 2200.0], 0.06, 0.07),
-		"clink": _strikes([2500.0, 3300.0], 0.04, 0.16),
-		"timer": _strikes([1600.0, 1100.0, 1600.0, 1100.0, 1600.0, 1100.0], 0.14, 0.035),
-		"bell": _strikes([1760.0, 1760.0, 1760.0, 1760.0, 1760.0, 1760.0], 0.07, 0.2),
 		"dash": _sweep(1500.0, 260.0, 0.22, 1.3),
-		"giant": _wobble(70.0, 210.0, 0.6, 9.0, 0.12),
 	}
 
 
@@ -87,7 +85,25 @@ static func _tones(notes: Array[float], seconds: float) -> AudioStreamWAV:
 	return _wav(samples)
 
 
-# Barrido con vibrato: goma, resorte y campo magnético.
+# Estampido: un grave que cae y una cola de ruido filtrado. noise gradúa la cola.
+static func _boom(pitch: float, seconds: float, noise: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	var length: int = int(seconds * RATE)
+	var random := RandomNumberGenerator.new()
+	random.seed = 11
+	var phase: float = 0.0
+	var rumble: float = 0.0
+	for index: int in length:
+		var weight: float = float(index) / length
+		phase += TAU * pitch * (1.0 - weight * 0.6) / RATE
+		# Pasa bajos que se cierra: el chasquido inicial se vuelve retumbo.
+		rumble += (random.randf_range(-1.0, 1.0) - rumble) * lerpf(0.6, 0.04, sqrt(weight))
+		var envelope: float = minf(1.0, index / 40.0) * pow(1.0 - weight, 2.0)
+		samples.append((sin(phase) * 0.55 * (1.0 - weight) + rumble * noise) * envelope * 0.9)
+	return _wav(samples)
+
+
+# Barrido con vibrato: silbidos y zumbidos eléctricos.
 static func _wobble(from: float, to: float, seconds: float, rate: float,
 		depth: float) -> AudioStreamWAV:
 	var samples := PackedFloat32Array()
@@ -132,7 +148,7 @@ static func _sweep(from: float, to: float, seconds: float, noise: float) -> Audi
 	return _wav(samples)
 
 
-# El mismo golpe varias veces, con la cadencia de la ráfaga.
+# El mismo golpe varias veces, con la cadencia de la ametralladora.
 static func _repeat(sound: AudioStreamWAV, times: int, seconds: float) -> AudioStreamWAV:
 	var piece: PackedByteArray = sound.data
 	piece.resize(int(seconds * RATE) * 2)

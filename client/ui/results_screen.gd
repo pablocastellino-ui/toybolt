@@ -15,6 +15,8 @@ const CROWDED_ROWS: int = 8
 
 ## Filas: position, paint, player, vehicle, seconds (negativo si no llegó) y,
 ## en línea, bot. En una partida del backend, además name y player_id (vacío en los bots).
+## En batalla, además kills y survived (segundos hasta la eliminación; negativo si sigue
+## en pie), y no se muestra seconds.
 var rows: Array[Dictionary] = []
 var audio: AudioDirector
 var repeat_text: String = "Repetir"
@@ -26,9 +28,13 @@ func _ready() -> void:
 	var content: VBoxContainer = UiStyle.package_screen(self, 1640.0 if named else 900.0)
 	if named:
 		UiStyle.compact(theme)
-	content.add_child(UiStyle.label("Resultados", 56, UiStyle.ACTION))
+	var battle: bool = not rows.is_empty() and rows[0].has("kills")
+	var won: bool = battle and rows.any(func(row: Dictionary) -> bool:
+		return row["player"] and row["position"] == 1)
+	content.add_child(UiStyle.label("Ganaste la batalla" if won else "Resultados", 56,
+			UiStyle.ACTION))
 	var table := GridContainer.new()
-	table.columns = 6 if named else 4
+	table.columns = 6 if named else 5 if battle else 4
 	table.add_theme_constant_override("h_separation", 40 if named else 60)
 	# Con muchos participantes las filas se achican para que la tabla entre en la pantalla.
 	var crowded: bool = rows.size() > CROWDED_ROWS
@@ -38,6 +44,8 @@ func _ready() -> void:
 	var titles: Array[String] = ["Puesto", "Número", "Vehículo", "Tiempo"]
 	if named:
 		titles = ["Puesto", "Número", "Jugador", "Vehículo", "Tiempo", ""]
+	elif battle:
+		titles = ["Puesto", "Número", "Vehículo", "Desarmes", "Resistió"]
 	for title: String in titles:
 		table.add_child(UiStyle.label(title, 24, UiStyle.SECONDARY))
 	for row: Dictionary in rows:
@@ -54,7 +62,12 @@ func _ready() -> void:
 			table.add_child(player)
 			you = ""
 		table.add_child(UiStyle.label(row["vehicle"] + you, size, color))
-		table.add_child(UiStyle.label(format_time(row["seconds"]), size, color))
+		if battle:
+			table.add_child(UiStyle.label(str(row["kills"]), size, color))
+			table.add_child(UiStyle.label("En pie" if row["survived"] < 0.0
+					else format_time(row["survived"]), size, color))
+		else:
+			table.add_child(UiStyle.label(format_time(row["seconds"]), size, color))
 		if named:
 			table.add_child(_actions(row))
 	var buttons := HBoxContainer.new()

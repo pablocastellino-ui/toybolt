@@ -11,10 +11,15 @@ const SPAN: float = 320.0
 const MIN_SIDE: float = 40.0
 const CEILING: float = 130.0
 const STEP: float = 4.0
+## Grilla de sondas de luz de una arena: separación y alturas sobre el piso o el mueble.
+const ARENA_SPACING: float = 45.0
+const ARENA_HEIGHTS: Array[float] = [1.5, 9.0]
 
 
 ## Cajas {"from", "to", "eye"}, en el orden en que la carrera las recorre: la salida primero.
-static func boxes(track: TrackDefinition, data: Dictionary) -> Array[Dictionary]:
+## En una arena (con world) quedan todas las zonas: no hay calzada que las elija.
+static func boxes(track: TrackDefinition, data: Dictionary,
+		world: SimWorld = null) -> Array[Dictionary]:
 	var ground: Array = data["ground"]["rect"]
 	var whole := Rect2(ground[0], ground[1], ground[2] - ground[0], ground[3] - ground[1])
 	var open: Array[Rect2] = [whole]
@@ -43,7 +48,48 @@ static func boxes(track: TrackDefinition, data: Dictionary) -> Array[Dictionary]
 				maxf(0.0, MIN_SIDE - area.size.y) * 0.5, maxf(0.0, MIN_SIDE - area.size.x) * 0.5,
 				maxf(0.0, MIN_SIDE - area.size.y) * 0.5)
 		zones.append_array(_split(grown, Probes.FLOOR, CEILING))
-	return _used(track, zones)
+	return _open(zones, world) if track.is_arena() else _used(track, zones)
+
+
+## Lugares de las sondas de luz de una arena: en grilla sobre todo el rectángulo, sobre el
+## piso y sobre los muebles, salteando lo que queda dentro de un sólido.
+static func arena_points(track: TrackDefinition, world: SimWorld) -> PackedVector3Array:
+	var result := PackedVector3Array()
+	var area: Rect2 = track.arena
+	var columns: int = ceili(area.size.x / ARENA_SPACING)
+	var rows: int = ceili(area.size.y / ARENA_SPACING)
+	for column: int in columns + 1:
+		for row: int in rows + 1:
+			var at: Vector2 = area.position + area.size \
+					* Vector2(float(column) / columns, float(row) / rows)
+			var floors: Array[float] = [0.0]
+			var top: SimHit = world.raycast(Vector3(at.x, 70.0, at.y), Vector3(at.x, 4.0, at.y))
+			if top.hit and top.normal.y > 0.9:
+				floors.append(top.position.y)
+			for base: float in floors:
+				for height: float in ARENA_HEIGHTS:
+					var spot := Vector3(at.x, base + height, at.y)
+					if not world.overlap_sphere(spot, 0.5).hit:
+						result.append(spot)
+	return result
+
+
+# Captura sobre el centro de cada zona, o al lado si allí hay un objeto.
+static func _open(zones: Array[AABB], world: SimWorld) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for zone: AABB in zones:
+		var surface: float = 0.0 if zone.position.y <= Probes.FLOOR \
+				else zone.position.y + Probes.BLEND
+		var eye: Vector3 = zone.get_center()
+		eye.y = minf(surface + Probes.EYE, zone.end.y - 3.0)
+		for turn: int in 25:
+			var shift := Vector3(turn % 5 - 2, 0.0, turn / 5 - 2) * 24.0 if turn > 0 \
+					else Vector3.ZERO
+			if zone.has_point(eye + shift) and not world.overlap_sphere(eye + shift, 6.0).hit:
+				eye += shift
+				break
+		result.append({"from": zone.position, "to": zone.end, "eye": eye})
+	return result
 
 
 # Lo que queda de `area` al quitarle `hole`: hasta cuatro rectángulos.

@@ -1,6 +1,6 @@
 extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
-## Argumentos tras "--": --track=ID --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
+## Argumentos tras "--": --track=ID (una arena implica batalla) --mode=battle --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
 ## --quality=low|medium|high --category=ground|air|space --no-hud --tour (recorre el trazado sin seguir a un auto)
 ## --view=X,Y,Z,X,Y,Z (cámara fija: posición y punto al que mira)
 ## --powerups (detiene la carrera, monta escenas con los powerups, las captura en --out y termina)
@@ -46,7 +46,10 @@ func _ready() -> void:
 		if argument.begins_with("--out="):
 			_out = argument.trim_prefix("--out=")
 		elif argument.begins_with("--track="):
-			options.track_id = argument.trim_prefix("--track=")
+			if not options.choose_track(argument.trim_prefix("--track=")):
+				push_warning("Pista desconocida: %s" % argument)
+		elif argument == "--mode=battle":
+			options.set_mode(RaceConfig.Mode.BATTLE)
 		elif argument.begins_with("--seconds="):
 			_seconds = argument.trim_prefix("--seconds=").to_float()
 		elif argument.begins_with("--paint="):
@@ -121,7 +124,7 @@ func _process(delta: float) -> void:
 		_report()
 
 
-## Los seis powerups y el misil hacia atrás sobre un estado fijo: solo cambia lo que se dibuja.
+## Las armas sobre un estado fijo: solo cambia lo que se dibuja.
 func _stage() -> void:
 	_race.set_physics_process(false)
 	var source: RaceSource = _race.source
@@ -134,80 +137,87 @@ func _stage() -> void:
 			rivals.append(vehicle)
 	var start: float = player.track_offset
 	state.missiles.clear()
-	state.glues.clear()
+	state.hazards.clear()
 
-	# Todos juntos: imán, gigante, reloj, resorte, banda y canicas.
+	# Bengalas, blindaje, pulso, propulsor, obús, bomba, trazadora, minas y napalm.
 	_park(player, start, 0.0)
 	_park(rivals[0], start + 20.0, -3.0)
 	_park(rivals[1], start + 17.0, 4.5)
-	_park(rivals[2], start + 9.0, 5.0)
-	_park(rivals[3], start + 8.0, -5.0)
+	_park(rivals[2], start + 11.0, 4.0)
+	_park(rivals[3], start + 9.0, -4.5)
 	for index: int in range(4, rivals.size()):
 		_park(rivals[index], start - 40.0 - index * 5.0, 0.0)
-	rivals[0].magnet_ticks = 600
-	rivals[1].giant_ticks = 600
-	_clock(rivals[2])
-	for index: int in 6:
-		var patch := GluePatch.new()
-		patch.owner_id = rivals[3].id
-		patch.powerup = _index_of(&"marbles")
-		patch.position = _spot(player.category, start + 5.0 + index * 0.9,
-				-1.6 + (index % 2) * 1.6 + index * 0.25)
-		state.glues.append(patch)
-	var band := MissileState.new()
-	band.id = 900
-	band.powerup = _index_of(&"rubber_band")
-	band.position = _spot(player.category, start + 6.0, 2.2)
-	band.direction = source.track.direction_at(start + 6.0)
-	state.missiles.append(band)
-	player.inventory = PackedInt32Array([_index_of(&"rubber_band"), _index_of(&"marbles")])
+	rivals[0].flare_ticks = 600
+	rivals[1].armor_ticks = 600
+	_slow(rivals[2])
+	for index: int in 4:
+		_trap(&"mines", rivals[3].id, player.category, start + 5.0 + (index % 2) * 2.0,
+				-3.0 + index * 1.3, 100)
+	_trap(&"napalm", rivals[0].id, player.category, start + 14.0, 0.0, 100)
+	_shot(900, &"cannon", _spot(player.category, start + 7.0, 2.0),
+			source.track.direction_at(start + 7.0))
+	_shot(902, &"machine_gun", _spot(player.category, start + 6.0, -1.0),
+			source.track.direction_at(start + 6.0))
+	_shot(903, &"airstrike", _spot(player.category, start + 13.0, -3.0) + Vector3.UP * 5.0,
+			Vector3.DOWN)
+	player.inventory = PackedInt32Array([_index_of(&"cannon"), _index_of(&"mines")])
 	await _wait(1.5)
-	_race._vehicles.spring(rivals[3].id)
-	await _wait(0.14)
-	await _save("01_todos")
+	_race._vehicles.jump(rivals[3].id)
+	await _wait(0.1)
+	await _save("01_armas")
+	_race._vehicles.pulse(rivals[0].id)
+	await _wait(0.2)
+	await _save("02_pulso")
 
-	# Imán y pila a la vez, el propio frenado por el reloj y un misil que llega de frente.
-	state.glues.clear()
+	# Blindaje y cohete propios, frenado por el pulso, y un misil que llega de frente.
+	state.hazards.clear()
 	state.missiles.clear()
-	player.magnet_ticks = 600
+	player.flare_ticks = 600
 	player.turbo_ticks = 600
-	_clock(player)
-	player.inventory = PackedInt32Array([_index_of(&"magnet"), _index_of(&"kitchen_timer")])
-	var missile := MissileState.new()
-	missile.id = 901
-	missile.powerup = _index_of(&"cork_missile")
+	player.armor_ticks = 600
+	_slow(player)
+	player.inventory = PackedInt32Array([_index_of(&"airstrike"), _index_of(&"emp")])
+	var missile: MissileState = _shot(901, &"guided_missile",
+			_spot(player.category, start + 16.0, 0.0), -source.track.direction_at(start + 16.0))
 	missile.target_id = player.id
 	missile.backward = true
-	missile.position = _spot(player.category, start + 22.0, 0.0)
-	missile.direction = -source.track.direction_at(start + 22.0)
-	state.missiles.append(missile)
 	await _wait(0.8)
-	_race._events.handle([RaceEvent.new(state.tick, RaceEvent.Type.MISSILE_DEFLECTED, player.id,
-			_spot(player.category, start + 5.0, 2.0), 901, rivals[0].id)])
-	await _wait(0.07)
-	await _save("02_iman_reloj_misil")
+	await _save("03_blindaje_misil")
 
-	# El propio gigante, con la cámara alejada.
+	# Explosiones de obús y bomba, chispas del blindaje y napalm de cerca.
 	state.missiles.clear()
-	player.magnet_ticks = 0
-	player.turbo_ticks = 0
+	player.flare_ticks = 0
+	player.armor_ticks = 0
 	player.slow_ticks = 0
-	player.giant_ticks = 600
-	player.bubble_ticks = 600
-	rivals[1].giant_ticks = 0
-	player.inventory = PackedInt32Array([_index_of(&"giant"), _index_of(&"spring")])
-	await _wait(1.5)
-	await _save("03_gigante_propio")
-
-	# El resorte del jugador.
-	player.giant_ticks = 0
-	player.bubble_ticks = 0
-	await _wait(1.0)
-	_race._vehicles.spring(player.id)
-	player.position.y += 3.0
-	await _wait(0.16)
-	await _save("04_resorte")
+	_trap(&"napalm", rivals[0].id, player.category, start + 8.0, 3.0, 200)
+	await _wait(0.5)
+	_race._events.handle([RaceEvent.new(state.tick, RaceEvent.Type.EXPLOSION, rivals[0].id,
+			_spot(player.category, start + 14.0, -2.0), 0, -1, &"airstrike"),
+			RaceEvent.new(state.tick, RaceEvent.Type.HIT_ABSORBED, player.id, player.position)])
+	await _wait(0.12)
+	await _save("04_explosion")
 	get_tree().quit()
+
+
+func _trap(id: StringName, owner_id: int, category: VehicleState.Category, offset: float,
+		side: float, age: int) -> void:
+	var patch := HazardPatch.new()
+	patch.owner_id = owner_id
+	patch.powerup = _index_of(id)
+	patch.position = _spot(category, offset, side)
+	patch.age_ticks = age
+	_race.source.state.hazards.append(patch)
+
+
+func _shot(number: int, id: StringName, at: Vector3, direction: Vector3) -> MissileState:
+	var shot := MissileState.new()
+	shot.id = number
+	shot.owner_id = _race.source.player_id
+	shot.powerup = _index_of(id)
+	shot.position = at
+	shot.direction = direction
+	_race.source.state.missiles.append(shot)
+	return shot
 
 
 ## Coloca un vehículo quieto a `side` unidades del centro de la pista.
@@ -228,10 +238,10 @@ func _spot(category: VehicleState.Category, offset: float, side: float) -> Vecto
 			else tuning.ride_height)
 
 
-func _clock(vehicle: VehicleState) -> void:
+func _slow(vehicle: VehicleState) -> void:
 	vehicle.slow_ticks = 600
 	vehicle.slow_factor = _race.source.config.powerups[
-			_index_of(&"kitchen_timer")].speed_factor
+			_index_of(&"emp")].speed_factor
 
 
 func _index_of(id: StringName) -> int:

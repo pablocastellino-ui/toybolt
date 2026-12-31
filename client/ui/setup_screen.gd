@@ -1,5 +1,5 @@
 extends Control
-## Preparación de la carrera de un jugador: pista, vehículo con sus estadísticas, bots y color.
+## Preparación de un jugador: modo, pista o arena, vehículo con sus estadísticas, bots y color.
 
 signal race_requested
 signal closed
@@ -20,18 +20,22 @@ var _bars: Array[ProgressBar] = []
 var _values: Array[Label] = []
 var _swatch: ColorRect
 var _race: Button
+var _track: Selector
+var _tracks: Array[String] = []
 
 
 func _ready() -> void:
 	var content: VBoxContainer = UiStyle.package_screen(self, 700.0)
+	# Con el selector de modo, así queda margen arriba y abajo.
+	content.add_theme_constant_override("separation", 12)
 	content.add_child(UiStyle.label("Un jugador", 56, UiStyle.ACTION))
-	# La de prueba solo aparece si se eligió por línea de comandos.
-	var tracks: Array[String] = TrackRegistry.playable()
-	if not tracks.has(options.track_id):
-		tracks.append(options.track_id)
-	_selector(content, "Pista", tracks.map(TrackRegistry.title),
-			tracks.find(options.track_id)).changed.connect(
-			func(index: int) -> void: options.track_id = tracks[index])
+	# El orden es el de RaceConfig.Mode.
+	_selector(content, "Modo", ["Carrera", "Batalla"], options.mode).changed.connect(
+			func(index: int) -> void:
+				options.set_mode(index as RaceConfig.Mode)
+				_show_mode())
+	_track = _selector(content, "Pista", [""], 0)
+	_track.changed.connect(func(index: int) -> void: options.track_id = _tracks[index])
 	# El orden es el de VehicleState.Category.
 	var category: Selector = _selector(content, "Categoría", ["Auto", "Avión", "Nave"],
 			options.category)
@@ -58,7 +62,6 @@ func _ready() -> void:
 	_swatch.custom_minimum_size = Vector2(0, 16)
 	content.add_child(_swatch)
 	_race = Button.new()
-	_race.text = "Correr"
 	_race.custom_minimum_size = Vector2(0, 76)
 	_race.add_theme_font_size_override("font_size", 40)
 	UiStyle.primary(_race)
@@ -75,7 +78,20 @@ func _ready() -> void:
 			"Flechas o cruceta: elegir y cambiar.  Enter o A: confirmar.", 22, UiStyle.SECONDARY))
 	_show_stats()
 	_show_color()
+	_show_mode()
 	UiStyle.focus_later(_race)
+
+
+## La lista de pistas y el botón siguen al modo.
+func _show_mode() -> void:
+	_tracks = TrackRegistry.arenas() if options.is_battle() else TrackRegistry.playable()
+	# La de prueba solo aparece si se eligió por línea de comandos.
+	if not _tracks.has(options.track_id):
+		_tracks.append(options.track_id)
+	_track.title = "Arena" if options.is_battle() else "Pista"
+	_track.options = PackedStringArray(_tracks.map(TrackRegistry.title))
+	_track.show_index(_tracks.find(options.track_id))
+	_race.text = "Batallar" if options.is_battle() else "Correr"
 
 
 func _unhandled_input(event: InputEvent) -> void:

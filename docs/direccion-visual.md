@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.10 (borrador para revisión) |
-| Fecha | 29/12/2026 |
+| Versión | 0.11 (borrador para revisión) |
+| Fecha | 30/12/2026 |
 | Documentos base | [Especificación funcional](especificacion-funcional.md) (RF-79 a RF-84), [especificación técnica](especificacion-tecnica.md) (DT-08) |
 
 Define la paleta y las referencias del acabado **juguete realista**. Los colores son puntos de partida: se confirman con la prueba P5.
@@ -57,7 +57,8 @@ Cada tipo tiene un color **y** una forma. El color nunca es el único dato (RF-7
 | Reparación | `#54BAA6` | Cruz |
 
 - La cápsula de powerup es de máquina expendedora: mitad superior transparente, mitad inferior tinta y aro crema. Adentro lleva un papel plegado, porque su contenido se decide al recogerla. La mitad tinta la recorta sobre los fondos claros (RF-81). La de reparación usa su color y su cruz.
-- Los demás powerups también son objetos reconocibles: banda de goma roja en ocho, canicas de vidrio con veta, imán de herradura sobre el techo con aros azules que se alejan, resorte metálico bajo el vehículo y temporizador de cocina junto a cada afectado. El gigante duplica el modelo desde las ruedas y la cámara se aleja a 1,5x.
+- Las armas son bélicas, a la escala del vehículo: metal pintado en verde oliva y gris mate, franjas amarillas de peligro, latón y cobre. No llevan marcas ni insignias reales ni copian un arma concreta.
+- La mina lleva un LED rojo que titila y la bomba marca en rojo el lugar donde va a caer, para poder esquivarlas (RF-81).
 - Los iconos llevan contorno crema `#F6EFE0` sobre fondos oscuros y contorno tinta `#1B2430` sobre fondos claros. La trampa lo necesita siempre en el HUD.
 - Los peligros del escenario se anuncian con franjas amarillas `#F7C019` y tinta `#1B2430`.
 
@@ -199,21 +200,24 @@ Es un cálculo sobre colores planos. La luz y los reflejos de cada pista los mod
 
 El daño visible no cambia la forma de colisión ni el manejo. El humo no debe tapar la vista de quien va detrás (RF-81).
 
-**Efectos (RF-84).** Son de estilo realista: explosiones, fuego, chispas, humo, polvo, espuma y restos se ven, iluminan y mueven como los reales, a la escala de la miniatura. No se usan formas geométricas simples, contornos ni colores planos de caricatura. El color de señal (sección 3) queda en el objeto que causa el efecto, como el pegamento violeta, y no tiñe chispas, fuego ni humo. La legibilidad a alta velocidad se logra con contraste y duración (RF-81). Los destellos respetan el ajuste de RF-75.
+**Efectos (RF-84).** Son de estilo realista: explosiones, fuego, chispas, humo, polvo, espuma y restos se ven, iluminan y mueven como los reales, a la escala de la miniatura. No se usan formas geométricas simples, contornos ni colores planos de caricatura. El color de señal (sección 3) queda en el objeto que causa el efecto, como el LED de la mina, y no tiñe chispas, fuego ni humo. La legibilidad a alta velocidad se logra con contraste y duración (RF-81). Los destellos respetan el ajuste de RF-75.
 
 | Momento | Aspecto |
 |---|---|
 | Cápsula recogida | Cascos, aro y papelitos; en color de reparación si corresponde |
 | Choque e impacto | Chispas incandescentes finas, que pasan de blanco amarillento a naranja y rojo oscuro; si fue un misil, además explosión pequeña con fuego, humo y polvo |
-| Burbuja | Película de jabón con canto irisado y centro limpio, para ver el vehículo |
-| Burbuja rota | La película se rompe en retazos, gotitas y niebla breve |
-| Pegamento (autos) | Charco con borde claro; salpica gotas al pisarlo |
-| Estela de humo (aviones y naves) | Fila de nubes negras y densas que se agrandan y se disipan |
-| Ráfaga (aviones y naves) | Bolitas amarillas brillantes, estiradas hacia atrás; chispas al impactar |
+| Blindaje | Placas de acero con bulones alrededor del vehículo, que dejan ver el modelo |
+| Blindaje roto | Chispas y placas que saltan |
+| Napalm (autos) | Mancha quemada con llamas bajas y humo |
+| Cortina de humo (aviones y naves) | Fila de nubes negras y densas que se agrandan y se disipan |
+| Ametralladora | Trazadoras amarillas a naranjas, estiradas hacia atrás; fogonazo en la boca y chispas al impactar |
 | Camino de regreso | Cinta rosa con flechas que corren hacia la pista y columna rosa en el destino; nunca celeste, que es la guía |
 | Esquiva (naves) | Soplido blanco azulado hacia el lado contrario e inclinación breve |
-| Misil roto | Migas de corcho |
-| Turbo | Pila sobre el techo o el ala, con chisporroteo corto |
+| Misil, obús, mina y bomba | Explosión con fuego, humo y polvo, del tamaño de su radio de daño |
+| Contramedidas | Bengalas incandescentes que salen a los costados y dejan humo |
+| Propulsor de salto | Chorro breve hacia abajo |
+| Pulso electromagnético | Onda celeste que se expande y arcos eléctricos en los afectados |
+| Cohete impulsor | Cohete con abrazaderas sobre el techo o el ala, con llama corta |
 | Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas (solo autos), tornillos y arandelas |
 
 **Personas.** No aparecen. Se sugieren con voces lejanas, sombras y objetos recién usados.

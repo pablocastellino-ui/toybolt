@@ -7,6 +7,8 @@ const RESPAWN_HOLD_SECONDS: float = 0.4
 var autopilot: bool = false
 
 var _respawn_held: float = 0.0
+## Decisiones del piloto automático entre pasos, en las arenas.
+var _memory: BotMemory = BotMemory.new()
 
 
 ## source es la carrera (race_source.gd); tick, el paso al que corresponde.
@@ -15,6 +17,9 @@ func read(source: RefCounted, delta: float, tick: int) -> VehicleInput:
 	if autopilot:
 		var config: RaceConfig = source.config
 		var vehicle: VehicleState = state.vehicles[source.player_id]
+		# Sin curva que seguir, conduce como un bot y usa lo que lleva cuando conviene.
+		if source.track.is_arena():
+			return BotArena.autopilot(vehicle, state, config, source.track, source.world, _memory)
 		var automatic: VehicleInput = PathFollower.drive(vehicle,
 				config.tuning_for(vehicle.category),
 				config.participants[vehicle.id].stats, source.track)

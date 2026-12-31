@@ -15,11 +15,11 @@ const RIVAL_VELOCITY_LIMIT: float = 8.0
 const CONTACT_DISTANCE: float = 8.0
 const MAX_STEPS_PER_UPDATE: int = 30
 ## Contadores que, si difieren, obligan a repetir.
-const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"bubble_ticks",
+const COUNTERS: Array[StringName] = [&"drift_ticks", &"turbo_ticks", &"armor_ticks",
 	&"slow_ticks", &"respawn_ticks", &"immunity_ticks", &"integrity", &"inventory",
 	&"finish_tick", &"checkpoints_passed", &"use_held", &"bump_ticks", &"air_ticks",
 	&"bounce_ticks", &"flight_level", &"pitch_held", &"must_return", &"stagger_ticks", &"smoke_ticks",
-	&"burst_ticks", &"tilt_ticks", &"falling", &"magnet_ticks", &"giant_ticks",
+	&"gun_ticks", &"tilt_ticks", &"falling", &"flare_ticks", &"strike_ticks",
 	&"dash_ticks"]
 
 var config: RaceConfig
@@ -162,8 +162,8 @@ func _reconcile() -> void:
 				_correct_rival(vehicle, tick)
 		_movables.correct(state.movables, server.movables, tick, state.tick, stats)
 		_correct_own(tick)
-		state.glues = _props.glues_at(server.glues, _client.server_tick, state.tick,
-				state.glues)
+		state.hazards = _props.hazards_at(server.hazards, _client.server_tick, state.tick,
+				state.hazards)
 	state.missiles = _props.missiles_at(_server_missiles, tick, state.tick)
 
 
@@ -183,7 +183,7 @@ func _snap(tick: int) -> void:
 	state.phase = _phase_at(tick)
 	_movables.reset(state.movables, _client.state.movables, tick)
 	_props.forget_after(tick)
-	state.glues = _props.glues_at(_client.state.glues, _client.server_tick, tick)
+	state.hazards = _props.hazards_at(_client.state.hazards, _client.server_tick, tick)
 
 
 func _correct_own(tick: int) -> void:
@@ -199,7 +199,7 @@ func _correct_own(tick: int) -> void:
 	var vehicle: VehicleState = server.duplicate_state()
 	_history.put(tick, vehicle)
 	_props.forget_after(tick)
-	var glues: Array[GluePatch] = _props.glues_at(_client.state.glues, _client.server_tick, tick)
+	var hazards: Array[HazardPatch] = _props.hazards_at(_client.state.hazards, _client.server_tick, tick)
 	for step: int in range(tick + 1, state.tick + 1):
 		var others: Array[VehicleState] = []
 		for id: int in state.vehicles.size():
@@ -212,7 +212,7 @@ func _correct_own(tick: int) -> void:
 		if step > config.countdown_ticks:
 			NetPredictionStep.collide(others, own_id, config, world, step, false)
 			_replay_movables(vehicle, step)
-			_own_effects(others, glues, step, false)
+			_own_effects(others, hazards, step, false)
 		_history.put(step, vehicle)
 	state.vehicles[own_id] = vehicle
 	var shift: float = old.position.distance_to(vehicle.position)
@@ -261,8 +261,6 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 			entry.position += moved
 			entry.linear_velocity += change
 			entry.rotation = (turn * entry.rotation).normalized()
-			# El tamaño cambia contra qué choca la repetición del propio.
-			entry.giant_ticks = maxi(0, fresh.giant_ticks - (step - tick))
 	var current: VehicleState = fresh.duplicate_state()
 	_history.put(tick, fresh)
 	if ahead == 0:
@@ -274,10 +272,10 @@ func _propagate(predicted: VehicleState, fresh: VehicleState, old: VehicleState,
 	current.rotation = base.rotation
 	current.track_offset = base.track_offset
 	current.turbo_ticks = maxi(0, fresh.turbo_ticks - ahead)
-	current.bubble_ticks = maxi(0, fresh.bubble_ticks - ahead)
+	current.armor_ticks = maxi(0, fresh.armor_ticks - ahead)
 	current.slow_ticks = maxi(0, fresh.slow_ticks - ahead)
-	current.magnet_ticks = maxi(0, fresh.magnet_ticks - ahead)
-	current.giant_ticks = maxi(0, fresh.giant_ticks - ahead)
+	current.flare_ticks = maxi(0, fresh.flare_ticks - ahead)
+	current.strike_ticks = maxi(0, fresh.strike_ticks - ahead)
 	current.dash_ticks = signi(fresh.dash_ticks) * maxi(0, absi(fresh.dash_ticks) - ahead)
 	return current
 
@@ -341,7 +339,7 @@ func _step() -> void:
 				_contact_until = tick + NetEventFilter.WINDOW
 				_show(event)
 		_step_movables(tick)
-		_own_effects(state.vehicles, state.glues, tick, true)
+		_own_effects(state.vehicles, state.hazards, tick, true)
 		for vehicle: VehicleState in state.vehicles:
 			if vehicle.id != own_id:
 				_progress(vehicle, tick)
@@ -392,9 +390,9 @@ func _move_own(vehicle: VehicleState, tick: int) -> void:
 	NetPredictionStep.move_own(vehicle, _input_at(tick), config, world, track)
 
 
-# Powerups propios, pegamento y progreso, en el orden del servidor. Los hechos solo
+# Powerups propios, trampas y progreso, en el orden del servidor. Los hechos solo
 # se muestran en los pasos nuevos.
-func _own_effects(vehicles: Array[VehicleState], glues: Array[GluePatch], tick: int,
+func _own_effects(vehicles: Array[VehicleState], hazards: Array[HazardPatch], tick: int,
 		live: bool) -> void:
 	var vehicle: VehicleState = vehicles[own_id]
 	var input: VehicleInput = _input_at(tick)
@@ -406,17 +404,17 @@ func _own_effects(vehicles: Array[VehicleState], glues: Array[GluePatch], tick: 
 	var events: Array[RaceEvent] = []
 	PowerupSystem.use(temp, config, track, world, vehicle, input, events)
 	PowerupSystem.emit(temp, config, world, vehicle)
-	if not temp.missiles.is_empty() or not temp.glues.is_empty():
-		_props.add(tick, temp.missiles, temp.glues)
+	if not temp.missiles.is_empty() or not temp.hazards.is_empty():
+		_props.add(tick, temp.missiles, temp.hazards)
 		if live:
 			state.missiles.append_array(temp.missiles)
-		glues.append_array(temp.glues)
-	# Solo el propio puede pegarse: el resto lo decide el servidor.
+		hazards.append_array(temp.hazards)
+	# Solo el propio se frena: el daño, las minas y el resto los decide el servidor.
 	var alone := RaceState.new()
 	alone.tick = tick
 	alone.vehicles = [vehicle]
-	alone.glues = glues
-	Glue.step(alone, config, events)
+	alone.hazards = hazards
+	Hazards.step(alone, config, events)
 	var progress: Array[RaceEvent] = []
 	RaceProgress.update(temp, config, track, vehicle, progress)
 	if not live:

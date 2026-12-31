@@ -11,10 +11,8 @@ const SWEEP_STEP: float = 0.8
 const LEVEL_GAP: float = 2.0
 ## Giro del rumbo por cada u/s de cierre en un golpe de ala (rad).
 const WING_YAW_PER_SPEED: float = 0.004
-## Más lejos que esto dos vehículos no pueden tocarse en un paso, ni gigantes ni con turbo.
+## Más lejos que esto dos vehículos no pueden tocarse en un paso, ni con turbo.
 const FAR: float = 20.0
-## Cuánto pesa de más un gigante.
-const GIANT_MASS: float = 4.0
 
 
 ## Contacto más profundo entre dos vehículos.
@@ -100,16 +98,14 @@ static func resolve(state: RaceState, config: RaceConfig, world: SimWorld,
 
 ## Si pueden haberse tocado en este paso.
 static func near(a: VehicleState, b: VehicleState, config: RaceConfig) -> bool:
-	var reach: float = _extent(config.tuning_for(a.category)) * a.size() \
-			+ _extent(config.tuning_for(b.category)) * b.size() \
+	var reach: float = _extent(config.tuning_for(a.category)) \
+			+ _extent(config.tuning_for(b.category)) \
 			+ (a.linear_velocity - b.linear_velocity).length() * SimClock.TICK_DELTA
 	return a.position.distance_squared_to(b.position) <= reach * reach
 
 
 static func mass_of(vehicle: VehicleState, config: RaceConfig) -> float:
-	var own: float = config.tuning_for(vehicle.category) \
-			.mass_for(config.participants[vehicle.id].stats)
-	return own * GIANT_MASS if vehicle.giant_ticks > 0 else own
+	return config.tuning_for(vehicle.category).mass_for(config.participants[vehicle.id].stats)
 
 
 # Distancia máxima del centro a cualquier punto del volumen.
@@ -143,24 +139,22 @@ static func _contact(a: VehicleState, b: VehicleState, config: RaceConfig,
 	var at_a: Vector3 = a.position + offset
 	var axis_a: Vector3 = body_axis(a, tuning_a)
 	var axis_b: Vector3 = body_axis(b, tuning_b)
-	var size_a: float = a.size()
-	var size_b: float = b.size()
 	var best := Contact.new()
 	for end_a: float in [-1.0, 1.0]:
 		for end_b: float in [-1.0, 1.0]:
 			_consider(best, at_a + axis_a * end_a, b.position + axis_b * end_b,
-					tuning_a.body_radius * size_a, tuning_b.body_radius * size_b)
+					tuning_a.body_radius, tuning_b.body_radius)
 	var wing_a: PackedVector3Array = wing_segment(a, tuning_a, at_a)
 	var wing_b: PackedVector3Array = wing_segment(b, tuning_b, b.position)
 	if not wing_a.is_empty():
 		_segments(best, wing_a[0], wing_a[1], b.position - axis_b, b.position + axis_b,
-				tuning_a.wing_radius * size_a, tuning_b.body_radius * size_b)
+				tuning_a.wing_radius, tuning_b.body_radius)
 	if not wing_b.is_empty():
 		_segments(best, at_a - axis_a, at_a + axis_a, wing_b[0], wing_b[1],
-				tuning_a.body_radius * size_a, tuning_b.wing_radius * size_b)
+				tuning_a.body_radius, tuning_b.wing_radius)
 	if not wing_a.is_empty() and not wing_b.is_empty():
 		_segments(best, wing_a[0], wing_a[1], wing_b[0], wing_b[1],
-				tuning_a.wing_radius * size_a, tuning_b.wing_radius * size_b)
+				tuning_a.wing_radius, tuning_b.wing_radius)
 	if best.depth <= 0.0:
 		return null
 	# En el mismo nivel los aviones se apartan de costado: un ala sobre el fuselaje
@@ -175,7 +169,7 @@ static func _contact(a: VehicleState, b: VehicleState, config: RaceConfig,
 
 ## Del centro al extremo delantero del eje del cuerpo.
 static func body_axis(vehicle: VehicleState, tuning: VehicleTuning) -> Vector3:
-	return -Basis(vehicle.rotation).z * (tuning.body_half_length * vehicle.size())
+	return -Basis(vehicle.rotation).z * tuning.body_half_length
 
 
 ## Extremos del eje de la cápsula del ala; vacío si no tiene alas.
@@ -184,9 +178,8 @@ static func wing_segment(vehicle: VehicleState, tuning: VehicleTuning,
 	if tuning.wing_half_span <= 0.0:
 		return PackedVector3Array()
 	var basis := Basis(vehicle.rotation)
-	var size: float = vehicle.size()
-	var root: Vector3 = at + basis * tuning.wing_offset * size
-	var span: Vector3 = basis.x * ((tuning.wing_half_span - tuning.wing_radius) * size)
+	var root: Vector3 = at + basis * tuning.wing_offset
+	var span: Vector3 = basis.x * (tuning.wing_half_span - tuning.wing_radius)
 	return PackedVector3Array([root - span, root + span])
 
 
@@ -224,7 +217,7 @@ static func _wing_turn(vehicle: VehicleState, tuning: VehicleTuning, point: Vect
 	if tuning.wing_half_span <= 0.0:
 		return 0.0
 	var side: float = (point - vehicle.position).dot(Basis(vehicle.rotation).x)
-	if absf(side) <= tuning.body_radius * vehicle.size():
+	if absf(side) <= tuning.body_radius:
 		return 0.0
 	return signf(side) * closing * WING_YAW_PER_SPEED
 

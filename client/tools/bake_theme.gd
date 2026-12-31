@@ -10,6 +10,7 @@ const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd"
 const Materials: GDScript = preload("res://presentation/theme_materials.gd")
 const ReflectionProbes: GDScript = preload("res://tools/reflection_probes.gd")
 const ThemeProbes: GDScript = preload("res://tools/theme_probes.gd")
+const ArenaRamps: GDScript = preload("res://content/tracks/arena_ramps.gd")
 const RoadClearance: GDScript = preload("res://tools/road_clearance.gd")
 
 ## Unidades por téxel del mapa de luz, por comienzo del nombre del modelo. El primero que
@@ -29,6 +30,8 @@ const SCATTER_CELL: float = 110.0
 ## Relleno horneado bajo los muebles por los que pasa la calzada: sin él queda casi negra.
 const UNDER_SPACING: float = 60.0
 const UNDER_RANGE: float = 80.0
+## En las arenas van en grilla bajo todo el mueble.
+const ARENA_UNDER_SPACING: float = 90.0
 const UNDER_ENERGY: float = 2.2
 ## Al aire libre entra luz por los costados.
 const UNDER_ENERGY_OUTDOORS: float = 1.2
@@ -74,7 +77,7 @@ func _initialize() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--track="):
 			id = argument.trim_prefix("--track=")
-	if not TrackRegistry.has(id) or not FileAccess.file_exists(ThemedTrack.data_path(id)):
+	if not (TrackRegistry.has(id) or TrackRegistry.is_arena(id)) or not FileAccess.file_exists(ThemedTrack.data_path(id)):
 		printerr("Uso: -- --track=ID de una pista temática")
 		quit(2)
 		return
@@ -92,6 +95,7 @@ func _initialize() -> void:
 	_add_ground()
 	_add_patches()
 	_add_decks()
+	_add_ramps()
 	_add_platforms_and_jumps()
 	_add_supports()
 	_add_objects()
@@ -368,6 +372,9 @@ func _add_decks() -> void:
 	var step: float = track.length() / count
 	var half: float = track.half_width
 	var styles: Array = _data.get("deck_styles", [])
+	# La arena no tiene calzada que sostener.
+	if track.is_arena():
+		return
 	var parts: Dictionary = {}
 	for index: int in count:
 		var from: float = index * step
@@ -399,6 +406,27 @@ func _add_decks() -> void:
 					rim.darkened(0.3), units)
 	for key: String in parts:
 		_add_part(parts[key][1], parts[key][0], "tablero_" + key, DECK_TEXEL)
+
+
+# Rampas de una arena (RF-102), con el aspecto del primer tablero del ambiente.
+func _add_ramps() -> void:
+	var ramps: Array = _data.get("ramps", [])
+	if ramps.is_empty():
+		return
+	var style: Dictionary = _data["deck_styles"][0]
+	var family: String = style["family"]
+	var units: float = Materials.FAMILIES[family]["units"]
+	var colors: Array = style["colors"]
+	for index: int in ramps.size():
+		var part := Part.new()
+		for face: Dictionary in ArenaRamps.faces(ramps[index]):
+			var tone: Color = Color(colors[int(face["piece"]) % colors.size()]) if face["top"] \
+					else Color(style["rim"])
+			var uvs: Array[Vector2] = []
+			for uv: Vector2 in face["uv"]:
+				uvs.append(uv / units)
+			part.quad(face["points"], uvs, tone)
+		_add_part(part, family, "rampa_%d" % index, DECK_TEXEL)
 
 
 # Franja entre dos líneas paralelas a la curva, cada una con costado y altura.
@@ -464,9 +492,23 @@ func _add_rows() -> void:
 				yaw = random.randf() * TAU
 				size = random.randf_range(0.8, 1.2)
 			var placement := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), spot)
-			if road.intrusion(_sources[row["model"]], placement) > 0.0:
+			if _track.definition.is_arena():
+				if _blocks_ramp(row["model"], placement):
+					continue
+			elif road.intrusion(_sources[row["model"]], placement) > 0.0:
 				continue
 			_place(row["model"], placement, row.get("gi", "") == "probe")
+
+
+# Si algún vértice del modelo cae sobre una rampa de la arena.
+func _blocks_ramp(model: String, placement: Transform3D) -> bool:
+	var ramps: Array = _data.get("ramps", [])
+	var source: Mesh = _sources[model]
+	for surface: int in source.get_surface_count():
+		for vertex: Vector3 in source.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			if ArenaRamps.any_covers(ramps, placement * vertex, 1.0):
+				return true
+	return false
 
 
 # Siembra de objetos chicos: fuera de la calzada, sin sombra, en celdas que se descartan solas.
@@ -475,7 +517,8 @@ func _add_scatter() -> void:
 	# Muestras de la curva en una grilla, para medir distancias sin recorrerla entera.
 	var samples: Dictionary = {}
 	var offset: float = 0.0
-	while offset < track.length():
+	var arena: bool = track.is_arena()
+	while not arena and offset < track.length():
 		var point: Vector3 = track.point_at(offset)
 		var cell := Vector2i(floori(point.x / 50.0), floori(point.z / 50.0))
 		if not samples.has(cell):
@@ -487,7 +530,8 @@ func _add_scatter() -> void:
 		random.seed = int(entry["seed"])
 		var area: Rect2 = _rect(entry["rect"])
 		var margin: float = track.half_width + float(entry.get("margin", 3.0))
-		var near: float = entry.get("near", 0.0)
+		# Sin calzada, lo que se concentraba junto a ella va por todo su rectángulo.
+		var near: float = 0.0 if arena else entry.get("near", 0.0)
 		var on: String = entry.get("on", "")
 		# Altura de la siembra: 0, el piso; si no, la tapa de un mueble o una vereda.
 		var top: float = entry.get("top", 0.0)
@@ -499,6 +543,8 @@ func _add_scatter() -> void:
 				break
 			var spot := Vector3(random.randf_range(area.position.x, area.end.x), 0.0,
 					random.randf_range(area.position.y, area.end.y))
+			if arena and ArenaRamps.any_covers(_data.get("ramps", []), spot, 1.0):
+				continue
 			var away: float = _road_distance(samples, spot, top)
 			if away < margin or (near > 0.0 and away > near) or not _is_bare(spot, on, top):
 				continue
@@ -587,6 +633,16 @@ func _add_under_lights() -> void:
 		if platform.get("block", false):
 			continue
 		var top: float = platform["top"]
+		if track.is_arena():
+			var rect: Rect2 = _rect(platform["rect"]).intersection(track.arena)
+			var columns: int = ceili(rect.size.x / ARENA_UNDER_SPACING)
+			var rows: int = ceili(rect.size.y / ARENA_UNDER_SPACING)
+			for column: int in columns:
+				for row: int in rows:
+					var at: Vector2 = rect.position + rect.size \
+							* Vector2((column + 0.5) / columns, (row + 0.5) / rows)
+					_add_under_light(Vector3(at.x, top * 0.5, at.y), energy)
+			continue
 		var placed: Array[Vector3] = []
 		var offset: float = 0.0
 		while offset < track.length():
@@ -600,16 +656,20 @@ func _add_under_lights() -> void:
 					return other.distance_to(spot) < UNDER_SPACING):
 				continue
 			placed.append(spot)
-			var light := OmniLight3D.new()
-			light.name = "UnderLight"
-			light.position = spot
-			light.omni_range = UNDER_RANGE
-			light.omni_attenuation = 0.8
-			light.light_color = Color(_data["lights"]["sun"]["color"]).lerp(Color.WHITE, 0.4)
-			light.light_energy = energy
-			light.light_specular = 0.0
-			light.light_bake_mode = Light3D.BAKE_STATIC
-			_baked.add_child(light, true)
+			_add_under_light(spot, energy)
+
+
+func _add_under_light(spot: Vector3, energy: float) -> void:
+	var light := OmniLight3D.new()
+	light.name = "UnderLight"
+	light.position = spot
+	light.omni_range = UNDER_RANGE
+	light.omni_attenuation = 0.8
+	light.light_color = Color(_data["lights"]["sun"]["color"]).lerp(Color.WHITE, 0.4)
+	light.light_energy = energy
+	light.light_specular = 0.0
+	light.light_bake_mode = Light3D.BAKE_STATIC
+	_baked.add_child(light, true)
 
 
 # Luces, sondas y LightmapGI: quedan en la escena, con el mismo ajuste horneado.
@@ -641,7 +701,12 @@ func _add_light_nodes() -> void:
 	# Sondas a lo largo de la pista, a la altura de autos y aviones.
 	var track: TrackDefinition = _track.definition
 	var offset: float = 0.0
-	while offset < track.length():
+	if track.is_arena():
+		for spot: Vector3 in ThemeProbes.arena_points(track, _track.create_world()):
+			var probe := LightmapProbe.new()
+			probe.position = spot
+			_baked.add_child(probe, true)
+	while not track.is_arena() and offset < track.length():
 		for height: float in [1.5, 9.0]:
 			var probe := LightmapProbe.new()
 			probe.position = track.point_at(offset) + Vector3.UP * height
@@ -657,4 +722,5 @@ func _add_light_nodes() -> void:
 				_baked.add_child(probe, true)
 
 	var indoors: bool = _sources.has("bg_ceiling")
-	ReflectionProbes.add(_baked, ThemeProbes.boxes(track, _data), indoors)
+	ReflectionProbes.add(_baked, ThemeProbes.boxes(track, _data,
+			_track.create_world() if track.is_arena() else null), indoors)

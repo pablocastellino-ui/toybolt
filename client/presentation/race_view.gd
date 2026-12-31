@@ -1,5 +1,5 @@
 extends Node3D
-## Una carrera en pantalla: avanza la simulación y muestra su estado.
+## Una carrera o batalla en pantalla: avanza la simulación y muestra su estado.
 
 signal finished(rows: Array[Dictionary])
 signal restart_requested
@@ -30,6 +30,10 @@ const FINISH_PAUSE_TICKS: int = 90
 const SKIP_BUDGET_USEC: int = 12000
 ## Un salto más corto no levanta polvo.
 const DUST_AIR_TIME: float = 0.25
+## Tras caer eliminado, tiempo mirando los restos antes de seguir a otro.
+const WRECK_VIEW_TICKS: int = 120
+## Lo que se ve el final de una batalla antes de los resultados.
+const BATTLE_END_TICKS: int = 150
 
 var options: RaceOptions
 var audio: AudioDirector
@@ -49,6 +53,10 @@ var _hud: RaceHud
 var _pause: PauseMenu
 var _done: bool = false
 var _skipping: bool = false
+var _battle: bool = false
+## Vehículo que mira el jugador eliminado; -1 mientras sigue al suyo.
+var _spectated: int = -1
+var _end_ticks: int = 0
 
 
 func _ready() -> void:
@@ -61,6 +69,7 @@ func _ready() -> void:
 		node.add_lighting()
 		source = LocalSource.new(options, world, definition)
 
+	_battle = source.config.is_battle()
 	if settings == null:
 		settings = GraphicsSettings.new()
 	settings.apply(get_viewport())
@@ -73,9 +82,11 @@ func _ready() -> void:
 	_movables = MovableViews.new()
 	_movables.setup(source)
 	add_child(_movables)
-	_return_path = ReturnPath.new()
-	_return_path.setup(source.track, source.world)
-	add_child(_return_path)
+	# En la arena no hay recorrido al que volver.
+	if not _battle:
+		_return_path = ReturnPath.new()
+		_return_path.setup(source.track, source.world)
+		add_child(_return_path)
 	_effects = Effects.new()
 	add_child(_effects)
 	_effects.flash_strength = settings.flashes_percent / 100.0
@@ -98,6 +109,8 @@ func _ready() -> void:
 
 	_events = RaceEvents.new(source, _effects, audio, _hud)
 	_events.vehicles = _vehicles
+	if _battle:
+		_props.capsule_appeared.connect(_events.capsule_appeared)
 	_events.handle(source.start())
 	_vehicles.update(1.0, 0.0)
 	_connect_ambience()
@@ -141,7 +154,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	_events.handle(source.physics_step())
 	if source.state.phase == RaceState.Phase.FINISHED:
-		_finish()
+		# La batalla termina con un desarme: se ve antes de pasar a los resultados.
+		_end_ticks += 1
+		if not _battle or _end_ticks > BATTLE_END_TICKS:
+			_finish()
+		elif _end_ticks == 1:
+			_announce_end()
 
 
 func _process(delta: float) -> void:
@@ -154,10 +172,14 @@ func _process(delta: float) -> void:
 	_props.update(delta)
 	_movables.update(source.weight())
 	var player: VehicleState = source.state.vehicles[source.player_id]
-	_return_path.update(player, _vehicles.player_transform().origin, delta)
-	_camera.follow(_vehicles.player_transform(), Input.is_action_pressed("look_back"),
-			source.world, delta, player.linear_velocity.length(), _vehicles.player_size(),
-			source.category)
+	if _return_path != null:
+		_return_path.update(player, _vehicles.player_transform().origin, delta)
+	if _battle:
+		_update_spectator(player)
+	var watched: VehicleState = player if _spectated < 0 else source.state.vehicles[_spectated]
+	_camera.follow(_vehicles.followed_transform(),
+			_spectated < 0 and Input.is_action_pressed("look_back"), source.world, delta,
+			watched.linear_velocity.length(), watched.category)
 	_hud.refresh(player, delta)
 	_events.update(delta)
 
@@ -170,12 +192,61 @@ func _unhandled_input(event: InputEvent) -> void:
 		skip()
 
 
+# Eliminado, el jugador mira a quien lo desarmó y cambia de vehículo con izquierda y derecha.
+func _update_spectator(player: VehicleState) -> void:
+	if not player.is_eliminated() or source.state.tick - player.eliminated_tick < WRECK_VIEW_TICKS:
+		return
+	var next: int = _spectated
+	if next < 0:
+		next = _events.wrecker_id
+	if next < 0 or source.state.vehicles[next].is_eliminated():
+		next = _next_standing(player.id if next < 0 else next, 1)
+	elif not _pause.visible:
+		if Input.is_action_just_pressed("steer_left"):
+			next = _next_standing(next, -1)
+		elif Input.is_action_just_pressed("steer_right"):
+			next = _next_standing(next, 1)
+	if next < 0 or next == _spectated:
+		return
+	_spectated = next
+	_vehicles.followed_id = next
+	_events.listener_id = next
+	_hud.watched_id = next
+	_vehicles.update(source.weight(), 0.0)
+	_camera.snap(_vehicles.followed_transform(), source.state.vehicles[next].category,
+			source.world)
+
+
+# El siguiente en pie en el orden de los ids, hacia el lado pedido; -1 si no queda ninguno.
+func _next_standing(from: int, step: int) -> int:
+	var count: int = source.state.vehicles.size()
+	for index: int in range(1, count + 1):
+		var id: int = posmod(from + step * index, count)
+		if not source.state.vehicles[id].is_eliminated():
+			return id
+	return -1
+
+
+func _announce_end() -> void:
+	var player: VehicleState = source.state.vehicles[source.player_id]
+	if player.is_eliminated():
+		_hud.announce("Fin de la batalla", 3.0)
+		return
+	_hud.announce("¡Ganaste la batalla!" if player.race_position == 1
+			else "Fin de la batalla: puesto %d" % player.race_position, 3.0)
+	audio.play("finish", AudioDirector.ALERTS)
+
+
 ## Tras llegar, el jugador puede pasar a los resultados sin esperar al resto. En
-## línea los resultados los envía el servidor.
+## línea los resultados los envía el servidor. En batalla, el eliminado que ya está mirando.
 func can_skip() -> bool:
 	var player: VehicleState = source.state.vehicles[source.player_id]
-	return not _done and not _skipping and not source.online and player.is_finished() \
-			and source.state.tick - player.finish_tick > FINISH_PAUSE_TICKS
+	if _done or _skipping or source.online:
+		return false
+	if _battle:
+		return player.is_eliminated() \
+				and source.state.tick - player.eliminated_tick >= WRECK_VIEW_TICKS
+	return player.is_finished() and source.state.tick - player.finish_tick > FINISH_PAUSE_TICKS
 
 
 ## Completa la carrera a toda velocidad, repartida entre cuadros.
@@ -203,12 +274,17 @@ func _finish() -> void:
 	for vehicle: VehicleState in order:
 		var stats: VehicleStats = source.config.participants[vehicle.id].stats
 		var ticks: int = vehicle.finish_tick - source.config.countdown_ticks
-		rows.append({
+		var row: Dictionary = {
 			"position": vehicle.race_position,
 			"paint": source.paint_of(vehicle.id),
 			"player": vehicle.id == source.player_id,
 			"vehicle": VehicleModels.vehicle_name(vehicle.category,
 					RaceOptions.RaceSetup.archetype_index(stats)),
 			"seconds": ticks * SimClock.TICK_DELTA if vehicle.is_finished() else -1.0,
-		})
+		}
+		if _battle:
+			row["kills"] = vehicle.kills
+			row["survived"] = (vehicle.eliminated_tick - source.config.countdown_ticks) \
+					* SimClock.TICK_DELTA if vehicle.is_eliminated() else -1.0
+		rows.append(row)
 	finished.emit.call_deferred(rows)

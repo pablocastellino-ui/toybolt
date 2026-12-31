@@ -22,6 +22,25 @@ var held_ticks: int = 0
 var press: bool = false
 ## El uso pedido va hacia atrás.
 var aim_back: bool = false
+## Arena: qué persigue (BotArena.Goal), a quién o qué, y dónde está.
+var goal: int = 0
+var goal_id: int = -1
+var goal_point: Vector3 = Vector3.ZERO
+## Pasos sin acercarse al objetivo y menor distancia lograda.
+var goal_ticks: int = 0
+var goal_best: float = 0.0
+## Objetivo descartado por no alcanzarlo, y pasos que sigue descartado.
+var ignored_goal: int = -1
+var ignored_ticks: int = 0
+## Rumbo elegido en planta y parte del camino que tiene libre (0 a 1).
+var course: Vector3 = Vector3.ZERO
+var clearance: float = 1.0
+## Retrocesos seguidos, y lugar y pasos desde los que se mide si avanza.
+var tries: int = 0
+var anchor: Vector3 = Vector3.ZERO
+var anchor_ticks: int = 0
+## Lugar desde el que se mide si quedó trabado contra algo.
+var blocked_at: Vector3 = Vector3.ZERO
 
 
 func duplicate_state() -> BotMemory:

@@ -1,0 +1,11 @@
+{
+	"base": "ship",
+	"arena": true,
+	"platforms": [
+		{"name": "cabins", "rect": [-458, -398, -72, -30], "top": 28.0, "block": true}
+	],
+	"ramps": [
+		{"from": [-82, 0, 64], "to": [-82, 28, -30], "half": 10},
+		{"from": [22, 0, -336], "to": [-72, 28, -336], "half": 10}
+	]
+}

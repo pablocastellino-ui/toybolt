@@ -13,7 +13,7 @@ var finish_deadline: int = -1
 ## Pasos que faltan para que reaparezca cada cápsula; 0 si está disponible.
 var capsule_ticks: PackedInt32Array = PackedInt32Array()
 var missiles: Array[MissileState] = []
-var glues: Array[GluePatch] = []
+var hazards: Array[HazardPatch] = []
 ## Obstáculos sueltos, en el orden de TrackDefinition.movables.
 var movables: Array[MovableState] = []
 ## Paso del último aviso de choque por pareja (vehículo * 1024 + obstáculo).
@@ -34,8 +34,8 @@ func duplicate_state() -> RaceState:
 	copy.capsule_ticks = capsule_ticks.duplicate()
 	for missile: MissileState in missiles:
 		copy.missiles.append(missile.duplicate_state())
-	for patch: GluePatch in glues:
-		copy.glues.append(patch.duplicate_state())
+	for patch: HazardPatch in hazards:
+		copy.hazards.append(patch.duplicate_state())
 	for movable: MovableState in movables:
 		copy.movables.append(movable.duplicate_state())
 	copy.movable_hits = movable_hits.duplicate()
@@ -54,8 +54,8 @@ func digest() -> String:
 	values.append(missiles.size())
 	for missile: MissileState in missiles:
 		_append(values, missile)
-	values.append(glues.size())
-	for patch: GluePatch in glues:
+	values.append(hazards.size())
+	for patch: HazardPatch in hazards:
 		_append(values, patch)
 	values.append(movables.size())
 	for movable: MovableState in movables:

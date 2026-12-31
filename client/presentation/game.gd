@@ -2,6 +2,8 @@ extends Node
 ## Flujo del juego: menú principal, preparación de un jugador, carrera y resultados; desde el
 ## menú, en línea, grupo, tienda y opciones.
 ## Argumentos tras "--": --autopilot --category=ground|air|space --track=ID --drive-test
+## --mode=race|battle (también "--mode battle"; un --track de arena implica batalla)
+## --start (empieza la partida sin pasar por el menú)
 ## --connect=HOST:PUERTO (entra directo en línea) --ready (se marca listo solo)
 ## --bench (mide el dibujo; el resto de los argumentos son los de tools/visual_bench.gd)
 ## --store=fake|fake2 (tienda de prueba) --store-user=ana|beto|carla --store-url=URL
@@ -64,7 +66,8 @@ func _ready() -> void:
 	if arguments.has("--bench"):
 		add_child((load(BENCH) as PackedScene).instantiate())
 		return
-	for argument: String in arguments:
+	var start_now: bool = false
+	for argument: String in _joined_mode(arguments):
 		if argument == "--autopilot":
 			_options.autopilot = true
 		elif argument == "--category=air":
@@ -72,8 +75,14 @@ func _ready() -> void:
 		elif argument == "--category=space":
 			_options.category = VehicleState.Category.SPACE
 		elif argument.begins_with("--track=") \
-				and TrackRegistry.has(argument.trim_prefix("--track=")):
-			_options.track_id = argument.trim_prefix("--track=")
+				and _options.choose_track(argument.trim_prefix("--track=")):
+			pass
+		elif argument == "--mode=battle":
+			_options.set_mode(RaceConfig.Mode.BATTLE)
+		elif argument == "--mode=race":
+			_options.set_mode(RaceConfig.Mode.RACE)
+		elif argument == "--start":
+			start_now = true
 		elif argument == "--ready":
 			_auto_ready = true
 		elif argument.begins_with("--connect="):
@@ -90,8 +99,24 @@ func _ready() -> void:
 	bind_social()
 	if _auto_connect:
 		start_online()
+	elif start_now:
+		start_race()
 	else:
 		show_menu()
+
+
+# "--mode battle" se trata como "--mode=battle".
+static func _joined_mode(arguments: PackedStringArray) -> PackedStringArray:
+	var result := PackedStringArray()
+	var index: int = 0
+	while index < arguments.size():
+		if arguments[index] == "--mode" and index + 1 < arguments.size():
+			result.append("--mode=" + arguments[index + 1])
+			index += 1
+		else:
+			result.append(arguments[index])
+		index += 1
+	return result
 
 
 func _is_store_value(argument: String) -> bool:

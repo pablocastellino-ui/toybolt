@@ -24,6 +24,8 @@ static func create_memory(race_seed: int, id: int,
 static func drive(vehicle: VehicleState, memory: BotMemory, state: RaceState,
 		config: RaceConfig, track: TrackDefinition, world: SimWorld,
 		random: RandomNumberGenerator) -> VehicleInput:
+	if track.is_arena():
+		return BotArena.drive(vehicle, memory, state, config, track, world, random)
 	var difficulty: BotDifficulty = config.bot_difficulty
 	var tuning: VehicleTuning = config.tuning_for(vehicle.category)
 	if state.tick % difficulty.error_interval_ticks == vehicle.id * 7:

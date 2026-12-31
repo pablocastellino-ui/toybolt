@@ -1,9 +1,14 @@
 class_name RaceConfig
 extends Resource
 
+enum Mode { RACE, BATTLE }
+
 const MIN_PARTICIPANTS: int = 1
 const MAX_PARTICIPANTS: int = 16
+## Duración máxima de una batalla (RF-103).
+const BATTLE_SECONDS: float = 240.0
 
+@export var mode: Mode = Mode.RACE
 @export var race_seed: int = 0
 @export var participants: Array[RaceParticipant] = []
 @export var ground_tuning: VehicleTuning
@@ -17,6 +22,17 @@ const MAX_PARTICIPANTS: int = 16
 @export var powerups: Array[PowerupDef] = []
 @export var powerup_odds: PowerupOdds
 @export var bot_difficulty: BotDifficulty
+
+
+func is_battle() -> bool:
+	return mode == Mode.BATTLE
+
+
+## Batalla todos contra todos: sin vueltas, con límite de tiempo.
+func use_battle() -> void:
+	mode = Mode.BATTLE
+	max_ticks = countdown_ticks + SimClock.seconds_to_ticks(BATTLE_SECONDS)
+	finish_countdown_ticks = 0
 
 
 func tuning_for(category: VehicleState.Category) -> VehicleTuning:
@@ -52,6 +68,8 @@ func validate() -> PackedStringArray:
 			errors.append("participante %d: falta el ajuste de su categoría" % index)
 		if participant.is_bot and bot_difficulty == null:
 			errors.append("participante %d: falta la dificultad de los bots" % index)
+	if is_battle() and participants.size() < 2:
+		errors.append("una batalla necesita al menos 2 participantes")
 	if max_ticks < 1:
 		errors.append("max_ticks debe ser mayor que 0")
 	if laps < 1:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PowerupDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/powerups/powerup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cannon"
+type = 0
+kind = 6
+duration_ticks = 180
+damage = 35
+aims_back = true
+speed = 120.0
+gravity = 30.0
+air_gravity = 8.0
+loft = 3.5
+blast_damage = 25
+blast_radius = 7.0

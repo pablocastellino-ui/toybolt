@@ -224,3 +224,15 @@ Las pruebas de `test_tracks.gd` y `test_themed_tracks.gd` recorren solas todas l
 | GPU por encima del límite | Menos tarjetas en los árboles; `shadow_distance` 130, `shadow_splits` 2, `sun_size` 0 y `ssr` false al aire libre; el piso y el fondo sin sombra |
 | Pasto o piedras dentro de la calzada | `margin` chico o negativo; con `near` se concentra junto al borde |
 | `Parse Error` con un `for` sin tipo | El proyecto trata las advertencias como errores, también en scripts temporales |
+
+## 8. Arenas del modo batalla
+
+Cada ambiente tiene una arena, `<ambiente>_arena` (RF-101): los mismos muebles, objetos, superficies y luces, sin calzada, tableros, apoyos, saltos ni guía. `TrackRegistry.arenas()` las lista; no están en `ids()` ni `playable()`.
+
+**Archivos.** `content/tracks/<ambiente>_arena/` lleva un `.tscn` y un `.json` con `"base": "<ambiente>"`, `"arena": true` y `"ramps"`. La Cocina usa `kitchen_track.gd` en modo arena y su `.json` solo trae las rampas.
+
+**Rampas (RF-102).** `{"from": [x, altura, z], "to": [x, altura, z], "half": media anchura}`: cuña maciza desde el pie (`from`) hasta el borde del mueble (`to`, a la altura de su tapa). Pendiente de 17 grados como máximo (largo de 3,3 veces la subida o más). Al pie y al llegar tiene que quedar despejado. Se dibujan con el primer `deck_styles` del ambiente; en la Cocina, de madera.
+
+**Lo que se calcula al cargar** (`arena_scatter.gd`, con semilla fija): 48 lugares de aparición (RF-106; separados 30 u, en el piso o la vereda: los muebles quedan sobre el corredor de vuelo), 260 lugares de cápsula en el suelo y 180 en el aire, y 130 sueltos del ambiente. Una inundación en grilla descarta los lugares a los que un auto no llega o de los que no vuelve. `definition.arena` es el piso menos 6 u por lado, o hasta 2 u de los muros interiores. La curva de la simulación es un rectángulo a nivel del piso que nada muestra.
+
+**Horneado.** `tools/bake_track.ps1 -Track <ambiente>_arena`. Las sondas van en grilla sobre todo el rectángulo. Un cambio en un ambiente obliga a hornear también su arena. La prueba es `tests/test_arenas.gd`.

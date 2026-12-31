@@ -1,6 +1,6 @@
 class_name Missiles
 extends RefCounted
-## Misil de corcho: sigue la curva y va directo al objetivo cuando está cerca.
+## Misil guiado: sigue la curva y va directo al objetivo cuando está cerca.
 
 const BODY_RADIUS: float = 0.4
 const HIT_DISTANCE: float = 1.7
@@ -12,6 +12,14 @@ const HOMING_TRACK_GAP: float = 60.0
 const CLIMB_SPEED: float = 20.0
 ## Impulso que da a un obstáculo suelto (u/s por unidad de masa).
 const MOVABLE_PUSH: float = 12.0
+## Batalla (RF-107): medio cono y alcance en el que elige blanco, y giro máximo (rad/s).
+const ARENA_CONE: float = PI / 3.0
+const ARENA_REACH: float = 150.0
+const ARENA_TURN: float = 4.0
+## Ya cerca del blanco cierra más la curva.
+const ARENA_NEAR_TURN: float = 9.0
+## Altura mínima sobre el piso de un misil aéreo que todavía no está sobre su blanco.
+const ARENA_FLOOR: float = 1.5
 
 
 static func launch(state: RaceState, config: RaceConfig, track: TrackDefinition,
@@ -22,7 +30,8 @@ static func launch(state: RaceState, config: RaceConfig, track: TrackDefinition,
 	state.next_missile_id += 1
 	missile.owner_id = vehicle.id
 	missile.powerup = powerup
-	missile.target_id = target_for(state, vehicle, backward)
+	missile.target_id = arena_target(state, vehicle, backward) if track.is_arena() \
+			else target_for(state, vehicle, backward)
 	missile.backward = backward
 	var forward: Vector3 = -Basis(vehicle.rotation).z
 	missile.direction = -forward if backward else forward
@@ -52,6 +61,25 @@ static func target_for(state: RaceState, vehicle: VehicleState, behind: bool = f
 	return best
 
 
+## Rival en pie más cercano dentro del cono de adelante (o de atrás); -1 si no hay.
+static func arena_target(state: RaceState, vehicle: VehicleState,
+		behind: bool = false) -> int:
+	var forward: Vector3 = -Basis(vehicle.rotation).z * (-1.0 if behind else 1.0)
+	var aim := Vector2(forward.x, forward.z)
+	var best: int = -1
+	var best_distance: float = ARENA_REACH
+	for other: VehicleState in state.vehicles:
+		if other.id == vehicle.id or not other.is_active():
+			continue
+		var toward: Vector3 = other.position - vehicle.position
+		var distance: float = toward.length()
+		if distance <= best_distance \
+				and absf(aim.angle_to(Vector2(toward.x, toward.z))) <= ARENA_CONE:
+			best = other.id
+			best_distance = distance
+	return best
+
+
 static func step(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		world: SimWorld, events: Array[RaceEvent]) -> void:
 	var index: int = 0
@@ -60,8 +88,8 @@ static func step(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		if _advance(state, config, track, world, missile, events):
 			index += 1
 		else:
-			# Un disparo de ráfaga se apaga sin aviso.
-			if config.powerups[missile.powerup].kind == PowerupDef.Kind.BURST:
+			# Un disparo de ametralladora se apaga sin aviso.
+			if config.powerups[missile.powerup].kind == PowerupDef.Kind.MACHINE_GUN:
 				state.missiles.remove_at(index)
 				continue
 			events.append(RaceEvent.new(state.tick, RaceEvent.Type.MISSILE_DESTROYED,
@@ -74,14 +102,24 @@ static func step(state: RaceState, config: RaceConfig, track: TrackDefinition,
 static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinition,
 		world: SimWorld, missile: MissileState, events: Array[RaceEvent]) -> bool:
 	var def: PowerupDef = config.powerups[missile.powerup]
-	Magnet.deflect(state, config, missile, events)
-	if def.kind == PowerupDef.Kind.BURST:
-		return Burst.advance(state, def, track, world, missile, events)
-	if def.kind == PowerupDef.Kind.RUBBER_BAND:
-		return RubberBand.advance(state, def, track, world, missile, events)
+	Countermeasures.deflect(state, config, missile, events)
+	if def.kind == PowerupDef.Kind.MACHINE_GUN:
+		return MachineGun.advance(state, def, track, world, missile, events)
+	if def.kind == PowerupDef.Kind.CANNON:
+		return Cannon.advance(state, def, track, world, missile, events)
+	if def.kind == PowerupDef.Kind.AIRSTRIKE:
+		return Airstrike.advance(state, def, track, world, missile, events)
 	missile.life_ticks -= 1
 	if missile.life_ticks < 0:
 		return false
+	var motion: Vector3 = _arena_motion(state, def, world, missile) if track.is_arena() \
+			else _track_motion(state, def, track, world, missile)
+	return _travel(state, def, track, world, missile, motion, events)
+
+
+# Recorrido del paso siguiendo la curva, o directo al objetivo cuando está cerca.
+static func _track_motion(state: RaceState, def: PowerupDef, track: TrackDefinition,
+		world: SimWorld, missile: MissileState) -> Vector3:
 	var distance: float = def.speed * SimClock.TICK_DELTA
 	if not missile.hugs_ground and missile.target_id >= 0:
 		var chased: VehicleState = state.vehicles[missile.target_id]
@@ -111,21 +149,68 @@ static func _advance(state: RaceState, config: RaceConfig, track: TrackDefinitio
 		var ground: SimHit = world.raycast(next + Vector3.UP * 2.0, next + Vector3.DOWN * 4.0)
 		if ground.hit and ground.normal.y > VehicleMotion.FLOOR_NORMAL_Y:
 			motion.y = ground.position.y + missile.height - missile.position.y
+	return motion
+
+
+# En la arena persigue directo, girando de a poco; el de un auto va pegado al piso.
+static func _arena_motion(state: RaceState, def: PowerupDef, world: SimWorld,
+		missile: MissileState) -> Vector3:
+	var near: bool = false
+	if not missile.deflected and missile.target_id >= 0:
+		var target: VehicleState = state.vehicles[missile.target_id]
+		if target.is_active():
+			var toward: Vector3 = target.position - missile.position
+			near = toward.length() < def.homing_distance
+			if missile.hugs_ground and not near:
+				toward.y = 0.0
+				missile.direction.y = 0.0
+				missile.direction = missile.direction.normalized()
+			if toward.length_squared() > 0.0001:
+				missile.direction = _turned(missile.direction, toward.normalized(),
+						(ARENA_NEAR_TURN if near else ARENA_TURN) * SimClock.TICK_DELTA)
+	var motion: Vector3 = missile.direction * def.speed * SimClock.TICK_DELTA
+	if near:
+		return motion
+	var next: Vector3 = missile.position + motion
+	if missile.hugs_ground:
+		var ground: SimHit = world.raycast(next + Vector3.UP * 2.0, next + Vector3.DOWN * 4.0)
+		if ground.hit and ground.normal.y > VehicleMotion.FLOOR_NORMAL_Y:
+			motion.y = ground.position.y + missile.height - missile.position.y
+	elif motion.y < 0.0:
+		var below: SimHit = world.raycast(next + Vector3.UP, next + Vector3.DOWN * ARENA_FLOOR)
+		if below.hit:
+			motion.y = below.position.y + ARENA_FLOOR - missile.position.y
+	return motion
+
+
+static func _turned(from: Vector3, to: Vector3, max_angle: float) -> Vector3:
+	if from.angle_to(to) <= max_angle:
+		return to
+	var axis: Vector3 = from.cross(to)
+	axis = Vector3.UP if axis.length_squared() < 0.000001 else axis.normalized()
+	return from.rotated(axis, max_angle).normalized()
+
+
+# Avanza el recorrido y resuelve contra qué choca. Devuelve false si el misil desaparece.
+static func _travel(state: RaceState, def: PowerupDef, track: TrackDefinition,
+		world: SimWorld, missile: MissileState, motion: Vector3,
+		events: Array[RaceEvent]) -> bool:
 	if world.sweep_sphere(missile.position, motion, BODY_RADIUS).hit:
 		return false
 	var from: Vector3 = missile.position
 	missile.position += motion
-	missile.track_offset = track.closest_offset_near(missile.position, missile.track_offset)
+	if not track.is_arena():
+		missile.track_offset = track.closest_offset_near(missile.position, missile.track_offset)
 	for vehicle: VehicleState in state.vehicles:
 		if vehicle.id == missile.owner_id or not vehicle.is_active():
 			continue
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
 				vehicle.position, from, missile.position)
-		if closest.distance_to(vehicle.position) < HIT_DISTANCE * vehicle.size():
+		if closest.distance_to(vehicle.position) < HIT_DISTANCE:
 			Damage.apply_hit(state, track, vehicle, def.damage, missile.owner_id, def.id, events,
 					missile.direction)
 			return false
-	# El corcho se rompe contra un obstáculo suelto y lo empuja.
+	# El misil se rompe contra un obstáculo suelto y lo empuja.
 	var struck: MovableState = movable_at(state, track, missile)
 	if struck == null:
 		return true

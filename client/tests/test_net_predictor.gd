@@ -52,7 +52,7 @@ func _worst(player: Harness.Player, server: Dictionary[int, VehicleState],
 	return worst
 
 
-# Acelera, derrapa, usa turbo, pasa por un pegamento y reaparece, forzando una
+# Acelera, derrapa, usa turbo, pasa por un charco de napalm y reaparece, forzando una
 # repetición en cada tramo.
 func _replays_like_server(category: VehicleState.Category) -> void:
 	var player: Harness.Player = _start(category)
@@ -75,12 +75,12 @@ func _replays_like_server(category: VehicleState.Category) -> void:
 				player.input.use_powerup = true
 			3:
 				player.input.use_powerup = false
-				var patch := GluePatch.new()
+				var patch := HazardPatch.new()
 				patch.owner_id = 1
 				patch.powerup = 3
 				var vehicle: VehicleState = _server_own(player)
 				patch.position = vehicle.position + vehicle.linear_velocity * 0.25
-				_net.server.simulation.state.glues.append(patch)
+				_net.server.simulation.state.hazards.append(patch)
 			4:
 				player.input.respawn = true
 				_record(3, server, player)
@@ -100,7 +100,7 @@ func _replays_like_server(category: VehicleState.Category) -> void:
 		seen["respawn"] = seen.get("respawn", false) or own.respawn_ticks > 0
 	_record(150, server, player)
 	assert_true(seen.get("turbo", false), "hubo turbo")
-	assert_true(seen.get("slow", false), "hubo pegamento")
+	assert_true(seen.get("slow", false), "hubo napalm")
 	assert_true(seen.get("respawn", false), "hubo reaparición")
 	var last: int = _net.server.simulation.state.tick
 	assert_true(_worst(player, server, last - 60, last) < 0.05,
@@ -200,13 +200,13 @@ func test_powerup_use_is_shown_once_and_undone_if_rejected() -> void:
 	_server_own(player).inventory.clear()
 	player.input.use_powerup = true
 	_net.run(2)
-	assert_true(player.predictor.state.vehicles[id].bubble_ticks > 0, "burbuja predicha")
+	assert_true(player.predictor.state.vehicles[id].armor_ticks > 0, "blindaje predicho")
 	_net.run(30)
-	assert_equal(player.predictor.state.vehicles[id].bubble_ticks, 0, "se deshace")
+	assert_equal(player.predictor.state.vehicles[id].armor_ticks, 0, "se deshace")
 	assert_equal(player.predictor.state.vehicles[id].inventory.size(), 0, "inventario")
 
 
-# Canicas, gigante, imán y resorte propios se ven al instante y no provocan repeticiones.
+# Minas, bombardeo, bengalas y salto propios se ven al instante y no provocan repeticiones.
 func test_own_new_powerups_are_predicted_without_corrections() -> void:
 	var player: Harness.Player = _start(VehicleState.Category.GROUND)
 	var id: int = player.client.my_id
@@ -221,15 +221,14 @@ func test_own_new_powerups_are_predicted_without_corrections() -> void:
 		player.input.use_powerup = true
 		_net.run(2)
 		if powerup == 9:
-			assert_equal(player.predictor.state.glues.size(), 6, "seis canicas al instante")
+			assert_equal(player.predictor.state.hazards.size(), 4, "cuatro minas al instante")
 		if powerup == 11:
-			assert_true(player.predictor.state.vehicles[id].giant_ticks > 0, "gigante al instante")
+			assert_true(player.predictor.state.vehicles[id].strike_ticks > 0, "bombardeo al instante")
 		player.input.use_powerup = false
 		_net.run(40)
 		if powerup == 9:
-			assert_equal(player.predictor.state.glues.size(), 6, "sin duplicados")
+			assert_equal(player.predictor.state.hazards.size(), 4, "sin duplicados")
 		assert_equal(player.predictor.stats.corrections, before, "sin correcciones %d" % powerup)
-	assert_true(player.predictor.state.vehicles[id].giant_ticks > 0, "sigue gigante")
 
 
 func test_rivals_stop_accelerating_past_the_horizon() -> void:

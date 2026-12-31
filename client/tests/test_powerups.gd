@@ -1,5 +1,5 @@
 extends "res://tests/base_test.gd"
-## Cápsulas, inventario, probabilidades y efectos de los cuatro powerups.
+## Cápsulas, inventario, probabilidades y efectos de las armas.
 
 const Helper: GDScript = preload("res://tests/race_helper.gd")
 const Fixture: GDScript = preload("res://tests/track_fixture.gd")
@@ -57,11 +57,11 @@ func test_full_inventory_consumes_capsule() -> void:
 	_add_capsule(100.0)
 	var simulation: RaceSimulation = Helper.create(_fixture)
 	var vehicle: VehicleState = Helper.place(simulation, 0, 100.0)
-	vehicle.inventory = PackedInt32Array([Helper.BUBBLE, Helper.TURBO])
+	vehicle.inventory = PackedInt32Array([Helper.ARMOR, Helper.ROCKET])
 	var events: Array[RaceEvent] = Helper.run(simulation, 1)
 	assert_equal(Helper.count(events, RaceEvent.Type.CAPSULE_COLLECTED), 1, "se consume")
 	assert_equal(Helper.count(events, RaceEvent.Type.POWERUP_GRANTED), 0, "no otorga")
-	assert_equal(vehicle.inventory, PackedInt32Array([Helper.BUBBLE, Helper.TURBO]), "igual")
+	assert_equal(vehicle.inventory, PackedInt32Array([Helper.ARMOR, Helper.ROCKET]), "igual")
 
 
 func test_repair_capsule() -> void:
@@ -79,11 +79,11 @@ func test_repair_capsule() -> void:
 func test_one_use_per_press_oldest_first() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture)
 	var vehicle: VehicleState = simulation.state.vehicles[0]
-	vehicle.inventory = PackedInt32Array([Helper.BUBBLE, Helper.TURBO])
+	vehicle.inventory = PackedInt32Array([Helper.ARMOR, Helper.ROCKET])
 	var events: Array[RaceEvent] = Helper.run(simulation, 10, {0: _press()})
 	assert_equal(Helper.count(events, RaceEvent.Type.POWERUP_USED), 1, "una vez")
-	assert_equal(vehicle.inventory, PackedInt32Array([Helper.TURBO]), "usa el más antiguo")
-	assert_true(vehicle.bubble_ticks > 0, "burbuja activa")
+	assert_equal(vehicle.inventory, PackedInt32Array([Helper.ROCKET]), "usa el más antiguo")
+	assert_true(vehicle.armor_ticks > 0, "blindaje activo")
 	Helper.run(simulation, 1)
 	Helper.run(simulation, 1, {0: _press()})
 	assert_true(vehicle.inventory.is_empty(), "segunda pulsación")
@@ -137,17 +137,17 @@ func test_immunity_after_hit() -> void:
 	assert_equal(vehicle.integrity, 20, "vuelve a recibir")
 
 
-func test_bubble_absorbs_one_hit() -> void:
+func test_armor_absorbs_one_hit() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture)
 	var vehicle: VehicleState = simulation.state.vehicles[0]
-	_use(simulation, 0, Helper.BUBBLE)
+	_use(simulation, 0, Helper.ARMOR)
 	var events: Array[RaceEvent] = _hit(simulation, 0, 40)
 	assert_equal(Helper.count(events, RaceEvent.Type.HIT_ABSORBED), 1, "absorbe")
 	assert_equal(vehicle.integrity, 100, "sin daño")
-	assert_equal(vehicle.bubble_ticks, 0, "desaparece")
-	_use(simulation, 0, Helper.BUBBLE)
+	assert_equal(vehicle.armor_ticks, 0, "desaparece")
+	_use(simulation, 0, Helper.ARMOR)
 	Helper.run(simulation, 300)
-	assert_equal(vehicle.bubble_ticks, 0, "vence a los 300 pasos")
+	assert_equal(vehicle.armor_ticks, 0, "vence a los 300 pasos")
 
 
 func test_missile_follows_rival_ahead() -> void:
@@ -204,7 +204,7 @@ func test_missile_hit_destabilizes_and_recovers() -> void:
 			assert_true(right.roll > deg_to_rad(20.0), name + ": se ladea")
 
 
-func test_smoke_and_burst_are_only_for_planes() -> void:
+func test_smoke_is_only_for_planes_and_napalm_for_cars() -> void:
 	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR]:
 		var simulation: RaceSimulation = Helper.create(_fixture, 1, category)
 		var vehicle: VehicleState = simulation.state.vehicles[0]
@@ -217,11 +217,11 @@ func test_smoke_and_burst_are_only_for_planes() -> void:
 					[] as Array[RaceEvent])
 			seen[vehicle.inventory[0]] = true
 		var air: bool = category == Helper.AIR
-		assert_equal([seen.has(Helper.GLUE), seen.has(Helper.SMOKE), seen.has(Helper.BURST)],
-				[not air, air, air], "categoría %d" % category)
+		assert_equal([seen.has(Helper.NAPALM), seen.has(Helper.SMOKE), seen.has(Helper.GUN),
+				seen.has(Helper.CANNON)], [not air, air, true, true], "categoría %d" % category)
 
 
-func test_smoke_trail_slows_followers_once_per_trail() -> void:
+func test_smoke_screen_slows_followers_once_per_trail() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2, Helper.AIR)
 	var owner: VehicleState = Helper.place(simulation, 0, 60.0)
 	var rival: VehicleState = Helper.place(simulation, 1, 35.0)
@@ -241,19 +241,19 @@ func test_smoke_trail_slows_followers_once_per_trail() -> void:
 	assert_equal(rival.integrity, 100, "sin daño")
 	events = Helper.run(simulation, 29 + 6, both)
 	assert_equal(owner.smoke_ticks, 0, "deja de echar humo")
-	assert_true(simulation.state.glues.size() >= 14, "estela de %d nubes"
-			% simulation.state.glues.size())
+	assert_true(simulation.state.hazards.size() >= 14, "estela de %d nubes"
+			% simulation.state.hazards.size())
 	Helper.run(simulation, 240, both)
-	assert_true(simulation.state.glues.is_empty(), "se disipa")
+	assert_true(simulation.state.hazards.is_empty(), "se disipa")
 
 
-func test_burst_splits_between_the_two_nearest_planes() -> void:
+func test_gun_splits_between_the_two_nearest_planes() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 4, Helper.AIR)
 	Helper.place(simulation, 0, 100.0)
 	Helper.place(simulation, 1, 125.0, 4.0)
 	Helper.place(simulation, 2, 80.0, -4.0)
 	Helper.place(simulation, 3, 150.0)
-	var events: Array[RaceEvent] = _use(simulation, 0, Helper.BURST)
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.GUN)
 	var steepest: int = 0
 	for tick: int in 160:
 		events.append_array(Helper.run(simulation, 1))
@@ -269,7 +269,7 @@ func test_burst_splits_between_the_two_nearest_planes() -> void:
 	assert_true(simulation.state.missiles.is_empty(), "alcance corto")
 
 
-func test_burst_reaches_a_plane_flying_away_at_120() -> void:
+func test_gun_reaches_a_plane_flying_away_at_120() -> void:
 	for gap: float in [115.0, 125.0]:
 		var simulation: RaceSimulation = Helper.create(_fixture, 2, Helper.AIR)
 		var shooter: VehicleState = Helper.place(simulation, 0, 40.0)
@@ -282,29 +282,29 @@ func test_burst_reaches_a_plane_flying_away_at_120() -> void:
 		input.throttle = 1.0
 		# Recién colocados suben un instante hasta su nivel.
 		Helper.run(simulation, 10, {0: input, 1: input})
-		shooter.burst_ticks = 5
+		shooter.gun_ticks = 5
 		var events: Array[RaceEvent] = Helper.run(simulation, 60, {0: input, 1: input})
-		assert_equal(Burst.targets_for(simulation.state, shooter, 120.0).size(),
+		assert_equal(MachineGun.targets_for(simulation.state, shooter, 120.0).size(),
 				1 if gap < 120.0 else 0, "objetivo a %.0f" % gap)
 		if gap < 120.0:
 			assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, "impacta a %.0f" % gap)
 
 
-func test_burst_reach_is_shorter_than_the_missile() -> void:
+func test_gun_reach_is_shorter_than_the_missile() -> void:
 	var config: RaceConfig = Helper.RaceSetup.create(1, Helper.AIR)
 	var missile: PowerupDef = config.powerups[Helper.MISSILE]
-	var burst: PowerupDef = config.powerups[Helper.BURST]
-	assert_true(burst.speed * burst.duration_ticks < missile.speed * missile.duration_ticks * 0.3,
+	var gun: PowerupDef = config.powerups[Helper.GUN]
+	assert_true(gun.speed * gun.duration_ticks < missile.speed * missile.duration_ticks * 0.3,
 			"alcance")
 
 
 func test_absorbed_hit_does_not_destabilize() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture)
 	var vehicle: VehicleState = simulation.state.vehicles[0]
-	vehicle.bubble_ticks = 100
+	vehicle.armor_ticks = 100
 	Damage.apply_hit(simulation.state, simulation.track, vehicle, 40, -1, &"test",
 			[] as Array[RaceEvent], Vector3.FORWARD)
-	assert_equal(vehicle.stagger_ticks, 0, "la burbuja lo evita")
+	assert_equal(vehicle.stagger_ticks, 0, "el blindaje lo evita")
 
 
 func test_missile_without_target_follows_track_and_expires() -> void:
@@ -328,7 +328,7 @@ func test_missile_hits_geometry() -> void:
 	assert_true(simulation.state.missiles.is_empty(), "choca con el muro")
 
 
-func test_turbo_cell_accelerates_car_and_plane() -> void:
+func test_rocket_booster_accelerates_car_and_plane() -> void:
 	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR]:
 		var simulation: RaceSimulation = Helper.create(_fixture, 1, category)
 		var vehicle: VehicleState = Helper.place(simulation, 0, 20.0)
@@ -336,7 +336,7 @@ func test_turbo_cell_accelerates_car_and_plane() -> void:
 		forward.throttle = 1.0
 		Helper.run(simulation, 300, {0: forward})
 		var normal: float = vehicle.linear_velocity.length()
-		_use(simulation, 0, Helper.TURBO)
+		_use(simulation, 0, Helper.ROCKET)
 		Helper.run(simulation, 60, {0: forward})
 		assert_true(vehicle.linear_velocity.length() > normal + 4.0,
 				"turbo en %d: %f a %f" % [category, normal, vehicle.linear_velocity.length()])
@@ -344,13 +344,13 @@ func test_turbo_cell_accelerates_car_and_plane() -> void:
 		assert_true(vehicle.linear_velocity.length() < normal + 0.5, "vuelve a la máxima")
 
 
-func test_glue_slows_rival_but_not_owner_at_first() -> void:
+func test_hazard_slows_rival_but_not_owner_at_first() -> void:
 	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR]:
 		var simulation: RaceSimulation = Helper.create(_fixture, 2, category)
 		var owner: VehicleState = Helper.place(simulation, 0, 100.0)
 		var rival: VehicleState = Helper.place(simulation, 1, 40.0)
-		_use(simulation, 0, Helper.GLUE)
-		var patch: GluePatch = simulation.state.glues[0]
+		_use(simulation, 0, Helper.NAPALM)
+		var patch: HazardPatch = simulation.state.hazards[0]
 		assert_true(patch.position.z > owner.position.z + 1.0, "queda detrás")
 		assert_equal(owner.slow_ticks, 0, "no afecta al dueño")
 		rival = Helper.place(simulation, 1, -patch.position.z)
@@ -361,16 +361,16 @@ func test_glue_slows_rival_but_not_owner_at_first() -> void:
 		assert_equal(rival.slow_ticks, 120, "duración")
 		assert_true(rival.linear_velocity.length() < 58.0 * 0.6 + 0.5, "más lento")
 		Helper.run(simulation, 900)
-		assert_true(simulation.state.glues.is_empty(), "permanece 900 pasos")
+		assert_true(simulation.state.hazards.is_empty(), "permanece 900 pasos")
 
 
-func test_bubble_absorbs_glue() -> void:
+func test_armor_absorbs_napalm() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2)
 	Helper.place(simulation, 0, 100.0)
 	Helper.place(simulation, 1, 40.0)
-	_use(simulation, 0, Helper.GLUE)
-	var rival: VehicleState = Helper.place(simulation, 1, -simulation.state.glues[0].position.z)
-	rival.bubble_ticks = 100
+	_use(simulation, 0, Helper.NAPALM)
+	var rival: VehicleState = Helper.place(simulation, 1, -simulation.state.hazards[0].position.z)
+	rival.armor_ticks = 100
 	var events: Array[RaceEvent] = Helper.run(simulation, 5)
 	assert_equal(Helper.count(events, RaceEvent.Type.HIT_ABSORBED, 1), 1, "absorbe")
 	assert_equal(rival.slow_ticks, 0, "sin efecto")
@@ -449,22 +449,6 @@ func _use_back(simulation: RaceSimulation, id: int, powerup: int) -> Array[RaceE
 	return events
 
 
-# Rampa que sube hacia -Z desde el suelo en z = foot.
-func _add_ramp(foot: float, degrees: float, length: float = 20.0) -> void:
-	var angle: float = deg_to_rad(degrees)
-	var body := StaticBody3D.new()
-	var basis := Basis(Vector3.RIGHT, angle)
-	body.transform = Transform3D(basis, Vector3(0, 0, foot)
-			+ basis * Vector3(0, -0.5, -length * 0.5))
-	body.set_meta(SimWorld.SURFACE_META, Fixture.HARD)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(12, 1, length)
-	collision.shape = shape
-	body.add_child(collision)
-	_fixture.root.add_child(body)
-
-
 func test_missile_backwards_chases_the_rival_behind() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 3)
 	Helper.place(simulation, 0, 200.0)
@@ -492,83 +476,104 @@ func test_missile_backwards_without_target_follows_track() -> void:
 	assert_equal(Helper.count(events, RaceEvent.Type.MISSILE_DESTROYED), 1, "se agota")
 
 
-func test_band_hits_ahead_or_behind() -> void:
+func test_cannon_hits_ahead_or_behind() -> void:
 	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR]:
 		for back: bool in [false, true]:
 			var simulation: RaceSimulation = Helper.create(_fixture, 2, category)
 			Helper.place(simulation, 0, 150.0)
-			var target: VehicleState = Helper.place(simulation, 1, 110.0 if back else 190.0)
+			# En el aire el obús cae desde la altura del avión: llega menos lejos.
+			var gap: float = 40.0 if category == Helper.GROUND else 25.0
+			var target: VehicleState = Helper.place(simulation, 1, 150.0 - gap if back else 150.0 + gap)
 			# El avión recién colocado cabecea un instante hasta nivelarse.
 			if category == Helper.AIR:
 				Helper.run(simulation, 60)
-			var events: Array[RaceEvent] = _use_back(simulation, 0, Helper.BAND) if back \
-					else _use(simulation, 0, Helper.BAND)
+			var events: Array[RaceEvent] = _use_back(simulation, 0, Helper.CANNON) if back \
+					else _use(simulation, 0, Helper.CANNON)
 			assert_equal(events[1].other_id, -1, "sin objetivo")
 			events = Helper.run(simulation, 40)
 			var name: String = "categoría %d atrás %s" % [category, back]
-			assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, name + ": impacta")
-			assert_equal(target.integrity, 70, name + ": 30 de daño")
+			assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, name + ": un golpe")
+			assert_equal(target.integrity, 65, name + ": 35 de daño, sin contar dos veces")
+			assert_equal(Helper.count(events, RaceEvent.Type.EXPLOSION), 1, name + ": explota")
 
 
-func test_band_bounces_and_breaks() -> void:
-	_fixture.add_box(Vector3(0, 6, -130), Vector3(30, 14, 1))
-	_fixture.add_box(Vector3(0, 6, -70), Vector3(30, 14, 1))
-	for category: VehicleState.Category in [Helper.GROUND, Helper.AIR]:
-		for bounces: int in [1, 2, 3]:
-			var simulation: RaceSimulation = Helper.create(_fixture, 1, category)
-			var def: PowerupDef = simulation.config.powerups[Helper.BAND].duplicate()
-			def.bounces = bounces
-			simulation.config.powerups[Helper.BAND] = def
-			Helper.place(simulation, 0, 100.0)
-			var events: Array[RaceEvent] = _use(simulation, 0, Helper.BAND)
-			events.append_array(Helper.run(simulation, 200))
-			var name: String = "categoría %d, %d rebotes" % [category, bounces]
-			assert_equal(Helper.count(events, RaceEvent.Type.MISSILE_BOUNCED), bounces, name)
-			assert_equal(Helper.count(events, RaceEvent.Type.MISSILE_DESTROYED), 1,
-					name + ": se rompe")
-			assert_equal(Helper.count(events, RaceEvent.Type.HIT), 0, name + ": nunca al dueño")
-
-
-func test_band_reflects_off_an_angled_wall() -> void:
-	_fixture.add_box(Vector3(0, 3, -130), Vector3(20, 8, 1), deg_to_rad(45.0))
+func test_cannon_flies_an_arc_and_explodes_on_the_ground() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture)
+	Helper.place(simulation, 0, 50.0)
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.CANNON)
+	var highest: float = 0.0
+	while not simulation.state.missiles.is_empty():
+		highest = maxf(highest, simulation.state.missiles[0].position.y)
+		events.append_array(Helper.run(simulation, 1))
+	assert_true(highest > 2.3 and highest < 4.0, "arco %.2f" % highest)
+	var blasts: Array = events.filter(func(event: RaceEvent) -> bool:
+		return event.type == RaceEvent.Type.EXPLOSION)
+	assert_equal(blasts.size(), 1, "una explosión")
+	var at: Vector3 = blasts[0].position
+	var reach: float = -50.0 - at.z
+	assert_true(reach > 60.0 and reach < 90.0 and at.y < 0.8, "cae a %.1f u, altura %.2f"
+			% [reach, at.y])
+
+
+func test_cannon_splash_damages_neighbours() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 3)
 	Helper.place(simulation, 0, 100.0)
-	_use(simulation, 0, Helper.BAND)
-	Helper.run(simulation, 30)
-	var band: MissileState = simulation.state.missiles[0]
-	assert_true(absf(band.direction.x) > 0.95 and absf(band.direction.y) < 0.001,
-			"dirección %s" % band.direction)
+	var struck: VehicleState = Helper.place(simulation, 1, 140.0)
+	var near: VehicleState = Helper.place(simulation, 2, 140.0, 4.0)
+	_use(simulation, 0, Helper.CANNON)
+	Helper.run(simulation, 40)
+	assert_equal(struck.integrity, 65, "impacto directo")
+	assert_true(near.integrity < 90 and near.integrity > 75, "onda: %d" % near.integrity)
 
 
-func test_band_climbs_a_ramp_without_bouncing() -> void:
-	_add_ramp(-130.0, 20.0, 40.0)
-	var simulation: RaceSimulation = Helper.create(_fixture)
+func test_explosion_falls_off_and_spares_owner_and_cover() -> void:
+	_fixture.add_box(Vector3(0, 3, -106), Vector3(20, 8, 1))
+	var simulation: RaceSimulation = Helper.create(_fixture, 5)
+	var owner: VehicleState = Helper.place(simulation, 0, 100.0)
+	var close: VehicleState = Helper.place(simulation, 1, 100.0, 1.0)
+	var edge: VehicleState = Helper.place(simulation, 2, 94.0)
+	var covered: VehicleState = Helper.place(simulation, 3, 108.0)
+	var far: VehicleState = Helper.place(simulation, 4, 80.0)
+	var events: Array[RaceEvent] = []
+	Damage.explode(simulation.state, simulation.track, simulation.world,
+			Vector3(0, 1.15, -100), 10.0, 30, 0, &"mines", events)
+	assert_equal(Helper.count(events, RaceEvent.Type.EXPLOSION), 1, "un hecho")
+	assert_equal([owner.integrity, covered.integrity, far.integrity], [100, 100, 100],
+			"dueño, cubierto y lejano")
+	assert_equal(close.integrity, 100 - roundi(30.0 * lerpf(1.0, 0.4, 0.1)), "cerca")
+	assert_equal(edge.integrity, 100 - roundi(30.0 * lerpf(1.0, 0.4, 0.6)), "lejos")
+	assert_true(close.stagger_ticks != 0, "desestabiliza")
+
+
+func test_machine_gun_hits_cars() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 2)
 	Helper.place(simulation, 0, 100.0)
-	var events: Array[RaceEvent] = _use(simulation, 0, Helper.BAND)
-	events.append_array(Helper.run(simulation, 28))
-	assert_equal(Helper.count(events, RaceEvent.Type.MISSILE_BOUNCED), 0, "sin rebotes")
-	assert_true(simulation.state.missiles.size() == 1
-			and simulation.state.missiles[0].position.y > 5.0, "sube la rampa")
+	var rival: VehicleState = Helper.place(simulation, 1, 160.0, 3.0)
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.GUN)
+	events.append_array(Helper.run(simulation, 160))
+	assert_true(Helper.count(events, RaceEvent.Type.HIT, 1) >= 18, "impactos %d"
+			% Helper.count(events, RaceEvent.Type.HIT, 1))
+	assert_true(rival.integrity <= 46, "daño %d" % rival.integrity)
 
 
-func test_magnet_deflects_missile_and_band() -> void:
-	for powerup: int in [Helper.MISSILE, Helper.BAND]:
+func test_flares_deflect_missile_and_shell() -> void:
+	for powerup: int in [Helper.MISSILE, Helper.CANNON]:
 		var simulation: RaceSimulation = Helper.create(_fixture, 2)
 		var owner: VehicleState = Helper.place(simulation, 0, 100.0)
 		var holder: VehicleState = Helper.place(simulation, 1, 160.0)
 		Helper.run(simulation, 1)
-		_use(simulation, 1, Helper.MAGNET)
+		_use(simulation, 1, Helper.FLARES)
 		var events: Array[RaceEvent] = _use(simulation, 0, powerup)
 		events.append_array(Helper.run(simulation, 40))
 		assert_equal(Helper.count(events, RaceEvent.Type.MISSILE_DEFLECTED, 1), 1, "desvía")
 		assert_equal(Helper.count(events, RaceEvent.Type.HIT), 0, "sin impactos %d" % powerup)
 		assert_equal([holder.integrity, owner.integrity], [100, 100], "enteros")
-		assert_true(holder.magnet_ticks > 0, "no se gasta")
+		assert_true(holder.flare_ticks > 0, "no se gasta")
 		var missile: MissileState = simulation.state.missiles[0]
 		assert_true(missile.deflected and missile.target_id == -1 and missile.direction.z > 0.9,
 				"vuelve recto %s" % missile.direction)
 		Helper.run(simulation, 180)
-		assert_equal(holder.magnet_ticks, 0, "dura 3 s")
+		assert_equal(holder.flare_ticks, 0, "dura 3 s")
 
 
 func test_deflected_missile_can_hit_a_third() -> void:
@@ -577,7 +582,7 @@ func test_deflected_missile_can_hit_a_third() -> void:
 	Helper.place(simulation, 1, 160.0)
 	var third: VehicleState = Helper.place(simulation, 2, 120.0)
 	Helper.run(simulation, 1)
-	_use(simulation, 1, Helper.MAGNET)
+	_use(simulation, 1, Helper.FLARES)
 	# Sale ya pasado el tercero, que solo lo recibe a la vuelta.
 	var events: Array[RaceEvent] = []
 	Missiles.launch(simulation.state, simulation.config, simulation.track,
@@ -589,18 +594,18 @@ func test_deflected_missile_can_hit_a_third() -> void:
 	assert_equal(third.integrity, 60, "40 de daño")
 
 
-func test_magnet_deflects_burst() -> void:
+func test_flares_deflect_gun() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2, Helper.AIR)
 	Helper.place(simulation, 0, 100.0)
 	var holder: VehicleState = Helper.place(simulation, 1, 130.0)
-	holder.magnet_ticks = 10000
-	var events: Array[RaceEvent] = _use(simulation, 0, Helper.BURST)
+	holder.flare_ticks = 10000
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.GUN)
 	events.append_array(Helper.run(simulation, 160))
 	assert_true(Helper.count(events, RaceEvent.Type.MISSILE_DEFLECTED, 1) > 3, "desvía")
 	assert_equal(Helper.count(events, RaceEvent.Type.HIT), 0, "sin impactos")
 
 
-func test_spring_jumps_about_six_units_and_keeps_speed() -> void:
+func test_jump_jet_jumps_about_six_units_and_keeps_speed() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture)
 	var vehicle: VehicleState = Helper.place(simulation, 0, 20.0)
 	var input := VehicleInput.new()
@@ -608,7 +613,7 @@ func test_spring_jumps_about_six_units_and_keeps_speed() -> void:
 	Helper.run(simulation, 120, {0: input})
 	var rest: float = vehicle.position.y
 	var speed: float = -vehicle.linear_velocity.z
-	vehicle.inventory = PackedInt32Array([Helper.SPRING])
+	vehicle.inventory = PackedInt32Array([Helper.JUMP])
 	var press: VehicleInput = _press()
 	press.throttle = 1.0
 	Helper.run(simulation, 1, {0: press})
@@ -621,27 +626,27 @@ func test_spring_jumps_about_six_units_and_keeps_speed() -> void:
 	assert_true(absf(vehicle.position.y - rest) < 0.4, "vuelve al suelo")
 
 
-func test_spring_raises_plane_one_level() -> void:
+func test_jump_jet_raises_plane_one_level() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 1, Helper.AIR)
 	var vehicle: VehicleState = Helper.place(simulation, 0, 40.0)
 	Helper.run(simulation, 30)
 	var height: float = vehicle.position.y
-	_use(simulation, 0, Helper.SPRING)
+	_use(simulation, 0, Helper.JUMP)
 	assert_equal(vehicle.flight_level, 1, "sube un nivel")
 	Helper.run(simulation, 20)
 	assert_true(vehicle.position.y > height + 4.0, "ascenso rápido %.1f" % (vehicle.position.y - height))
 	for index: int in 3:
-		_use(simulation, 0, Helper.SPRING)
+		_use(simulation, 0, Helper.JUMP)
 	assert_equal(vehicle.flight_level, 1, "tope")
 
 
-func test_spring_dodges_a_missile() -> void:
+func test_jump_jet_dodges_a_missile() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2)
 	Helper.place(simulation, 0, 60.0)
 	var target: VehicleState = Helper.place(simulation, 1, 160.0)
 	Helper.run(simulation, 1)
 	_use(simulation, 0, Helper.MISSILE)
-	target.inventory = PackedInt32Array([Helper.SPRING])
+	target.inventory = PackedInt32Array([Helper.JUMP])
 	while simulation.state.missiles[0].position.distance_to(target.position) > 30.0:
 		Helper.run(simulation, 1)
 	var events: Array[RaceEvent] = Helper.run(simulation, 1, {1: _press()})
@@ -650,59 +655,81 @@ func test_spring_dodges_a_missile() -> void:
 	assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 0, "lo esquiva")
 
 
-func test_marbles_spread_and_hit_once_per_handful() -> void:
-	var simulation: RaceSimulation = Helper.create(_fixture, 2)
-	Helper.place(simulation, 0, 100.0)
+func test_mines_spare_the_owner_and_explode_near_rivals() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 3)
+	var owner: VehicleState = Helper.place(simulation, 0, 100.0)
 	var rival: VehicleState = Helper.place(simulation, 1, 40.0)
-	_use(simulation, 0, Helper.MARBLES)
-	var glues: Array[GluePatch] = simulation.state.glues
-	assert_equal(glues.size(), 6, "seis canicas")
-	for patch: GluePatch in glues:
-		assert_true(patch.position.z > -96.0 and absf(patch.position.x) <= 5.1
+	Helper.place(simulation, 2, 20.0)
+	_use(simulation, 0, Helper.MINES)
+	var hazards: Array[HazardPatch] = simulation.state.hazards
+	assert_equal(hazards.size(), 4, "cuatro minas")
+	for patch: HazardPatch in hazards:
+		assert_true(patch.position.z > -96.0 and absf(patch.position.x) <= 4.6
 				and absf(patch.position.y - 1.15) < 0.01, "detrás %s" % patch.position)
-	# Entre dos canicas: toca ambas a la vez.
-	rival = Helper.place(simulation, 1, 93.5, 0.0)
-	rival.linear_velocity = Vector3(0, 0, -30)
+	var mine: Vector3 = hazards[0].position
+	owner.position = mine
+	Helper.run(simulation, 1)
+	assert_equal(simulation.state.hazards.size(), 4, "al dueño no lo detecta al principio")
+	owner = Helper.place(simulation, 0, 100.0)
+	rival = Helper.place(simulation, 1, -mine.z, mine.x)
+	rival.integrity = 10
 	var events: Array[RaceEvent] = Helper.run(simulation, 1)
-	assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, "un golpe")
-	assert_true(rival.stagger_ticks != 0 and rival.stagger_percent == 100, "desestabiliza")
-	assert_equal(rival.integrity, 100, "sin daño")
-	assert_equal([rival.slow_ticks, rival.immunity_ticks], [0, 0], "no frena")
-	for patch: GluePatch in simulation.state.glues:
-		assert_true(patch.affected & 2 != 0, "todo el puñado")
-	Helper.run(simulation, 60)
-	rival = Helper.place(simulation, 1, 95.0, 1.0)
-	events = Helper.run(simulation, 1)
-	assert_equal(Helper.count(events, RaceEvent.Type.HIT), 0, "una sola vez")
-	Helper.run(simulation, 720)
-	assert_true(simulation.state.glues.is_empty(), "desaparecen")
+	assert_equal(Helper.count(events, RaceEvent.Type.EXPLOSION, 0), 1, "explota")
+	assert_equal(simulation.state.hazards.size(), 3, "desaparece solo esa")
+	var wrecks: Array = events.filter(func(event: RaceEvent) -> bool:
+		return event.type == RaceEvent.Type.WRECKED)
+	assert_equal(wrecks.size(), 1, "lo desarma")
+	assert_equal([wrecks[0].vehicle_id, wrecks[0].other_id], [1, 0], "atribuido al dueño")
+	assert_equal(owner.integrity, 100, "el dueño intacto")
+	Helper.run(simulation, 1200)
+	assert_true(simulation.state.hazards.is_empty(), "duran 20 s")
 
 
-func test_marbles_respect_bubble_stagger_and_limit() -> void:
+func test_mine_blast_damage_and_prediction_does_not_explode() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2, Helper.AIR)
 	var owner: VehicleState = Helper.place(simulation, 0, 100.0)
 	Helper.place(simulation, 1, 40.0)
-	_use(simulation, 0, Helper.MARBLES)
-	var patch: GluePatch = simulation.state.glues[0]
+	_use(simulation, 0, Helper.MINES)
+	var patch: HazardPatch = simulation.state.hazards[0]
 	assert_true(absf(patch.position.y - owner.position.y) < 0.5, "suspendidas")
 	var rival: VehicleState = simulation.state.vehicles[1]
 	rival.position = patch.position
-	rival.stagger_ticks = 10
-	Glue.step(simulation.state, simulation.config, [] as Array[RaceEvent])
-	assert_equal(patch.affected, 0, "desestabilizado: no lo marca")
-	rival.stagger_ticks = 0
-	rival.bubble_ticks = 100
+	rival.immunity_ticks = 0
+	# Sin pista ni mundo (predicción del cliente) no explota.
 	var events: Array[RaceEvent] = []
-	Glue.step(simulation.state, simulation.config, events)
-	assert_equal(Helper.count(events, RaceEvent.Type.HIT_ABSORBED, 1), 1, "absorbe")
-	assert_equal([rival.stagger_ticks, rival.bubble_ticks], [0, 0], "sin efecto")
-	for index: int in 12:
-		Marbles.drop(simulation.state, simulation.config, simulation.world, owner,
-				Helper.MARBLES)
-	assert_equal(simulation.state.glues.size(), Glue.MAX_PATCHES, "tope")
+	Hazards.step(simulation.state, simulation.config, events)
+	assert_equal(simulation.state.hazards.size(), 4, "sigue ahí")
+	Hazards.step(simulation.state, simulation.config, events, simulation.track, simulation.world)
+	assert_equal(rival.integrity, 70, "30 de daño en el centro")
+	assert_true(rival.stagger_ticks != 0, "desestabiliza")
+	for index: int in 20:
+		Mines.drop(simulation.state, simulation.config, simulation.world, owner, Helper.MINES)
+	assert_equal(simulation.state.hazards.size(), Hazards.MAX_PATCHES, "tope")
 
 
-func test_kitchen_timer_slows_only_those_ahead() -> void:
+func test_napalm_damages_once_per_patch() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 2)
+	Helper.place(simulation, 0, 100.0)
+	Helper.place(simulation, 1, 40.0)
+	_use(simulation, 0, Helper.NAPALM)
+	var rival: VehicleState = Helper.place(simulation, 1, -simulation.state.hazards[0].position.z)
+	var events: Array[RaceEvent] = Helper.run(simulation, 30)
+	assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, "una vez")
+	assert_equal(rival.integrity, 90, "10 de daño")
+	assert_equal(rival.immunity_ticks, 0, "no da inmunidad")
+	simulation.state.hazards[0].affected = 0
+	rival.immunity_ticks = 60
+	Helper.run(simulation, 1)
+	assert_equal(rival.integrity, 90, "la inmunidad lo evita")
+	assert_true(rival.slow_ticks > 100, "frena igual")
+	simulation.state.hazards[0].affected = 0
+	rival.immunity_ticks = 0
+	rival.integrity = 5
+	events = Helper.run(simulation, 1)
+	assert_equal(Helper.count(events, RaceEvent.Type.WRECKED, 1), 1, "desarma")
+
+
+func test_emp_slows_only_those_ahead() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 3)
 	var user: VehicleState = Helper.place(simulation, 0, 100.0)
 	var ahead: VehicleState = Helper.place(simulation, 1, 160.0)
@@ -710,128 +737,107 @@ func test_kitchen_timer_slows_only_those_ahead() -> void:
 	Helper.run(simulation, 1)
 	ahead.linear_velocity = Vector3(0, 0, -50)
 	ahead.inventory.clear()
-	var events: Array[RaceEvent] = _use(simulation, 0, Helper.TIMER)
+	assert_equal(Emp.targets(simulation.state, user), [ahead] as Array[VehicleState], "blancos")
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.EMP)
 	assert_equal(Helper.count(events, RaceEvent.Type.HIT, 1), 1, "al de adelante")
 	assert_equal(Helper.count(events, RaceEvent.Type.HIT), 1, "solo a él")
 	assert_equal([user.slow_ticks, behind.slow_ticks], [0, 0], "ni él ni los de atrás")
 	assert_equal(ahead.slow_factor, 0.8, "un 20 %")
 	assert_true(ahead.slow_ticks > 170, "3 s")
 	assert_true(-ahead.linear_velocity.z > 48.0, "sin recorte de golpe")
-	# El pegamento reduce más: queda el factor más fuerte.
+	# El napalm reduce más: queda el factor más fuerte.
 	var speed: float = ahead.linear_velocity.length()
-	Glue._stick(simulation.state, ahead, 0, simulation.config.powerups[Helper.GLUE], events)
-	assert_equal(ahead.slow_factor, 0.6, "pegamento")
+	Hazards._slow(simulation.state, ahead, 0, simulation.config.powerups[Helper.NAPALM], events,
+			null)
+	assert_equal(ahead.slow_factor, 0.6, "napalm")
 	assert_true(ahead.linear_velocity.length() < speed * 0.6 + 0.01, "recorta")
-	_use(simulation, 0, Helper.TIMER)
+	_use(simulation, 0, Helper.EMP)
 	assert_equal(ahead.slow_factor, 0.6, "no lo reemplaza")
-	ahead.bubble_ticks = 100
-	events = _use(simulation, 0, Helper.TIMER)
-	assert_equal(Helper.count(events, RaceEvent.Type.HIT_ABSORBED, 1), 1, "burbuja")
+	ahead.armor_ticks = 100
+	events = _use(simulation, 0, Helper.EMP)
+	assert_equal(Helper.count(events, RaceEvent.Type.HIT_ABSORBED, 1), 1, "blindaje")
 
 
-# La predicción usa los mismos usos con los rivales reales: no puede tocarlos.
-func test_kitchen_timer_is_not_applied_by_use() -> void:
+# La predicción usa los mismos usos con los rivales reales: no puede tocarlos ni crear bombas.
+func test_emp_and_airstrike_are_not_applied_by_use() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2)
 	var user: VehicleState = Helper.place(simulation, 0, 60.0)
 	var ahead: VehicleState = Helper.place(simulation, 1, 160.0)
 	Helper.run(simulation, 1)
-	user.inventory = PackedInt32Array([Helper.TIMER])
-	PowerupSystem.use(simulation.state, simulation.config, simulation.track, simulation.world,
-			user, _press(), [] as Array[RaceEvent])
+	for powerup: int in [Helper.EMP, Helper.AIRSTRIKE]:
+		user.inventory = PackedInt32Array([powerup])
+		user.use_held = false
+		PowerupSystem.use(simulation.state, simulation.config, simulation.track, simulation.world,
+				user, _press(), [] as Array[RaceEvent])
 	assert_equal(ahead.slow_ticks, 0, "sin efecto")
+	assert_equal([user.strike_ticks, simulation.state.missiles.size()], [150, 0], "sin bombas")
 
 
-func _shove(giant: bool) -> float:
+func _bombs(events: Array[RaceEvent]) -> int:
+	return events.filter(func(event: RaceEvent) -> bool:
+		return event.type == RaceEvent.Type.MISSILE_LAUNCHED and event.powerup == &"airstrike").size()
+
+
+func test_airstrike_drops_eight_bombs_on_those_ahead() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture, 5)
+	var user: VehicleState = Helper.place(simulation, 0, 100.0)
+	for id: int in range(1, 5):
+		Helper.place(simulation, id, 100.0 + id * 40.0)
+	Helper.run(simulation, 1)
+	var names: Array = Airstrike.targets(simulation.state, user).map(
+			func(vehicle: VehicleState) -> int: return vehicle.id)
+	assert_equal(names, [1, 2, 3], "los tres inmediatos de adelante")
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.AIRSTRIKE)
+	events.append_array(Helper.run(simulation, 220))
+	assert_equal(_bombs(events), 8, "ocho bombas")
+	assert_equal(Helper.count(events, RaceEvent.Type.EXPLOSION, 0), 8, "todas explotan")
+	assert_true(Helper.count(events, RaceEvent.Type.HIT) > 0, "alguna alcanza")
+	assert_equal(user.integrity, 100, "el dueño intacto")
+	assert_equal([user.strike_ticks, simulation.state.missiles.size()], [0, 0], "termina")
+
+
+func test_airstrike_falls_back_to_those_behind() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2)
-	var first: VehicleState = Helper.place(simulation, 0, 100.0, -0.8)
-	var second: VehicleState = Helper.place(simulation, 1, 100.0, 0.8)
-	simulation.config.participants[1].stats = simulation.config.participants[0].stats
-	first.linear_velocity = Vector3(10, 0, 0)
-	first.giant_ticks = 100 if giant else 0
-	VehicleCollisions.resolve(simulation.state, simulation.config, simulation.world,
-			[] as Array[RaceEvent])
-	return second.linear_velocity.x
+	var user: VehicleState = Helper.place(simulation, 0, 100.0)
+	var behind: VehicleState = Helper.place(simulation, 1, 60.0)
+	Helper.run(simulation, 1)
+	assert_equal(Airstrike.targets(simulation.state, user), [behind] as Array[VehicleState], "atrás")
 
 
-func test_giant_pushes_harder() -> void:
-	var normal: float = _shove(false)
-	var giant: float = _shove(true)
-	assert_true(giant > normal * 1.3, "%.1f frente a %.1f" % [giant, normal])
+func test_a_roof_protects_from_the_airstrike() -> void:
+	# Techo bajo: la bomba nace arriba y explota contra él.
+	_fixture.add_box(Vector3(0, 10, -160), Vector3(60, 1, 60))
+	var simulation: RaceSimulation = Helper.create(_fixture, 2)
+	Helper.place(simulation, 0, 60.0)
+	var target: VehicleState = Helper.place(simulation, 1, 160.0)
+	Helper.run(simulation, 1)
+	var events: Array[RaceEvent] = _use(simulation, 0, Helper.AIRSTRIKE)
+	events.append_array(Helper.run(simulation, 220))
+	assert_equal(_bombs(events), 8, "ocho bombas")
+	assert_equal(target.integrity, 100, "protegido")
 
 
-func test_giant_does_not_fit_a_narrow_gap() -> void:
-	_fixture.add_box(Vector3(-6.5, 3, -100), Vector3(10, 6, 2))
-	_fixture.add_box(Vector3(6.5, 3, -100), Vector3(10, 6, 2))
-	var input := VehicleInput.new()
-	input.throttle = 1.0
-	for giant: bool in [false, true]:
-		var simulation: RaceSimulation = Helper.create(_fixture)
-		var vehicle: VehicleState = Helper.place(simulation, 0, 70.0)
-		vehicle.giant_ticks = 100000 if giant else 0
-		Helper.run(simulation, 120, {0: input})
-		assert_equal(vehicle.position.z < -110.0, not giant,
-				"gigante %s en z %.1f" % [giant, vehicle.position.z])
-
-
-func test_giant_drives_like_a_normal_car_and_climbs_ramps() -> void:
-	var input := VehicleInput.new()
-	input.throttle = 1.0
-	for ramp: bool in [false, true]:
-		if ramp:
-			_add_ramp(-80.0, 18.0, 30.0)
-		var ends: Array[Vector3] = []
-		var top: Array[float] = []
-		for giant: bool in [false, true]:
-			var simulation: RaceSimulation = Helper.create(_fixture)
-			var vehicle: VehicleState = Helper.place(simulation, 0, 20.0)
-			Helper.run(simulation, 30)
-			vehicle.giant_ticks = 100000 if giant else 0
-			var highest: float = 0.0
-			for tick: int in 150:
-				Helper.run(simulation, 1, {0: input})
-				highest = maxf(highest, vehicle.position.y)
-			ends.append(vehicle.position)
-			top.append(highest)
-		assert_true(ends[0].distance_to(ends[1]) < (2.0 if ramp else 0.01),
-				"rampa %s: %s y %s" % [ramp, ends[0], ends[1]])
-		if ramp:
-			assert_true(top[1] > 5.0, "sube %.1f" % top[1])
-
-
-func test_giant_next_to_a_wall_is_neither_thrown_nor_sunk() -> void:
-	_fixture.add_box(Vector3(2.5, 3, -100), Vector3(1, 6, 40))
-	var simulation: RaceSimulation = Helper.create(_fixture)
-	var vehicle: VehicleState = Helper.place(simulation, 0, 100.0, 1.0)
-	_use(simulation, 0, Helper.GIANT)
-	assert_true(vehicle.giant_ticks > 350, "6 s")
-	Helper.run(simulation, 30)
-	assert_true(vehicle.position.x > -0.3 and vehicle.position.x < 0.15,
-			"apartado justo lo necesario: %f" % vehicle.position.x)
-	assert_true(absf(vehicle.position.y - 1.15) < 0.1, "altura %f" % vehicle.position.y)
-	assert_true(vehicle.linear_velocity.length() < 0.5, "quieto")
-	Helper.run(simulation, 360)
-	assert_equal([vehicle.giant_ticks, vehicle.size()], [0, 1.0], "termina")
-
-
-func test_magnet_and_giant_end_with_respawn() -> void:
-	var simulation: RaceSimulation = Helper.create(_fixture)
-	var vehicle: VehicleState = simulation.state.vehicles[0]
-	vehicle.magnet_ticks = 100
-	vehicle.giant_ticks = 100
-	Respawn.begin(vehicle, VehicleState.RespawnCause.MANUAL, simulation.track)
-	assert_equal([vehicle.magnet_ticks, vehicle.giant_ticks], [0, 0], "reaparición")
-
-
-func test_new_effects_are_deterministic() -> void:
+func test_new_weapons_are_deterministic() -> void:
 	var digests: Array[String] = []
 	for index: int in 2:
 		var simulation: RaceSimulation = Helper.create(_fixture, 3)
 		Helper.place(simulation, 0, 100.0)
 		Helper.place(simulation, 1, 80.0)
 		Helper.place(simulation, 2, 140.0)
-		for powerup: int in [Helper.BAND, Helper.MARBLES, Helper.GIANT, Helper.TIMER,
-				Helper.MAGNET, Helper.SPRING]:
+		Helper.run(simulation, 1)
+		for powerup: int in [Helper.CANNON, Helper.MINES, Helper.AIRSTRIKE, Helper.EMP,
+				Helper.FLARES, Helper.JUMP, Helper.NAPALM, Helper.GUN]:
 			_use(simulation, 0, powerup)
-			Helper.run(simulation, 10)
+			Helper.run(simulation, 20)
+		Helper.run(simulation, 200)
 		digests.append(simulation.state.digest())
 	assert_equal(digests[1], digests[0], "igual")
+
+
+func test_flares_and_strike_end_with_respawn() -> void:
+	var simulation: RaceSimulation = Helper.create(_fixture)
+	var vehicle: VehicleState = simulation.state.vehicles[0]
+	vehicle.flare_ticks = 100
+	vehicle.strike_ticks = 100
+	Respawn.begin(vehicle, VehicleState.RespawnCause.MANUAL, simulation.track)
+	assert_equal([vehicle.flare_ticks, vehicle.strike_ticks], [0, 0], "reaparición")

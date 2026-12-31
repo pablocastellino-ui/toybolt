@@ -5,6 +5,8 @@ extends RefCounted
 ## Umbrales de la pulsación de cambio de nivel.
 const PRESS: float = 0.6
 const RELEASE: float = 0.3
+## Parte del avance esperado por debajo de la cual está clavado.
+const WEDGED_SHARE: float = 0.4
 
 
 static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning,
@@ -28,15 +30,16 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			minf(1.0, tuning.bank_response * dt))
 	var max_pitch: float = deg_to_rad(tuning.max_pitch_degrees)
 
-	var offset: float = track.closest_offset_near(state.position, state.track_offset)
-	var center: Vector3 = track.point_at(offset)
-	var along: Vector3 = track.direction_at(offset)
-	var side: Vector3 = along.cross(Vector3.UP).normalized()
-	var lateral: float = (state.position - center).dot(side)
 	# Límite suave: cuánto se penetró en la franja del borde (0 a 1).
 	var margin: float = tuning.corridor_soft_margin
+	var edge: ArenaBounds.Frame = ArenaBounds.corridor(track, state.position,
+			state.track_offset, margin)
+	var center: Vector3 = edge.center
+	var along: Vector3 = edge.along
+	var side: Vector3 = edge.side
+	var lateral: float = (state.position - center).dot(side)
 	var outward: float = clampf(
-			(absf(lateral) - (track.corridor_half_width - margin)) / margin, 0.0, 1.0)
+			(absf(lateral) - (edge.half_width - margin)) / margin, 0.0, 1.0)
 
 	# Velocidad vertical: la pendiente de la curva más la corrección hacia el nivel.
 	var target_height: float = clampf(tuning.level_height(state.flight_level),
@@ -73,7 +76,17 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	state.linear_velocity = velocity
 	var wall: SimHit = VehicleMotion.move(state, target - start, tuning, world)
 	state.position = _clamp_to_corridor(state.position, state.track_offset, track)
-	if wall != null:
+	# En un rincón de la arena las paredes y el borde lo devuelven unas contra otros y queda
+	# clavado: si casi no avanzó, gira siempre hacia el mismo lado hasta encontrar la salida.
+	var wedged: bool = track.is_arena() \
+			and state.position.distance_to(start) < state.cruise_speed * dt * WEDGED_SHARE
+	if wedged:
+		yaw += tuning.obstacle_deflect_rate * dt
+		# Rozando un canto el barrido puede no dejarlo avanzar: se separa de la pared.
+		if wall != null:
+			var off := Vector3(wall.normal.x, 0.0, wall.normal.z).normalized()
+			VehicleMotion.move(state, off * tuning.wing_push * dt, tuning, world)
+	elif wall != null:
 		var away := Vector3(wall.normal.x, 0.0, wall.normal.z)
 		if away.length_squared() > 0.01 and forward.dot(away) < 0.0:
 			away = away.normalized()
@@ -115,11 +128,10 @@ static func update_level(state: VehicleState, input: VehicleInput,
 static func _wing_contacts(state: VehicleState, start: Vector3, yaw: float, forward: Vector3,
 		tuning: VehicleTuning, world: SimWorld, track: TrackDefinition, dt: float) -> float:
 	var basis := Basis(state.rotation)
-	var size: float = state.size()
-	var radius: float = tuning.wing_radius * size
-	var root: Vector3 = state.position + basis * tuning.wing_offset * size
+	var radius: float = tuning.wing_radius
+	var root: Vector3 = state.position + basis * tuning.wing_offset
 	var travel: Vector3 = state.position - start
-	var span: Vector3 = basis.x * ((tuning.wing_half_span - tuning.wing_radius) * size)
+	var span: Vector3 = basis.x * (tuning.wing_half_span - tuning.wing_radius)
 	var touched: int = 0
 	var away := Vector3.ZERO
 	for end: float in [-1.0, 1.0]:
@@ -169,6 +181,10 @@ static func turn_toward(yaw: float, forward: Vector3, target: Vector3, max_angle
 
 static func _clamp_to_corridor(position: Vector3, hint: float,
 		track: TrackDefinition) -> Vector3:
+	if track.is_arena():
+		position = ArenaBounds.clamp_position(track.arena, position)
+		position.y = clampf(position.y, track.corridor_min_height, track.corridor_max_height)
+		return position
 	var offset: float = track.closest_offset_near(position, hint)
 	var center: Vector3 = track.point_at(offset)
 	var side: Vector3 = track.side_at(offset)

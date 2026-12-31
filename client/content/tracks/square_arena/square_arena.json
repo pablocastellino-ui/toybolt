@@ -1,0 +1,11 @@
+{
+	"base": "square",
+	"arena": true,
+	"platforms": [
+		{"name": "terrace", "rect": [215, -398, 458, -66], "top": 26.0, "block": true}
+	],
+	"ramps": [
+		{"from": [128, 0, -78], "to": [215, 26, -78], "half": 10},
+		{"from": [128, 0, -378], "to": [215, 26, -378], "half": 10}
+	]
+}

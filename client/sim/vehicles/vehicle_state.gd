@@ -5,8 +5,6 @@ enum Category { GROUND, AIR, SPACE }
 enum RespawnCause { NONE, MANUAL, FALL, STUCK, WRECK }
 
 const MAX_INTEGRITY: int = 100
-## Tamaño del vehículo mientras dura el gigante.
-const GIANT_SIZE: float = 2.0
 
 var id: int = 0
 var category: Category = Category.GROUND
@@ -42,6 +40,9 @@ var wrong_way_ticks: int = 0
 var race_position: int = 1
 ## Paso de llegada; -1 si no ha llegado.
 var finish_tick: int = -1
+## Batalla: rivales desarmados y paso en que quedó eliminado; -1 si sigue en pie.
+var kills: int = 0
+var eliminated_tick: int = -1
 
 var stuck_ticks: int = 0
 var stuck_anchor: Vector3 = Vector3.ZERO
@@ -51,7 +52,7 @@ var respawn_offset: float = 0.0
 var falling: bool = false
 
 var immunity_ticks: int = 0
-var bubble_ticks: int = 0
+var armor_ticks: int = 0
 var slow_ticks: int = 0
 ## Factor de velocidad mientras slow_ticks sea mayor que 0.
 var slow_factor: float = 1.0
@@ -61,12 +62,12 @@ var stagger_ticks: int = 0
 var tilt_ticks: int = 0
 ## Fuerza de la desestabilización: 100 es la de un misil.
 var stagger_percent: int = 100
-## Pasos que faltan de la estela de humo y de la ráfaga en curso.
+## Pasos que faltan de la estela de humo y de la ametralladora en curso.
 var smoke_ticks: int = 0
-var burst_ticks: int = 0
-## Pasos que faltan del imán invertido y del gigante.
-var magnet_ticks: int = 0
-var giant_ticks: int = 0
+var gun_ticks: int = 0
+## Pasos que faltan de las bengalas y del bombardeo.
+var flare_ticks: int = 0
+var strike_ticks: int = 0
 ## Pasos que faltan para otra esquiva lateral (solo naves); el signo es el lado (1, derecha).
 var dash_ticks: int = 0
 ## Índices de RaceConfig.powerups, el más antiguo primero.
@@ -91,14 +92,14 @@ func is_finished() -> bool:
 	return finish_tick >= 0
 
 
+## Desarmado en una batalla: no vuelve.
+func is_eliminated() -> bool:
+	return eliminated_tick >= 0
+
+
 ## Puede chocar, recoger cápsulas y ser atacado.
 func is_active() -> bool:
-	return respawn_ticks == 0 and finish_tick < 0
-
-
-## Escala de su volumen frente a rivales, obstáculos y escenario.
-func size() -> float:
-	return GIANT_SIZE if giant_ticks > 0 else 1.0
+	return respawn_ticks == 0 and finish_tick < 0 and eliminated_tick < 0
 
 
 ## Vuelve a la pista, o se lo coloca en ella.

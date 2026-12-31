@@ -5,8 +5,8 @@ const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
 const VehicleModels: GDScript = preload("res://presentation/vehicle_models.gd")
 const CarModel: GDScript = preload("res://presentation/car_model.gd")
 const AircraftModel: GDScript = preload("res://presentation/aircraft_model.gd")
-const TurboPack: GDScript = preload("res://presentation/turbo_pack.gd")
-const MagnetPack: GDScript = preload("res://presentation/magnet_pack.gd")
+const BoosterPack: GDScript = preload("res://presentation/booster_pack.gd")
+const FlarePack: GDScript = preload("res://presentation/flare_pack.gd")
 const ToyModel: GDScript = preload("res://presentation/toy_model.gd")
 const ShipModel: GDScript = preload("res://presentation/ship_model.gd")
 
@@ -60,8 +60,8 @@ var seed_id: int = 0
 var _wheels: Array[Node3D] = []
 var _front_pivots: Array[Node3D] = []
 var _propellers: Array[Node3D] = []
-var _turbo: TurboPack
-var _magnet: MagnetPack
+var _turbo: BoosterPack
+var _flares: FlarePack
 var _model: ToyModel
 var _wheel_radius: float = 1.0
 ## Distancia de las ruedas al centro, a lo ancho.
@@ -112,7 +112,7 @@ func _ready() -> void:
 			_add_ship(_model as ShipModel)
 		_:
 			_add_wheels(_model as CarModel)
-	_turbo = TurboPack.new()
+	_turbo = BoosterPack.new()
 	_turbo.position = _model.turbo_mount
 	_hull.add_child(_turbo)
 	_bent_wheel = seed_id % 4
@@ -236,16 +236,16 @@ func _add_shadow() -> void:
 
 
 ## Se arma la primera vez que hace falta: casi ningún vehículo lo lleva.
-func set_magnet(active: bool, delta: float) -> void:
-	if _magnet == null:
+func set_flares(active: bool, delta: float) -> void:
+	if _flares == null:
 		if not active:
 			return
-		_magnet = MagnetPack.new(_model.turbo_mount)
-		_hull.add_child(_magnet)
+		_flares = FlarePack.new(_model.turbo_mount)
+		_hull.add_child(_flares)
 		if category == VehicleState.Category.GROUND:
-			_sprung.append(_magnet)
+			_sprung.append(_flares)
 			_sprung_rest.append(Vector3.ZERO)
-	_magnet.update(active, _turbo.visible, delta)
+	_flares.update(active, _turbo.visible, delta)
 
 
 ## La caída comprime la suspensión: las ruedas quedan en el suelo y la carrocería baja.

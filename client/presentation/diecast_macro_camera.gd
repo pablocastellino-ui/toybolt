@@ -51,14 +51,12 @@ func _look_ahead() -> float:
 
 
 ## `snap` y `follow` pasan por aquí: el foco queda puesto desde el primer cuadro.
-func _place(origin: Vector3, heading: Vector3, world: SimWorld, zoom: float = 1.0,
-		rise: float = 0.0) -> void:
-	super(origin, heading, world, zoom, rise)
+func _place(origin: Vector3, heading: Vector3, world: SimWorld) -> void:
+	super(origin, heading, world)
 	# La calidad cambia desde la pausa: se consulta cada vez.
 	var blur: bool = GraphicsQuality.MACRO_BLUR[GraphicsQuality.current]
 	_lens.dof_blur_near_enabled = blur
 	_lens.dof_blur_far_enabled = blur
-	var focus: float = global_position.distance_to(origin + Vector3.UP * rise)
-	# Un vehículo agrandado necesita más profundidad nítida.
-	_lens.dof_blur_near_distance = maxf(NEAR_LIMIT, focus - CLEAR_NEAR * zoom)
-	_lens.dof_blur_far_distance = focus + CLEAR_FAR * zoom
+	var focus: float = global_position.distance_to(origin)
+	_lens.dof_blur_near_distance = maxf(NEAR_LIMIT, focus - CLEAR_NEAR)
+	_lens.dof_blur_far_distance = focus + CLEAR_FAR

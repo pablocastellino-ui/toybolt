@@ -11,6 +11,8 @@ const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Colors: GDScript = preload("res://content/tracks/kitchen/kitchen_colors.gd")
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
+const ArenaRamps: GDScript = preload("res://content/tracks/arena_ramps.gd")
+const ThemeProbes: GDScript = preload("res://tools/theme_probes.gd")
 const Dressing: GDScript = preload("res://tools/kitchen_dressing.gd")
 const Ceiling: GDScript = preload("res://tools/kitchen_ceiling.gd")
 const Probes: GDScript = preload("res://tools/kitchen_probes.gd")
@@ -99,7 +101,7 @@ func _initialize() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--track="):
 			_id = argument.trim_prefix("--track=")
-	if TrackRegistry.environment(_id) != "kitchen" or not TrackRegistry.has(_id):
+	if TrackRegistry.environment(_id) != "kitchen" or not (TrackRegistry.has(_id) or TrackRegistry.is_arena(_id)):
 		printerr("Uso: [-- --track=ID de un recorrido de la Cocina]")
 		quit(2)
 		return
@@ -118,6 +120,7 @@ func _initialize() -> void:
 	var props: Dictionary[String, Mesh] = Dressing.load_meshes()
 	_add_models(baked)
 	_add_floor(baked)
+	_add_arena_ramps()
 	_save_blocks(baked)
 	_add_dressing(baked, props)
 	Ceiling.add(baked)
@@ -187,6 +190,25 @@ func _convert_geometry(baked: Node3D) -> void:
 			_convert_multimesh(child)
 		elif child is MeshInstance3D:
 			_convert_mesh(child, baked)
+
+
+# Rampas de la arena (RF-102): madera, con los costados cerrados.
+func _add_arena_ramps() -> void:
+	var units: float = FAMILIES["wood"]["units"]
+	for ramp: Dictionary in _track.arena_data.get("ramps", []):
+		for face: Dictionary in ArenaRamps.faces(ramp):
+			var corners: Array[Vector3] = face["points"]
+			var normal: Vector3 = (corners[2] - corners[0]).cross(corners[1] - corners[0]) \
+					.normalized()
+			var color: Color = Colors.CARDBOARD_DARK
+			if face["top"]:
+				color = Color("b98a5e") if int(face["piece"]) % 2 == 0 else Color("ad8057")
+			var uvs := PackedVector2Array()
+			for uv: Vector2 in face["uv"]:
+				uvs.append(uv / units)
+			_append("wood", true, TEXEL_REST, (corners[0] + corners[2]) * 0.5,
+					PackedVector3Array(corners), PackedVector3Array([normal, normal, normal, normal]),
+					uvs, color, PackedInt32Array([0, 1, 2, 0, 2, 3]))
 
 
 # Las rampas son huecas: por dentro el mapa de luz queda negro. Los costados se cierran en
@@ -861,7 +883,12 @@ func _add_light_nodes(baked: Node3D) -> void:
 	# Sondas a lo largo de la pista, a la altura de autos y aviones.
 	var track: TrackDefinition = _track.definition
 	var offset: float = 0.0
-	while offset < track.length():
+	if track.is_arena():
+		for spot: Vector3 in ThemeProbes.arena_points(track, _track.create_world()):
+			var probe := LightmapProbe.new()
+			probe.position = spot
+			baked.add_child(probe, true)
+	while not track.is_arena() and offset < track.length():
 		for height: float in [1.5, 8.0]:
 			var probe := LightmapProbe.new()
 			probe.position = track.point_at(offset) + Vector3.UP * height

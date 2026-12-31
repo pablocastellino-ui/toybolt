@@ -39,7 +39,7 @@ func build(builder: TrackBuilder, ramps: Array[Dictionary],
 	var length: float = builder.definition.length()
 	material.set_shader_parameter("spacing", length / roundf(length / PULSE_SPACING))
 	material.set_shader_parameter("contrast", contrast)
-	# Antes que el resto de lo transparente: humo, cápsulas y pegamento van encima.
+	# Antes que el resto de lo transparente: humo, cápsulas y napalm van encima.
 	material.render_priority = -10
 	_tool.set_material(material)
 	var mesh := MeshInstance3D.new()

@@ -9,6 +9,9 @@ const Room: GDScript = preload("res://content/tracks/kitchen/kitchen_room.gd")
 const Table: GDScript = preload("res://content/tracks/kitchen/kitchen_table.gd")
 const Counter: GDScript = preload("res://content/tracks/kitchen/kitchen_counter.gd")
 const Props: GDScript = preload("res://content/tracks/kitchen/kitchen_props.gd")
+const ArenaRamps: GDScript = preload("res://content/tracks/arena_ramps.gd")
+const ArenaScatter: GDScript = preload("res://content/tracks/arena_scatter.gd")
+const ThemedTrack: GDScript = preload("res://content/tracks/theme/themed_track.gd")
 const CapsuleScatter: GDScript = preload("res://content/tracks/capsule_scatter.gd")
 const TrackGuide: GDScript = preload("res://content/tracks/track_guide.gd")
 const Layouts: GDScript = preload("res://content/tracks/kitchen/kitchen_layouts.gd")
@@ -62,6 +65,8 @@ const RENDER_OVERRIDES: Dictionary = {"sun_size": 1.5, "sun_blur": 1.5, "ssil": 
 
 ## Trazado de este recorrido (kitchen_layouts.gd).
 var layout: Dictionary = {}
+## Datos de la arena (kitchen_arena.json); vacío en las carreras.
+var arena_data: Dictionary = {}
 
 
 static func baked_path(id: String) -> String:
@@ -73,6 +78,9 @@ func ramps() -> Array[Dictionary]:
 
 
 func _populate() -> void:
+	if track_id.ends_with("_arena"):
+		_populate_arena()
+		return
 	layout = Layouts.of(track_id)
 	definition.curve = KitchenPath.create(layout["vertices"])
 	definition.half_width = Road.HALF_WIDTH
@@ -96,6 +104,34 @@ func _populate() -> void:
 	CapsuleScatter.build(definition, world, CAPSULE_SEED, CAPSULE_CELLS, CAPSULE_OUTSIDE,
 			REPAIRS_PER_LAP)
 	LooseObstacles.build(definition, world, layout.get("loose", LOOSE_ZONES))
+
+
+# Arena de batalla (RF-101): la habitación entera, sin calzada, puentes, saltos ni guía.
+func _populate_arena() -> void:
+	arena_data = (load(ThemedTrack.data_path(track_id)) as JSON).data
+	var none: Array[Dictionary] = []
+	layout = {"ramps": none, "start_sector": Layouts.of("kitchen")["start_sector"]}
+	definition.arena = Rect2(Room.WEST, Room.NORTH, Room.EAST - Room.WEST,
+			Room.SOUTH - Room.NORTH).grow(-ThemedTrack.ARENA_MARGIN)
+	definition.curve = ArenaScatter.loop(definition.arena)
+	definition.half_width = Road.HALF_WIDTH
+	definition.corridor_half_width = definition.arena.size.length()
+	definition.gate_half_width = definition.arena.size.length()
+	definition.corridor_min_height = 4.0
+	definition.corridor_max_height = 20.0
+	definition.fall_depth = INF
+	definition.prepare()
+	Room.build(self)
+	Table.build(self)
+	Counter.build(self)
+	Props.build(self)
+	ArenaRamps.add_collision(self, arena_data["ramps"])
+	var kinds: Array[String] = []
+	for zone_kinds: Array in LooseObstacles.KINDS.values():
+		for kind: String in zone_kinds:
+			if not kinds.has(kind):
+				kinds.append(kind)
+	ArenaScatter.build(definition, create_world(), arena_data["ramps"], CAPSULE_SEED, kinds)
 
 
 static func _fractions(offsets: Array[float], length: float) -> Array[float]:
@@ -155,6 +191,8 @@ func _add_ambience(baked: Node) -> void:
 
 
 func _add_guide() -> void:
+	if definition.is_arena():
+		return
 	var marks: Array[Dictionary] = []
 	for ramp: Dictionary in ramps():
 		var placed: Dictionary = ramp.duplicate()

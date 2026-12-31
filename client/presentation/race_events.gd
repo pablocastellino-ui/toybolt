@@ -13,6 +13,10 @@ const RaceVehicles: GDScript = preload("res://presentation/race_vehicles.gd")
 const ALARM_SECONDS: float = 0.35
 ## Cierre con el que el golpe a un obstáculo suena a pleno volumen.
 const FULL_HIT_SPEED: float = 40.0
+## Distancias hasta las que se oyen un sonido común y una explosión.
+const HEARING: float = 60.0
+const BLAST_HEARING: float = 140.0
+const CAPSULE_HEARING: float = 30.0
 ## Obstáculos que sacan chispas al golpearlos.
 const METAL: Array[StringName] = [&"can"]
 
@@ -25,6 +29,11 @@ var _audio: AudioDirector
 var _hud: RaceHud
 var _alarm: float = 0.0
 var _count: int = 0
+## A quién sigue la cámara: desde ahí se oye. -1 es el jugador.
+var listener_id: int = -1
+## Batalla: quién desarmó al jugador; -1 si fue un accidente o sigue en pie.
+var wrecker_id: int = -1
+var _announced_alive: int = 0
 ## Esquiva de cada participante en el paso anterior, para notar cuando arranca.
 var _dashes: Dictionary[int, int] = {}
 
@@ -45,7 +54,7 @@ func handle(events: Array[RaceEvent]) -> void:
 func update(delta: float) -> void:
 	var player: int = _source.player_id
 	var state: RaceState = _source.state
-	_audio.update_engines(state.vehicles, player)
+	_audio.update_engines(state.vehicles, _listener())
 	_update_dashes()
 	if state.phase == RaceState.Phase.COUNTDOWN:
 		var left: int = ceili((_source.config.countdown_ticks - state.tick)
@@ -54,6 +63,8 @@ func update(delta: float) -> void:
 			_count = left
 			_audio.play("count", AudioDirector.ALERTS)
 	_alarm -= delta
+	if state.vehicles[player].is_eliminated():
+		return
 	for missile: MissileState in state.missiles:
 		if missile.target_id == player and _alarm <= 0.0:
 			_audio.play("alarm", AudioDirector.ALERTS)
@@ -63,6 +74,8 @@ func update(delta: float) -> void:
 ## La esquiva no tiene evento: se la reconoce cuando dash_ticks deja de ser cero.
 func _update_dashes() -> void:
 	for vehicle: VehicleState in _source.state.vehicles:
+		if vehicle.is_eliminated():
+			continue
 		if vehicle.dash_ticks != 0 and _dashes.get(vehicle.id, 0) == 0:
 			var side: Vector3 = Basis(vehicle.rotation).x * signf(vehicle.dash_ticks)
 			_effects.dash(vehicle.position, side)
@@ -95,50 +108,57 @@ func _handle(event: RaceEvent) -> void:
 					_floor_below(event.position))
 			_play_near("pick", event.position, mine)
 		RaceEvent.Type.POWERUP_USED:
-			_play_near(_use_sound(event.powerup), event.position, mine)
-			if event.powerup == &"spring" and vehicles != null:
-				vehicles.spring(event.vehicle_id)
+			var use: String = _use_sound(event.powerup)
+			if not use.is_empty():
+				_play_near(use, event.position, mine)
+			if vehicles != null:
+				if event.powerup == &"jump_jet":
+					vehicles.jump(event.vehicle_id)
+				elif event.powerup == &"emp":
+					vehicles.pulse(event.vehicle_id)
+		RaceEvent.Type.MISSILE_LAUNCHED:
+			if event.powerup == &"cannon":
+				_effects.muzzle_blast(event.position)
+			elif event.powerup == &"airstrike":
+				# La bomba nace muy arriba: solo cuenta la distancia en planta.
+				var at: Vector3 = event.position
+				at.y = _source.state.vehicles[player].position.y
+				_play_near("whistle", at, false)
+		RaceEvent.Type.EXPLOSION:
+			_effects.explosion(event.position, _floor_below(event.position),
+					1.35 if event.powerup == &"cannon" else 1.15)
+			_play_near("explosion", event.position, false, 0.0, BLAST_HEARING)
 		RaceEvent.Type.HIT:
-			var glue: bool = event.value == 0
 			var struck: VehicleState = _source.state.vehicles[event.vehicle_id]
-			if event.powerup == &"smoke_trail":
+			if event.powerup == &"smoke_screen":
 				_effects.smoke(event.position, Color(0.04, 0.038, 0.04, 0.85))
-			elif event.powerup == &"marbles":
-				_effects.glint(event.position)
-			elif event.powerup == &"kitchen_timer":
+			elif event.powerup == &"napalm":
+				_effects.ignite(event.position)
+			elif event.powerup == &"emp":
 				if mine:
-					_hud.announce("¡Reloj de cocina! Vas más lento", 2.0)
-			elif glue:
-				_effects.glue(event.position, _floor_under(event))
-			elif event.powerup == &"burst" and struck.integrity > 0:
+					_hud.announce("¡Pulso electromagnético! Vas más lento", 2.0)
+			elif event.powerup == &"machine_gun" and struck.integrity > 0:
 				_effects.sparks(event.position, 10, _floor_under(event))
 			elif struck.integrity > 0:
 				# Al desarmarse, la explosión la pone WRECKED.
-				if event.powerup == &"cork_missile":
+				if event.powerup == &"guided_missile":
 					_effects.missile_blast(event.position, _floor_under(event))
-				elif event.powerup == &"rubber_band":
-					_effects.thud(event.position)
-					_effects.sparks(event.position, 12, _floor_under(event))
 				else:
+					# El fuego lo pone EXPLOSION: acá solo las chispas del golpe.
 					_effects.sparks(event.position, 24, _floor_under(event))
 					_effects.smoke(event.position)
 			_play_near(_hit_sound(event), event.position, mine)
 		RaceEvent.Type.HIT_ABSORBED:
 			_effects.shield_pop(event.position)
-			_play_near("bubble", event.position, mine)
+			_play_near("armor", event.position, mine)
 		RaceEvent.Type.MISSILE_DESTROYED:
-			# La banda no es de corcho: se afloja sin dejar migas.
-			if event.powerup == &"rubber_band":
-				_effects.thud(event.position)
-				_play_near("boing", event.position, false, -6.0)
-			else:
-				_effects.cork(event.position, _floor_below(event.position))
+			# El obús y las bombas ya avisan con EXPLOSION.
+			if event.powerup == &"guided_missile":
+				_effects.missile_blast(event.position, _floor_below(event.position), 0.6)
+				_play_near("explosion", event.position, false, -8.0)
 		RaceEvent.Type.MISSILE_DEFLECTED:
 			_effects.zap(event.position)
 			_play_near("deflect", event.position, mine or event.other_id == player)
-		RaceEvent.Type.MISSILE_BOUNCED:
-			_effects.thud(event.position)
-			_play_near("boing", event.position, mine)
 		RaceEvent.Type.WRECKED:
 			var paint: ToyPalette.Paint = _source.paint_of(event.vehicle_id) as ToyPalette.Paint
 			# Solo los autos pierden ruedas.
@@ -146,6 +166,8 @@ func _handle(event: RaceEvent) -> void:
 					_source.state.vehicles[event.vehicle_id].category
 					== VehicleState.Category.GROUND)
 			_play_near("hit", event.position, mine)
+			if _source.config.is_battle():
+				_battle_news(event)
 		RaceEvent.Type.COLLISION:
 			_effects.sparks(event.position, 8, _floor_under(event))
 			_play_near("bump", event.position, mine or event.other_id == player)
@@ -160,6 +182,39 @@ func _handle(event: RaceEvent) -> void:
 				_effects.sparks(event.position, 6, _floor_under(event))
 			var strength: float = clampf(event.value / FULL_HIT_SPEED, 0.15, 1.0)
 			_play_near("bump", event.position, mine, linear_to_db(strength))
+
+
+## Cápsula que aparece en una arena: se oye solo de cerca.
+func capsule_appeared(at: Vector3) -> void:
+	_play_near("appear", at, false, -10.0, CAPSULE_HEARING)
+
+
+## Avisos de la batalla: quién desarmó a quién y cuántos quedan.
+func _battle_news(event: RaceEvent) -> void:
+	var player: int = _source.player_id
+	var victim: int = _source.paint_of(event.vehicle_id) + 1
+	var by_rival: bool = event.other_id >= 0 and event.other_id != event.vehicle_id
+	var alive: int = Battle.alive(_source.state)
+	if event.vehicle_id == player:
+		wrecker_id = event.other_id if by_rival else -1
+		var place: int = _source.state.vehicles[player].race_position
+		_hud.announce("Eliminado: puesto %d" % place, 2.0)
+		_audio.play("error", AudioDirector.ALERTS)
+	elif by_rival and event.other_id == player:
+		_hud.announce("Desarmaste al %d" % victim, 2.0)
+		_audio.play("lap", AudioDirector.ALERTS)
+	elif by_rival:
+		_hud.feed("El %d desarmó al %d" % [_source.paint_of(event.other_id) + 1, victim])
+	else:
+		_hud.feed("El %d quedó fuera" % victim)
+	# Una vez cada uno, aunque caigan dos en el mismo paso.
+	if (alive == 3 or alive == 2) and alive != _announced_alive:
+		_announced_alive = alive
+		_hud.feed("Quedan %d" % alive)
+
+
+func _listener() -> int:
+	return _source.player_id if listener_id < 0 else listener_id
 
 
 ## Altura del suelo bajo el vehículo del evento; un avión en el aire no lo tiene.
@@ -181,48 +236,48 @@ func _floor_below(at: Vector3) -> float:
 
 static func _hit_sound(event: RaceEvent) -> String:
 	match event.powerup:
-		&"smoke_trail":
+		&"smoke_screen":
 			return "smoke"
-		&"burst":
+		&"machine_gun":
 			return "bump"
-		&"rubber_band":
-			return "snap"
-		&"marbles":
-			return "clink"
-		&"kitchen_timer":
-			return "bell"
-	return "glue" if event.value == 0 else "hit"
+		&"napalm":
+			return "fire"
+		&"emp":
+			return "emp"
+	return "hit"
 
 
+# Vacío: el sonido lo pone otro hecho.
 static func _use_sound(powerup: StringName) -> String:
 	match powerup:
-		&"cork_missile":
+		&"guided_missile":
 			return "launch"
-		&"turbo_cell":
+		&"cannon":
+			return "cannon"
+		&"rocket_booster":
 			return "turbo"
-		&"bubble":
-			return "bubble"
-		&"smoke_trail":
+		&"armor":
+			return "armor"
+		&"napalm":
+			return "fire"
+		&"smoke_screen":
 			return "smoke"
-		&"burst":
-			return "burst"
-		&"rubber_band":
-			return "rubber"
-		&"magnet":
-			return "magnet"
-		&"spring":
-			return "spring"
-		&"marbles":
-			return "marbles"
-		&"kitchen_timer":
-			return "timer"
-		&"giant":
-			return "giant"
-	return "glue"
+		&"machine_gun":
+			return "gun"
+		&"countermeasures":
+			return "flare"
+		&"jump_jet":
+			return "jet"
+		&"mines":
+			return "arm"
+		&"emp":
+			return "emp"
+	return ""
 
 
-func _play_near(sound: String, at: Vector3, mine: bool, volume_db: float = 0.0) -> void:
-	var player: VehicleState = _source.state.vehicles[_source.player_id]
-	var distance: float = 0.0 if mine else at.distance_to(player.position)
-	if distance < 60.0:
-		_audio.play(sound, AudioDirector.EFFECTS, volume_db - distance * 0.4)
+func _play_near(sound: String, at: Vector3, mine: bool, volume_db: float = 0.0,
+		hearing: float = HEARING) -> void:
+	var listener: VehicleState = _source.state.vehicles[_listener()]
+	var distance: float = 0.0 if mine else at.distance_to(listener.position)
+	if distance < hearing:
+		_audio.play(sound, AudioDirector.EFFECTS, volume_db - distance * 0.4 * HEARING / hearing)

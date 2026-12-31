@@ -127,7 +127,10 @@ static func ground_height(point: Vector3) -> float:
 
 ## Distancia en planta desde un punto hasta el eje, contando solo la calzada a menos de
 ## band en altura. Sirve para no poner objetos encima de ella.
-static func clearance(track: TrackDefinition, point: Vector3, band: float = 8.0) -> float:
+static func clearance(track: TrackDefinition, point: Vector3, 		band: float = 8.0) -> float:
+	# En la arena no hay calzada: nada se quita para dejarla libre.
+	if track.is_arena():
+		return INF
 	var best: float = INF
 	var offset: float = 0.0
 	while offset < track.length():

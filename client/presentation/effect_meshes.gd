@@ -9,8 +9,6 @@ const SparkShader: Shader = preload("res://presentation/fx_spark.gdshader")
 const SmokeSheet: Texture2D = preload("res://assets/effects/smoke.png")
 const FireSheet: Texture2D = preload("res://assets/effects/explosion.png")
 
-const CORK: Color = Color("#B98A57")
-
 
 static func spark() -> Mesh:
 	var material := ShaderMaterial.new()
@@ -180,141 +178,6 @@ static func washer() -> ArrayMesh:
 			ToyPalette.chrome())
 
 
-## Trozo de corcho: forma irregular y grano de varios tonos.
-static func cork_chunk(seed_value: int) -> ArrayMesh:
-	var random := RandomNumberGenerator.new()
-	random.seed = seed_value
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.5
-	sphere.height = 1.0
-	sphere.radial_segments = 9
-	sphere.rings = 5
-	var arrays: Array = sphere.get_mesh_arrays()
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	# Los vértices repetidos de las uniones se deforman igual.
-	var moved: Dictionary[Vector3i, Vector3] = {}
-	for index: int in vertices.size():
-		var key := Vector3i((vertices[index] * 100.0).round())
-		if not moved.has(key):
-			moved[key] = vertices[index] * random.randf_range(0.6, 1.35) * Vector3(1.0, 0.75, 0.9)
-		vertices[index] = moved[key]
-	var tool := _begin()
-	for first: int in range(0, indices.size(), 3):
-		var a: Vector3 = vertices[indices[first]]
-		var b: Vector3 = vertices[indices[first + 1]]
-		var c: Vector3 = vertices[indices[first + 2]]
-		var normal: Vector3 = (c - a).cross(b - a)
-		if normal.length_squared() < 1e-8:
-			continue
-		var shade: float = random.randf_range(0.65, 1.15)
-		tool.set_color(Color(shade, shade * random.randf_range(0.94, 1.03), shade * 0.95))
-		for point: Vector3 in [a, b, c]:
-			tool.set_normal(normal.normalized())
-			tool.add_vertex(point)
-	tool.set_material(_tinted(0.95))
-	return tool.commit()
-
-
-## Gota de pegamento o de jabón.
-static func drop(alpha: bool) -> ArrayMesh:
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.5
-	sphere.height = 1.0
-	sphere.radial_segments = 10
-	sphere.rings = 5
-	var material := _tinted(0.04)
-	material.metallic_specular = 0.8
-	if alpha:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.rim_enabled = true
-	return _merge([[sphere, Transform3D.IDENTITY]], material)
-
-
-## Hilo viscoso: fino al medio y con gotas en las puntas, de largo 1 sobre Y.
-static func strand() -> ArrayMesh:
-	var profile: Array[float] = [0.0, 0.035, 0.026, 0.016, 0.013, 0.012, 0.016, 0.032, 0.07,
-			0.06, 0.0]
-	var tool := _begin()
-	var segments: int = 7
-	for ring: int in profile.size() - 1:
-		for segment: int in segments:
-			var points: Array = []
-			var normals: Array = []
-			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var turn: float = TAU * (segment + corner.x) / segments
-				var side := Vector3(cos(turn), 0.0, sin(turn))
-				var index: int = ring + corner.y
-				var height: float = float(index) / (profile.size() - 1) - 0.5
-				# Una comba leve: un hilo nunca queda recto.
-				var sag := Vector3(0.09 * (1.0 - 4.0 * height * height), height, 0.0)
-				points.append(side * profile[index] + sag)
-				normals.append(side)
-			_quad(tool, points, normals)
-	tool.set_material(_wet())
-	return tool.commit()
-
-
-## Mancha aplastada de borde irregular, de radio 0,5.
-static func splat(seed_value: int) -> ArrayMesh:
-	var random := RandomNumberGenerator.new()
-	random.seed = seed_value
-	var count: int = 28
-	var rim: Array[float] = []
-	for index: int in count:
-		# Borde ondulado, con lóbulos redondeados.
-		var turn: float = TAU * index / count
-		rim.append(0.34 + 0.07 * sin(turn * 3.0 + seed_value) + 0.05 * sin(turn * 5.0
-				+ seed_value * 2.0) + random.randf_range(-0.015, 0.015))
-	var tool := _begin()
-	for index: int in count:
-		var ring: Array = []
-		var slopes: Array = []
-		for step: int in 2:
-			var at: int = (index + step) % count
-			var turn: float = TAU * at / count
-			var side := Vector3(cos(turn), 0.0, sin(turn))
-			ring.append(side * rim[at])
-			slopes.append((side * 0.9 + Vector3.UP * 0.5).normalized())
-		var inner_a: Vector3 = ring[0] * 0.7 + Vector3(0, 0.055, 0)
-		var inner_b: Vector3 = ring[1] * 0.7 + Vector3(0, 0.055, 0)
-		_quad(tool, [ring[0], ring[1], inner_b, inner_a],
-				[slopes[0], slopes[1], Vector3.UP, Vector3.UP])
-		_triangle(tool, [inner_a, inner_b, Vector3(0, 0.07, 0)],
-				[Vector3.UP, Vector3.UP, Vector3.UP])
-	tool.set_material(_wet())
-	return tool.commit()
-
-
-## Retazo curvo de película de jabón, con irisación.
-static func film() -> ArrayMesh:
-	var tool := _begin()
-	var steps: int = 4
-	for row: int in steps:
-		for column: int in steps:
-			var points: Array = []
-			var normals: Array = []
-			var colors: Array[Color] = []
-			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var u: float = float(column + corner.x) / steps - 0.5
-				var v: float = float(row + corner.y) / steps - 0.5
-				var taper: float = 1.0 - absf(v) * 1.3
-				points.append(Vector3(u * taper, -(u * u + v * v) * 0.6, v))
-				normals.append(Vector3(u, 0.8, v).normalized())
-				colors.append(Color.from_hsv(fposmod(0.55 + u * 0.7 + v * 0.4, 1.0), 0.45, 1.0,
-						clampf(1.0 - 1.7 * maxf(absf(u), absf(v)), 0.1, 0.55)))
-			for index: int in [0, 1, 2, 0, 2, 3]:
-				tool.set_color(colors[index])
-				tool.set_normal(normals[index] as Vector3)
-				tool.add_vertex(points[index] as Vector3)
-	var material := _tinted(0.03)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.metallic_specular = 1.0
-	tool.set_material(material)
-	return tool.commit()
-
-
 ## Casco de cápsula: casquete de plástico con su labio, de radio 0,5.
 static func shell(clear: bool) -> ArrayMesh:
 	var tool := _begin()
@@ -373,14 +236,6 @@ static func _tinted(roughness: float) -> StandardMaterial3D:
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true
 	material.roughness = roughness
-	return material
-
-
-static func _wet() -> StandardMaterial3D:
-	var material := _tinted(0.04)
-	material.metallic_specular = 0.8
-	material.clearcoat_enabled = true
-	material.clearcoat_roughness = 0.05
 	return material
 
 

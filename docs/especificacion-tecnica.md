@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Versión | 0.24 (borrador para revisión) |
-| Fecha | 27/12/2026 |
+| Versión | 0.25 (borrador para revisión) |
+| Fecha | 30/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
 
@@ -23,6 +23,7 @@ Los identificadores `RF-xx` remiten a la especificación funcional. Los valores 
 | DT-06 | **La carrera sin conexión usa la misma simulación** que el servidor, dentro del cliente | Una sola implementación de reglas, bots y powerups |
 | DT-07 | **Un ejecutable por tienda** con adaptadores intercambiables | Cada versión incluye solo el SDK que necesita |
 | DT-08 | **Acabado de juguete realista** con materiales PBR e iluminación horneada | Cumple la dirección visual (RF-79 a RF-81 y RF-84) con luz de calidad y bajo costo por fotograma |
+| DT-09 | **La batalla es la misma simulación en otro modo**, no una aparte | Reutiliza vehículos, armas, choques y bots. Solo cambian el escenario, el puntaje, las cápsulas y que no hay reapariciones |
 
 ### Alternativa considerada: Unreal Engine 5.8
 
@@ -220,6 +221,14 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - La Cocina tiene tres saltos con hueco (`TrackBuilder.add_jump`): salida y recepción son arcos tangentes al suelo y la colisión incluye el objeto que se salta, para que quien no llega siga viaje. El modelo de Blender repite esas medidas y una prueba las compara. Detalle en [flujo-pistas.md](flujo-pistas.md).
 - Cada pista coloca entre 110 y 250 obstáculos con semilla fija (Cocina, 163), en grupos de cuatro cada 55 u y algunos más fuera de la calzada: ningún grupo ocupa más de media calzada, los altos no se acercan al eje y la línea central y las cápsulas quedan libres.
 
+### 5.4.2 Arenas de batalla (RF-101 a RF-102)
+
+- Cada ambiente tiene una arena, `<ambiente>_arena`: los mismos muebles, objetos y luces, sin calzada, saltos ni guía. `TrackDefinition.arena` es el rectángulo libre en planta; está vacío en las carreras.
+- Los aviones y las naves toman ese rectángulo como corredor. La altura tiene los mismos límites que en carrera.
+- Las rampas a los niveles elevados se declaran en los datos (`ramps`). Caer de un mueble no destruye: el vehículo aterriza.
+- `arena_scatter.gd` reparte con semilla fija los lugares posibles de las cápsulas, los 48 de aparición de vehículos y los sueltos. Una prueba comprueba que un auto llegue a todos.
+- Las arenas no aparecen en `TrackRegistry.ids()`, porque el servidor en línea valida contra esa lista. Se hornean igual que una pista.
+
 ### 5.5 Powerups
 
 Cada powerup es un recurso `PowerupDef` (tipo, duración, daño, escena visual) asociado a un comportamiento. La tabla de probabilidades es un recurso independiente. Una prueba verifica que cada franja sume 100 %. El peso de los tipos sin powerups disponibles se reparte en proporción entre los demás.
@@ -228,17 +237,26 @@ El objetivo del misil se elige al dispararlo. El servidor simula todos los proye
 
 El impacto desestabiliza (`Stagger`, RF-92): `stagger_ticks` cuenta 42 pasos y su signo es el lado del golpe. El rumbo recibe un giro de suma nula, con un desvío máximo de 20° en autos y 14° en aviones, que además se ladean hasta unos 32°. Mientras dura, el volante rinde un 60 % y el agarre del auto baja de 9 a 2. Sin corregir, el vehículo se corre unas 4 u. El contador viaja en el bloque propio para que la predicción lo repita. `stagger_percent` gradúa la fuerza.
 
-`PowerupDef.categories` limita qué categoría recibe cada powerup. La estela (`SmokeTrail`, RF-93) suelta una nube cada 6 pasos durante 90; las nubes son `GluePatch` y comparten a quién afectaron. La ráfaga (`Burst`, RF-94) dispara cada 5 pasos durante 100, a 220 u/s y con 46 pasos de vida (unas 170 u: llega a un avión que huye a 60 u/s desde 120 u); cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige. Ambas emisiones se cuentan en el estado del vehículo y el cliente las predice (protocolo 8).
+`PowerupDef.categories` limita qué categoría recibe cada powerup. El catálogo bélico (protocolo 18) es el mismo en carrera y en batalla:
 
-Los seis de la etapa 7 (protocolo 12):
-
-- **Banda elástica** (`RubberBand`): un `MissileState` sin objetivo que refleja su dirección contra el escenario y los obstáculos sueltos mientras le queden rebotes. La de un auto va a ras del suelo y no cuenta el suelo como rebote.
+- **Ametralladora:** dispara cada 5 pasos durante 100, a 220 u/s y con 46 pasos de vida; cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige.
+- **Cañón:** un `MissileState` sin objetivo con gravedad. Cada paso baja el rumbo y conserva la rapidez, así que la trayectoria no necesita campos nuevos en la red.
+- **Explosiones** (RF-100): `Damage.explode` reparte el daño del obús, la mina y la bomba según la distancia. Lo decide el servidor.
+- **Napalm, humo y minas:** comparten la lista de zonas en el suelo o el aire. Las nubes de una misma cortina comparten a quién afectaron; cada mina desaparece al explotar.
 - **Hacia atrás** (RF-17): `PowerupDef.aims_back` lo habilita y `MissileState.backward` hace que el misil recorra la curva en contra del sentido.
-- **Imán** (`Magnet`): antes de avanzar cada proyectil ajeno que se acerca, refleja su dirección. El proyectil queda `deflected`: recto y sin objetivo.
-- **Resorte** (`Spring`): impulso vertical de 27 u/s. En el avión sube un nivel y suma el empuje a `knock_velocity`; en la nave usa el doble de impulso, porque la flotación tira hacia abajo. Los misiles cercanos que lo persiguen quedan `deflected`.
-- **Canicas** (`Marbles`): seis `GluePatch` en zigzag; las del mismo puñado comparten a quién afectaron.
-- **Reloj** (`KitchenTimer`): lo aplica solo la carrera del servidor, porque depende del puesto de los rivales. El factor de la ralentización viaja en el estado.
-- **Gigante**: `VehicleState.size()` duplica el volumen frente a rivales, obstáculos y escenario, y multiplica la masa por 4. La esfera contra el escenario crece hacia arriba, sin tocar el piso, y no entra en pasos estrechos.
+- **Contramedidas:** antes de avanzar cada proyectil ajeno que se acerca, reflejan su dirección. El proyectil queda `deflected`: recto y sin objetivo.
+- **Propulsor de salto:** impulso vertical de 27 u/s. En el avión sube un nivel y suma el empuje a `knock_velocity`; en la nave usa el doble de impulso, porque la flotación tira hacia abajo. Los misiles cercanos que lo persiguen quedan `deflected`.
+- **Pulso electromagnético y bombardeo:** los aplica solo la carrera del servidor, porque dependen de los rivales. Las bombas caen desde 40 u de altura y chocan con techos y muebles.
+
+### 5.5.1 Batalla (RF-103 a RF-108)
+
+- `RaceConfig` indica el modo. En batalla no hay vueltas ni controles: la partida termina cuando queda un vehículo en pie o se acaba el tiempo.
+- Un desarme se cuenta a partir del hecho `WRECKED`, que ya trae el atacante. El desarmado queda eliminado y nunca pasa por `Respawn`. El puesto se ordena por supervivencia y desarmes y ocupa el lugar del puesto de carrera, así que el inventario y las probabilidades no cambian.
+- La arena tiene muchos más lugares de cápsula que cápsulas activas. Al recoger una, su lugar queda vacante y el sorteo activa otro, a más de 30 u de los vehículos si puede. Usa el azar de la carrera, por lo que la partida se repite igual con la misma semilla.
+- Los vehículos aparecen al azar (RF-106): al empezar, cada uno sortea un lugar de aparición libre, a más de 40 u de los demás si puede, con el azar de la carrera.
+- El misil no sigue la curva: elige al rival más cercano dentro del cono y corrige su rumbo con un giro limitado.
+- Los bots buscan una cápsula si tienen lugar en el inventario y, si no, atacan al rival más conveniente. Esquivan con barridos de esferas contra el escenario y salen marcha atrás si quedan trabados.
+- Falta la batalla en línea: selección del modo en el backend, votación de arenas, nuevos campos en el protocolo y corrección de la predicción. Hoy se juega sin conexión contra bots.
 
 ### 5.6 Bots
 
@@ -459,7 +477,7 @@ La interfaz `PlatformService` define identidad, amigos, invitaciones, logros, co
 | Materiales | PBR con `StandardMaterial3D` (metálico, rugosidad y normales); capa de barniz para plástico y pintura brillante |
 | Detalle | Uniones, tornillos y desgaste en mapas de normales y rugosidad, no en geometría |
 | Vehículos | Dos materiales: el opaco (`toy_vehicle.gdshader`), donde una máscara separa pintura, franjas y barniz y cada participante cambia solo el color, y el vidrio (`toy_glass.gdshader`). Los que tienen luces suman una superficie `Lamp` (`toy_lamp.gdshader`), con las mismas texturas. Flujo completo en [flujo-autos.md](flujo-autos.md) y [flujo-aviones.md](flujo-aviones.md) |
-| Powerups y efectos | Cápsulas, misil, pegamento, pila, banda, canicas, imán, resorte y reloj en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
+| Powerups y efectos | Cápsulas y armas (misil, obús, bomba, mina, impulsor, bengalas, propulsor de salto, pulso y placas) en `powerups.glb`, con color por vértice. Los efectos breves son `MultiMesh` creados al iniciar la carrera y reutilizados; mallas y materiales existen desde el inicio para no compilar sombreadores en plena carrera |
 | Pantalla de carga | Antes de la primera carrera o conexión de cada sesión, y al cambiar la calidad, se dibuja una carrera oculta para compilar los sombreadores. Medido en el equipo recomendado: 6 s la primera vez en el equipo y 4 s en los arranques siguientes. Sin ella, la carrera se detenía hasta 5 s al empezar y en línea un bot tomaba el vehículo |
 | Realismo de los efectos (RF-84) | Fuego y humo con texturas animadas, simuladas en Blender (`art/effects/build_flipbooks.py`), y bordes suaves contra la geometría; chispas y fuego emisivos, con luz breve sobre lo cercano; humo, polvo y restos iluminados por la escena; restos con gravedad, rebote y materiales PBR. La luz breve respeta el ajuste de destellos (RF-75). La cantidad de partículas y luces depende de la calidad gráfica |
 | Iluminación | Horneada con `LightmapGI`; sondas de reflexión para plásticos y metales; en todas las pistas cubren el circuito entero y solo capturan la escena horneada (capa de dibujo 19). El sol hornea solo su luz indirecta: la directa es dinámica para que los vehículos proyecten sombra |
@@ -746,6 +764,8 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-67 a RF-71 | 7.2, 8.1, 11 |
 | RF-72 a RF-78 | 9 |
 | RF-79 a RF-84 | 9, 13 |
+| RF-92 a RF-94, RF-100 | 5.5 |
+| RF-101 a RF-108 | 5.4.2, 5.5.1 |
 
 ---
 

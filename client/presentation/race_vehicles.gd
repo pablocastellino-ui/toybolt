@@ -1,6 +1,6 @@
 extends Node3D
-## Vehículos en pantalla, interpolados entre pasos, con su número, burbuja, turbo, imán, resorte,
-## reloj y tamaño de gigante.
+## Vehículos en pantalla, interpolados entre pasos, con su número, blindaje, cohete, bengalas,
+## propulsor de salto y pulso electromagnético.
 
 const VehicleView: GDScript = preload("res://presentation/vehicle_view.gd")
 const ToyPalette: GDScript = preload("res://presentation/toy_palette.gd")
@@ -11,29 +11,28 @@ const RaceSource: GDScript = preload("res://presentation/race_source.gd")
 const TELEPORT_DISTANCE: float = 5.0
 ## Más lejos, el número de un rival solo ensucia la vista.
 const NUMBER_DISTANCE: float = 80.0
-const SoapBubble: Shader = preload("res://presentation/soap_bubble.gdshader")
 const Effects: GDScript = preload("res://presentation/effects.gd")
 const Props: GDScript = preload("res://presentation/prop_models.gd")
 
-## Lo que tarda en duplicarse o volver a su tamaño.
-const GROW_SECONDS: float = 0.25
-## El centro de un auto va a esta altura sobre el suelo: crece desde ahí, sin hundir las ruedas.
+## El centro de un auto va a esta altura sobre el suelo.
 const GROUND_PIVOT: float = 1.15
-const SPRING_SECONDS: float = 0.5
-## Alto del resorte: aplastado, estirado del todo y al recogerse.
-const SPRING_STRETCH: Vector3 = Vector3(0.3, 2.5, 0.2)
-## Parte de su vida en la que se estira.
-const SPRING_RISE: float = 0.35
-const SPRING_WIDTH: float = 1.5
-## Bajo el fuselaje de un avión.
-const SPRING_UNDER_PLANE: float = 0.5
+## Placas del blindaje: costado y largo al que van, y altura. El propio va más chico para no
+## tapar la pista (RF-81).
+const PLATE_SIDE: float = 1.35
+const PLATE_REACH: float = 2.05
+const PLATE_HEIGHT: float = -0.25
+const OWN_PLATE_SCALE: float = 0.8
+const JET_SECONDS: float = 0.45
+const JET_OFFSET: Vector3 = Vector3(0.0, -0.45, 0.0)
 ## Hasta dónde se busca el piso para la sombra de una nave.
 const SHADOW_REACH: float = 14.0
-const TIMER_HEIGHT: float = 2.7
-## El del jugador va chico y a un costado: centrado taparía la pista (RF-81).
-const OWN_TIMER_SCALE: float = 0.55
-const OWN_TIMER_OFFSET: Vector2 = Vector2(3.2, 2.0)
-## Letra del número de un rival; fija en pantalla también si es gigante.
+const PULSE_SECONDS: float = 0.6
+const PULSE_REACH: float = 24.0
+const PULSE_COLOR: Color = Color(0.25, 0.8, 1.0)
+const COIL_HEIGHT: float = 2.2
+## Segundos entre arcos eléctricos sobre un afectado.
+const ARC_SECONDS: float = 0.12
+## Letra del número de un rival; fija en pantalla.
 const NUMBER_PIXEL_SIZE: float = 0.0006
 ## Campo de visión para el que está calculado ese tamaño.
 const NUMBER_FOV: float = 70.0
@@ -51,15 +50,19 @@ var _views: Array[VehicleView] = []
 var _numbers: Array[Label3D] = []
 ## Sin la inclinación en dos ruedas: la cámara no debe tambalear.
 var _player_transform: Transform3D
-var _bubbles: Array[MeshInstance3D] = []
-var _timers: Array[Node3D] = []
-## Tamaño en pantalla, que sigue con suavidad al de la simulación.
-var _sizes: PackedFloat32Array = PackedFloat32Array()
-## Resortes abiertos, por participante: nodo, edad y altura del suelo.
-var _springs: Dictionary[int, Node3D] = {}
-var _spring_ages: Dictionary[int, float] = {}
-var _spring_floors: Dictionary[int, float] = {}
+## A quién sigue la cámara; -1 es el jugador. Su número no se muestra.
+var followed_id: int = -1
+var _followed_transform: Transform3D
+var _armors: Array[Node3D] = []
+## Propulsores de salto y bobinas del pulso activos, por participante, con su edad.
+var _jets: Dictionary[int, Node3D] = {}
+var _jet_ages: Dictionary[int, float] = {}
+var _pulses: Dictionary[int, Node3D] = {}
+var _pulse_ages: Dictionary[int, float] = {}
+var _arc_waits: PackedFloat32Array = PackedFloat32Array()
 var _models: Props = Props.new()
+var _ring_mesh: TorusMesh
+var _dome_mesh: SphereMesh
 var _time: float = 0.0
 var _spark_waits: PackedFloat32Array = PackedFloat32Array()
 var _smoke_waits: PackedFloat32Array = PackedFloat32Array()
@@ -72,12 +75,6 @@ func setup(source: RaceSource) -> void:
 
 
 func _ready() -> void:
-	var bubble := SphereMesh.new()
-	bubble.radius = 2.1
-	bubble.height = 4.2
-	var soap := ShaderMaterial.new()
-	soap.shader = SoapBubble
-	bubble.material = soap
 	for vehicle: VehicleState in _source.state.vehicles:
 		var view: VehicleView = VehicleView.new()
 		view.category = vehicle.category
@@ -90,12 +87,11 @@ func _ready() -> void:
 		_views.append(view)
 		_spark_waits.append(_random.randf_range(SPARK_SECONDS.x, SPARK_SECONDS.y))
 		_smoke_waits.append(0.0)
-		var shield := MeshInstance3D.new()
-		shield.mesh = bubble
-		shield.visible = false
-		shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		view.add_child(shield)
-		_bubbles.append(shield)
+		_arc_waits.append(0.0)
+		var armor: Node3D = _make_armor(vehicle.id == _source.player_id)
+		armor.visible = false
+		view.add_child(armor)
+		_armors.append(armor)
 		var number := Label3D.new()
 		number.text = str(_source.paint_of(vehicle.id) + 1) + _source.tag_of(vehicle.id)
 		number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -109,15 +105,27 @@ func _ready() -> void:
 		number.visible = vehicle.id != _source.player_id
 		view.add_child(number)
 		_numbers.append(number)
-		var timer: Node3D = _models.kitchen_timer()
-		timer.visible = false
-		add_child(timer)
-		_timers.append(timer)
-		_sizes.append(vehicle.size())
+
+
+func _make_armor(own: bool) -> Node3D:
+	var root := Node3D.new()
+	var scale: float = OWN_PLATE_SCALE if own else 1.0
+	# Frente, atrás y costados.
+	for spot: Array in [[Vector3(0, 0, -PLATE_REACH), 0.0], [Vector3(0, 0, PLATE_REACH), 0.0],
+			[Vector3(-PLATE_SIDE, 0, 0), PI * 0.5], [Vector3(PLATE_SIDE, 0, 0), PI * 0.5]]:
+		var plate: MeshInstance3D = _models.armor_plate()
+		plate.transform = Transform3D(Basis(Vector3.UP, spot[1]).scaled_local(Vector3.ONE * scale),
+				spot[0] + Vector3.UP * PLATE_HEIGHT)
+		root.add_child(plate)
+	return root
 
 
 func player_transform() -> Transform3D:
 	return _player_transform
+
+
+func followed_transform() -> Transform3D:
+	return _player_transform if followed_id < 0 else _followed_transform
 
 
 ## Los números se ven igual de grandes con cualquier lente. Con una más cerrada hay
@@ -130,19 +138,58 @@ func scale_numbers(fov: float) -> void:
 			number.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
 
 
-## Tamaño con que se dibuja al jugador, para alejar la cámara.
-func player_size() -> float:
-	return _sizes[_source.player_id]
+## Prende el propulsor bajo un vehículo que acaba de saltar.
+func jump(id: int) -> void:
+	if not _jets.has(id):
+		var jet: Node3D = _models.jump_jet()
+		var fire: MeshInstance3D = _models.flame(0.45, 1.5)
+		fire.rotation.x = PI
+		fire.position.y = -0.95
+		jet.add_child(fire)
+		_jets[id] = jet
+		add_child(jet)
+	_jet_ages[id] = 0.0
+	_jets[id].visible = false
 
 
-## Abre el resorte bajo un vehículo que acaba de usarlo.
-func spring(id: int) -> void:
-	if not _springs.has(id):
-		_springs[id] = _models.spring()
-		add_child(_springs[id])
-	_spring_ages[id] = 0.0
-	_spring_floors[id] = _source.state.vehicles[id].position.y - GROUND_PIVOT * _sizes[id]
-	_springs[id].visible = false
+## La bobina sobre quien lanza el pulso, con la onda que se expande.
+func pulse(id: int) -> void:
+	if not _pulses.has(id):
+		_pulses[id] = _make_pulse()
+		add_child(_pulses[id])
+	_pulse_ages[id] = 0.0
+	_pulses[id].visible = false
+
+
+func _make_pulse() -> Node3D:
+	if _ring_mesh == null:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.albedo_color = Color(PULSE_COLOR, 0.7)
+		_ring_mesh = TorusMesh.new()
+		_ring_mesh.inner_radius = 0.965
+		_ring_mesh.outer_radius = 1.0
+		_ring_mesh.rings = 48
+		_ring_mesh.ring_segments = 6
+		_ring_mesh.material = material
+		var shell := material.duplicate() as StandardMaterial3D
+		shell.albedo_color = Color(PULSE_COLOR, 0.07)
+		_dome_mesh = SphereMesh.new()
+		_dome_mesh.radius = 1.0
+		_dome_mesh.height = 2.0
+		_dome_mesh.material = shell
+	var root := Node3D.new()
+	var coil: Node3D = _models.emp_coil()
+	coil.position.y = COIL_HEIGHT
+	root.add_child(coil)
+	for mesh: Mesh in [_ring_mesh, _dome_mesh]:
+		var wave := MeshInstance3D.new()
+		wave.mesh = mesh
+		wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(wave)
+	return root
 
 
 ## Los nodos en pantalla, por participante.
@@ -167,94 +214,86 @@ func update(weight: float, delta: float) -> void:
 				from.position.lerp(current.position, weight) + _source.view_offset(current.id))
 		if current.id == _source.player_id:
 			_player_transform = view.global_transform
-		var size: float = current.size() if teleported else move_toward(_sizes[current.id],
-				current.size(), (VehicleState.GIANT_SIZE - 1.0) / GROW_SECONDS * delta)
-		_sizes[current.id] = size
-		if size != 1.0:
-			view.global_transform *= _grown(current.category, size)
+		if current.id == followed_id:
+			_followed_transform = view.global_transform
 		# Entre pasos avanza desde el anterior, como la posición.
 		if from.tilt_ticks != 0:
 			view.global_transform *= view.on_two_wheels(
 					Tilt.angle(from.tilt_ticks, weight))
 		# Al desarmarse el modelo desaparece: quedan las piezas.
-		view.visible = not (current.respawn_ticks > 0 and current.integrity <= 0)
+		view.visible = not (current.respawn_ticks > 0 and current.integrity <= 0) \
+				and not current.is_eliminated()
 		view.set_integrity(current.integrity, delta, teleported or not view.visible)
 		_emit_damage(current, view, delta)
 		var basis := Basis(current.rotation)
-		view.animate(current.linear_velocity.dot(-basis.z) / size, current.angular_velocity.y,
+		view.animate(current.linear_velocity.dot(-basis.z), current.angular_velocity.y,
 				current.turbo_ticks > 0, delta)
 		view.settle(current.linear_velocity.y, current.grounded, delta)
 		if current.category == VehicleState.Category.SPACE:
-			_update_ship(current, view, size)
-		_bubbles[current.id].visible = current.bubble_ticks > 0
-		view.set_magnet(current.magnet_ticks > 0, delta)
-		_update_timer(current, view, camera)
-		# La escala del vehículo también agrandaría la letra.
-		_numbers[current.id].pixel_size = NUMBER_PIXEL_SIZE / size
+			_update_ship(current, view)
+		_armors[current.id].visible = current.armor_ticks > 0
+		view.set_flares(current.flare_ticks > 0, delta)
+		_emit_arcs(current, view, delta)
 		if camera != null and current.id != _source.player_id:
-			_numbers[current.id].visible = camera.global_position.distance_to(
-					view.global_position) < NUMBER_DISTANCE
-	_update_springs(delta)
+			_numbers[current.id].visible = current.id != followed_id \
+					and camera.global_position.distance_to(view.global_position) < NUMBER_DISTANCE
+	_update_jets(delta)
+	_update_pulses(delta)
 
 
-func _update_ship(current: VehicleState, view: VehicleView, size: float) -> void:
+func _update_ship(current: VehicleState, view: VehicleView) -> void:
 	view.set_dash(current.dash_ticks, _source.config.space_tuning.dash_cooldown_ticks)
 	var at: Vector3 = view.global_position
-	var hit: SimHit = _source.world.raycast(at, at + Vector3.DOWN * SHADOW_REACH * size)
-	view.set_floor((at.y - hit.position.y) / size if hit.hit else -1.0)
+	var hit: SimHit = _source.world.raycast(at, at + Vector3.DOWN * SHADOW_REACH)
+	view.set_floor(at.y - hit.position.y if hit.hit else -1.0)
 
 
-## El origen de un avión o de una nave es su centro; el de un auto está sobre el suelo y crece desde abajo.
-static func _grown(category: VehicleState.Category, size: float) -> Transform3D:
-	var lift: float = GROUND_PIVOT * (size - 1.0) \
-			if category == VehicleState.Category.GROUND else 0.0
-	return Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.UP * lift)
-
-
-## Temporizador sobre quien va frenado por el reloj: mira a la cámara, se bambolea y repiquetea.
-func _update_timer(current: VehicleState, view: VehicleView, camera: Camera3D) -> void:
-	var timer: Node3D = _timers[current.id]
-	timer.visible = view.visible and camera != null and _source.clock_slowed(current)
-	if not timer.visible:
+## Arcos eléctricos intermitentes mientras el pulso frena al vehículo.
+func _emit_arcs(current: VehicleState, view: VehicleView, delta: float) -> void:
+	if effects == null or not view.visible or not _source.emp_slowed(current):
 		return
-	var own: bool = current.id == _source.player_id
-	var offset: Vector3 = camera.global_basis.x * OWN_TIMER_OFFSET.x \
-			+ Vector3.UP * OWN_TIMER_OFFSET.y if own else Vector3.UP * TIMER_HEIGHT
-	var at: Vector3 = view.global_position + offset * _sizes[current.id]
-	var toward: Vector3 = camera.global_position - at
-	var phase: float = _time + current.id * 0.37
-	var ringing: float = 1.0 if fposmod(phase, 0.8) < 0.3 else 0.2
-	var turn := Basis.from_euler(Vector3(0.0,
-			atan2(toward.x, toward.z) + sin(phase * 3.0) * 0.35, sin(phase * 38.0) * 0.22 * ringing))
-	timer.global_transform = Transform3D(
-			turn.scaled_local(Vector3.ONE * (OWN_TIMER_SCALE if own else 1.0)), at)
+	_arc_waits[current.id] -= delta
+	if _arc_waits[current.id] <= 0.0:
+		_arc_waits[current.id] = ARC_SECONDS * _random.randf_range(0.6, 1.8)
+		effects.arcs(view.global_position, current.linear_velocity)
 
 
-func _update_springs(delta: float) -> void:
-	for id: int in _springs.keys():
-		_spring_ages[id] += delta
-		var t: float = _spring_ages[id] / SPRING_SECONDS
-		var node: Node3D = _springs[id]
+func _update_jets(delta: float) -> void:
+	for id: int in _jets.keys():
+		_jet_ages[id] += delta
+		var node: Node3D = _jets[id]
+		if _jet_ages[id] >= JET_SECONDS:
+			node.queue_free()
+			_jets.erase(id)
+			_jet_ages.erase(id)
+			continue
+		var view: VehicleView = _views[id]
+		node.visible = view.visible
+		node.position = view.global_position + view.global_basis * JET_OFFSET
+		# La llama titila y se apaga.
+		var strength: float = 1.0 - _jet_ages[id] / JET_SECONDS
+		(node.get_child(1) as MeshInstance3D).scale = Vector3(0.45,
+				1.5 * strength * (1.0 + 0.2 * sin(_time * 60.0)), 0.45)
+
+
+func _update_pulses(delta: float) -> void:
+	for id: int in _pulses.keys():
+		_pulse_ages[id] += delta
+		var node: Node3D = _pulses[id]
+		var t: float = _pulse_ages[id] / PULSE_SECONDS
 		if t >= 1.0:
 			node.queue_free()
-			_springs.erase(id)
-			_spring_ages.erase(id)
-			_spring_floors.erase(id)
+			_pulses.erase(id)
+			_pulse_ages.erase(id)
 			continue
-		var height: float = lerpf(SPRING_STRETCH.x, SPRING_STRETCH.y,
-				ease(t / SPRING_RISE, 0.4)) if t < SPRING_RISE else lerpf(SPRING_STRETCH.y,
-				SPRING_STRETCH.z, (t - SPRING_RISE) / (1.0 - SPRING_RISE))
-		var size: float = _sizes[id]
-		var width: float = SPRING_WIDTH * size * (1.0 - smoothstep(0.75, 1.0, t))
-		var at: Vector3 = _views[id].global_position
-		if _source.state.vehicles[id].category == VehicleState.Category.GROUND:
-			at.y = _spring_floors[id]
-		else:
-			at.y -= SPRING_UNDER_PLANE * size + height * size
 		node.visible = _views[id].visible
-		# El modelo mide 1,2 de alto.
-		node.transform = Transform3D(Basis.from_scale(Vector3(maxf(width, 0.01),
-				height * size / 1.2, maxf(width, 0.01))), at)
+		node.position = _views[id].global_position
+		(node.get_child(0) as Node3D).rotation.y = _time * 9.0
+		var reach: float = lerpf(1.5, PULSE_REACH, ease(t, 0.5))
+		for index: int in [1, 2]:
+			var wave := node.get_child(index) as MeshInstance3D
+			wave.scale = Vector3.ONE * reach
+			wave.transparency = smoothstep(0.2, 1.0, t)
 
 
 ## Chispas sueltas desde el 60 % de integridad y humo continuo desde el 30 %.

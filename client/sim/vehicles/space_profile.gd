@@ -73,15 +73,16 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 	planar.y += dashed * exp(-damping * dt)
 	planar.y += _new_dash(state, input, tuning)
 
-	var offset: float = track.closest_offset_near(state.position, state.track_offset)
-	var center: Vector3 = track.point_at(offset)
-	var along: Vector3 = track.direction_at(offset)
-	var side: Vector3 = along.cross(Vector3.UP).normalized()
-	var off_center: float = (state.position - center).dot(side)
 	# Límite suave: cuánto se penetró en la franja del borde (0 a 1).
 	var margin: float = tuning.corridor_soft_margin
+	var edge: ArenaBounds.Frame = ArenaBounds.corridor(track, state.position,
+			state.track_offset, margin)
+	var center: Vector3 = edge.center
+	var along: Vector3 = edge.along
+	var side: Vector3 = edge.side
+	var off_center: float = (state.position - center).dot(side)
 	var outward: float = clampf(
-			(absf(off_center) - (track.corridor_half_width - margin)) / margin, 0.0, 1.0)
+			(absf(off_center) - (edge.half_width - margin)) / margin, 0.0, 1.0)
 
 	var velocity: Vector3 = forward * planar.x + right * planar.y
 	# Altura: la pendiente de la curva más una corrección suave hacia la del nivel.
@@ -102,7 +103,7 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 					tuning.corridor_steer_rate * outward * dt)
 		velocity -= side * (signf(off_center) * outward * tuning.corridor_push
 				* CORRIDOR_STIFFNESS * dt)
-	# El resorte es el único empuje que se suma aparte; los choques van a la velocidad.
+	# El propulsor de salto es el único empuje que se suma aparte; los choques van a la velocidad.
 	var lift: float = clampf(state.linear_velocity.y - state.knock_velocity.y,
 			climb - tuning.climb_rate * 2.0, climb + tuning.climb_rate * 2.0)
 	velocity.y = move_toward(lift, climb, LIFT_ACCELERATION * dt) + state.knock_velocity.y
@@ -184,6 +185,9 @@ static func _new_dash(state: VehicleState, input: VehicleInput, tuning: VehicleT
 
 # Como el corredor de los aviones, pero solo de costado: la altura es libre.
 static func _clamp_lateral(state: VehicleState, track: TrackDefinition) -> void:
+	if track.is_arena():
+		state.position = ArenaBounds.clamp_position(track.arena, state.position)
+		return
 	var offset: float = track.closest_offset_near(state.position, state.track_offset)
 	var side: Vector3 = track.side_at(offset)
 	var lateral: float = (state.position - track.point_at(offset)).dot(side)

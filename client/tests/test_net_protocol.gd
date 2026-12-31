@@ -56,7 +56,7 @@ func test_state_round_trip_within_quantization() -> void:
 	state.vehicles[1].respawn_ticks = 40
 	state.vehicles[1].respawn_cause = VehicleState.RespawnCause.FALL
 	state.vehicles[2].inventory = PackedInt32Array([0, 3])
-	state.vehicles[2].bubble_ticks = 500
+	state.vehicles[2].armor_ticks = 500
 	state.vehicles[3].finish_tick = 200
 	state.finish_deadline = 2000
 	state.capsule_ticks = PackedInt32Array([0, 5, 0, 0, 0, 0, 0, 0, 3])
@@ -79,7 +79,7 @@ func test_state_round_trip_within_quantization() -> void:
 		assert_true(absf(seen.track_offset - real.track_offset) < 0.07, "avance")
 		assert_equal(seen.respawn_ticks, real.respawn_ticks, "reaparición")
 		assert_equal(seen.inventory, real.inventory, "inventario")
-		assert_equal(seen.bubble_ticks, real.bubble_ticks, "burbuja")
+		assert_equal(seen.armor_ticks, real.armor_ticks, "blindaje")
 		assert_equal(seen.finish_tick, real.finish_tick, "llegada")
 		assert_true(absf(packet["inputs"][index].steer - simulation.last_inputs[index].steer)
 				< 0.01, "giro")
@@ -128,10 +128,10 @@ func test_own_block_keeps_every_active_field() -> void:
 	vehicle.stagger_percent = 35
 	vehicle.smoke_ticks = 90
 	vehicle.tilt_ticks = -120
-	vehicle.burst_ticks = 50
-	vehicle.magnet_ticks = 170
-	vehicle.giant_ticks = 350
-	vehicle.bubble_ticks = 14
+	vehicle.gun_ticks = 50
+	vehicle.flare_ticks = 170
+	vehicle.strike_ticks = 350
+	vehicle.armor_ticks = 14
 	vehicle.slow_ticks = 15
 	vehicle.slow_factor = 0.55
 	vehicle.inventory = PackedInt32Array([2])
@@ -153,31 +153,31 @@ func test_new_vehicle_and_missile_fields_round_trip() -> void:
 	var fixture: Fixture = Fixture.create_flat()
 	var simulation: RaceSimulation = RaceHelper.create(fixture, 4)
 	var state: RaceState = simulation.state
-	state.vehicles[1].magnet_ticks = 170
-	state.vehicles[1].giant_ticks = 350
+	state.vehicles[1].flare_ticks = 170
+	state.vehicles[1].strike_ticks = 350
 	state.vehicles[2].slow_ticks = 100
 	state.vehicles[2].slow_factor = 0.8
 	var events: Array[RaceEvent] = []
-	RubberBand.launch(state, simulation.config, state.vehicles[0], RaceHelper.BAND, events, true)
+	Cannon.launch(state, simulation.config, state.vehicles[0], RaceHelper.CANNON, events, true)
 	state.missiles[0].deflected = true
-	state.missiles[0].bounces = 2
+	state.missiles[0].direction = Vector3(0.0, 0.6, -0.8)
 	Missiles.launch(state, simulation.config, fixture.track, state.vehicles[3],
 			RaceHelper.MISSILE, events)
 	var packet: Dictionary = NetStateCodec.decode(
 			NetStateCodec.encode(state, simulation.last_inputs, 1, 0, 0), CATEGORIES)
 	var vehicles: Array[VehicleState] = packet["vehicles"]
-	assert_equal([vehicles[1].magnet_ticks, vehicles[1].giant_ticks], [170, 350], "contadores")
+	assert_equal([vehicles[1].flare_ticks, vehicles[1].strike_ticks], [170, 350], "contadores")
 	assert_equal([vehicles[2].slow_ticks, vehicles[2].slow_factor], [100, 0.8], "ralentización")
-	var band: MissileState = packet["missiles"][0]
-	assert_equal([band.hugs_ground, band.backward, band.deflected, band.bounces],
-			[true, true, true, 2], "banda")
+	var shell: MissileState = packet["missiles"][0]
+	assert_equal([shell.hugs_ground, shell.backward, shell.deflected], [false, true, true], "obús")
+	assert_true(shell.direction.distance_to(Vector3(0.0, 0.6, -0.8)) < 0.02, "rumbo del obús")
 	var missile: MissileState = packet["missiles"][1]
-	assert_equal([missile.hugs_ground, missile.backward, missile.deflected, missile.bounces],
-			[true, false, false, 0], "misil")
-	var bounced: RaceEvent = RaceEvent.new(3, RaceEvent.Type.MISSILE_DEFLECTED, 1,
-			Vector3.ZERO, 7, 0, &"rubber_band")
+	assert_equal([missile.hugs_ground, missile.backward, missile.deflected], [true, false, false],
+			"misil")
+	var deflected: RaceEvent = RaceEvent.new(3, RaceEvent.Type.MISSILE_DEFLECTED, 1,
+			Vector3.ZERO, 7, 0, &"cannon")
 	var decoded: Dictionary = NetEventCodec.decode_events(
-			NetEventCodec.encode_events(1, [bounced] as Array[RaceEvent]))
+			NetEventCodec.encode_events(1, [deflected] as Array[RaceEvent]))
 	assert_equal(decoded["events"][0].type, RaceEvent.Type.MISSILE_DEFLECTED, "hecho")
 	fixture.dispose()
 
@@ -188,12 +188,12 @@ func test_full_state_fits_the_packet() -> void:
 	var simulation: RaceSimulation = RaceHelper.create(fixture, 8, VehicleState.Category.AIR)
 	var state: RaceState = simulation.state
 	for vehicle: VehicleState in state.vehicles:
-		for counter: String in ["turbo_ticks", "bubble_ticks", "slow_ticks", "magnet_ticks",
-				"giant_ticks", "smoke_ticks", "burst_ticks", "immunity_ticks"]:
+		for counter: String in ["turbo_ticks", "armor_ticks", "slow_ticks", "flare_ticks",
+				"strike_ticks", "smoke_ticks", "gun_ticks", "immunity_ticks"]:
 			vehicle.set(counter, 90)
 		vehicle.knock_velocity = Vector3.ONE
 	state.capsule_ticks.resize(64)
-	for index: int in Burst.MAX_LIVE:
+	for index: int in MachineGun.MAX_LIVE:
 		Missiles.launch(state, simulation.config, fixture.track, state.vehicles[index % 8],
 				RaceHelper.MISSILE, [] as Array[RaceEvent])
 	var data: PackedByteArray = NetStateCodec.encode(state, simulation.last_inputs, 1, 0, 0)
@@ -203,28 +203,48 @@ func test_full_state_fits_the_packet() -> void:
 	fixture.dispose()
 
 
-func test_event_and_glue_round_trip() -> void:
+func test_event_and_hazard_round_trip() -> void:
 	var events: Array[RaceEvent] = [
-		RaceEvent.new(10, RaceEvent.Type.HIT, 2, Vector3(1, 2, 3), 30, 7, &"cork_missile"),
+		RaceEvent.new(10, RaceEvent.Type.HIT, 2, Vector3(1, 2, 3), 30, 7, &"guided_missile"),
 		RaceEvent.new(11, RaceEvent.Type.RACE_STARTED),
 	]
 	var packet: Dictionary = NetEventCodec.decode_events(NetEventCodec.encode_events(4, events))
 	assert_equal(packet["events"].size(), 2, "cantidad")
 	var hit: RaceEvent = packet["events"][0]
 	assert_equal([hit.tick, hit.type, hit.vehicle_id, hit.other_id, hit.value, hit.powerup],
-			[10, RaceEvent.Type.HIT, 2, 7, 30, &"cork_missile"], "impacto")
+			[10, RaceEvent.Type.HIT, 2, 7, 30, &"guided_missile"], "impacto")
 	assert_equal(packet["events"][1].vehicle_id, -1, "sin vehículo")
-	var patch := GluePatch.new()
+	var patch := HazardPatch.new()
 	patch.owner_id = 3
 	patch.powerup = 3
 	patch.position = Vector3(-5, 0, 5)
 	patch.age_ticks = 700
-	patch.affected = 5
-	var patches: Array[GluePatch] = [patch]
-	var glues: Dictionary = NetEventCodec.decode_glues(NetEventCodec.encode_glues(4, patches))
-	var seen: GluePatch = glues["glues"][0]
+	patch.affected = 0x8005
+	var patches: Array[HazardPatch] = [patch]
+	var hazards: Dictionary = NetEventCodec.decode_hazards(NetEventCodec.encode_hazards(4, patches))
+	var seen: HazardPatch = hazards["hazards"][0]
 	assert_equal([seen.owner_id, seen.powerup, seen.position, seen.age_ticks, seen.affected],
-			[3, 3, Vector3(-5, 0, 5), 700, 5], "pegamento")
+			[3, 3, Vector3(-5, 0, 5), 700, 0x8005], "trampa")
+
+
+func test_strike_ticks_and_explosion_travel() -> void:
+	var fixture: RefCounted = Fixture.create_flat()
+	var simulation: RaceSimulation = RaceHelper.create(fixture, 2)
+	for vehicle: VehicleState in simulation.state.vehicles:
+		vehicle.strike_ticks = 137
+		vehicle.flare_ticks = 42
+	var categories := PackedInt32Array([RaceHelper.GROUND, RaceHelper.GROUND])
+	var packet: Dictionary = NetStateCodec.decode(NetStateCodec.encode(simulation.state,
+			simulation.last_inputs, 1, 0, 0), categories)
+	for seen: VehicleState in packet["vehicles"]:
+		assert_equal([seen.strike_ticks, seen.flare_ticks], [137, 42], "vehículo %d" % seen.id)
+	var events: Array[RaceEvent] = [RaceEvent.new(5, RaceEvent.Type.EXPLOSION, 1,
+			Vector3(3, 1, -2), 0, -1, &"airstrike")]
+	var decoded: RaceEvent = NetEventCodec.decode_events(
+			NetEventCodec.encode_events(1, events))["events"][0]
+	assert_equal([decoded.type, decoded.vehicle_id, decoded.position, decoded.powerup],
+			[RaceEvent.Type.EXPLOSION, 1, Vector3(3, 1, -2), &"airstrike"], "explosión")
+	fixture.dispose()
 
 
 func _secret() -> PackedByteArray:
@@ -281,7 +301,7 @@ func _samples() -> Array[Array]:
 	var events: Array[RaceEvent] = [RaceEvent.new(5, RaceEvent.Type.WRECKED, 1)]
 	Missiles.launch(simulation.state, simulation.config, fixture.track,
 			simulation.state.vehicles[0], 0, events)
-	var patches: Array[GluePatch] = [GluePatch.new()]
+	var patches: Array[HazardPatch] = [HazardPatch.new()]
 	var state: PackedByteArray = NetStateCodec.encode(simulation.state, simulation.last_inputs,
 			1, 1, 2)
 	fixture.dispose()
@@ -289,7 +309,7 @@ func _samples() -> Array[Array]:
 		[NetInputCodec.decode, NetInputCodec.encode(1, 10, inputs)],
 		[NetStateCodec.decode.bind(CATEGORIES), state],
 		[NetEventCodec.decode_events, NetEventCodec.encode_events(1, events)],
-		[NetEventCodec.decode_glues, NetEventCodec.encode_glues(1, patches)],
+		[NetEventCodec.decode_hazards, NetEventCodec.encode_hazards(1, patches)],
 		[NetMessages.decode_hello, NetMessages.hello(_secret(), 0, 1, 2)],
 		[NetMessages.decode_ready, NetMessages.ready(true)],
 		[NetMessages.decode_welcome, NetMessages.welcome(1, _secret(), 0, 4, 1, false, "test_track")],

@@ -1,6 +1,6 @@
 class_name BotSteering
 extends RefCounted
-## Elección de carril y nivel: cápsulas, rivales, pegamento y obstáculos
+## Elección de carril y nivel: cápsulas, rivales, trampas y obstáculos
 ## fijos y sueltos.
 
 ## Las pistas no tienen barandas: margen hasta el borde de la calzada.
@@ -14,7 +14,7 @@ const CAR_CLEARANCE: float = 2.4
 const PLANE_CLEARANCE: float = 5.0
 ## La nave se abre al girar: pasa más lejos de los rivales que un auto.
 const SHIP_CLEARANCE: float = 3.6
-const GLUE_MARGIN: float = 1.0
+const HAZARD_MARGIN: float = 1.0
 const CAR_SIGHT: float = 10.0
 const CAR_SIGHT_PER_SPEED: float = 0.4
 ## Diferencia de altura a partir de la cual no estorba.
@@ -90,9 +90,9 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 			continue
 		wanted = _avoid(vehicle, track, other.position, wanted, own,
 				clearance, sight, gap, limit)
-	for patch: GluePatch in state.glues:
+	for patch: HazardPatch in state.hazards:
 		wanted = _avoid(vehicle, track, patch.position, wanted, own,
-				config.powerups[patch.powerup].radius + GLUE_MARGIN,
+				config.powerups[patch.powerup].radius + HAZARD_MARGIN,
 				difficulty.sight_distance, gap, limit)
 	# Histéresis: no se cambia de nivel dos veces seguidas.
 	if level != memory.level and memory.level_ticks < LEVEL_HOLD_TICKS:

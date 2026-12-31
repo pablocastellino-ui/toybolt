@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Información de carrera (RF-10, RF-11, RF-18; especificación funcional 12.2).
+## Información de carrera (RF-10, RF-11, RF-18; especificación funcional 12.2) y de batalla
+## (RF-108).
 
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const PowerupIcon: GDScript = preload("res://ui/powerup_icon.gd")
@@ -14,9 +15,22 @@ const USE_HINT: String = "E / X: usar"
 const DASH_HINT: String = "Espacio / A + girar"
 ## Con un powerup que admite dispararse hacia atrás (RF-17).
 const AIM_BACK_HINT: String = "E / X: usar   +Q / LB: atrás"
+## Segundos finales de una batalla que se destacan.
+const LAST_SECONDS: int = 10
+const FEED_SECONDS: float = 3.5
+const FEED_LINES: int = 3
+## Altura de los avisos de estado; mirando a otro, abajo para no tapar la acción.
+const STATUS_HEIGHT: float = 0.34
+const SPECTATOR_HEIGHT: float = 0.84
 
 ## El jugador pidió los resultados y se completa la carrera del resto.
 var skipping: bool = false
+## Batalla: a quién mira el jugador eliminado; -1 mientras sigue al suyo.
+var watched_id: int = -1:
+	set(value):
+		watched_id = value
+		if _minimap != null:
+			_minimap.watched_id = value
 
 var _source: RaceSource
 var _camera: Camera3D
@@ -35,6 +49,13 @@ var _warning: MissileWarning
 var _banner: Label
 var _status: Label
 var _banner_left: float = 0.0
+var _battle: bool = false
+## Daño, velocidad e inventario: se ocultan al quedar eliminado.
+var _own: Array[Control] = []
+var _feed: Label
+## Avisos al costado, el más nuevo al final, con lo que le queda a cada uno.
+var _news: Array[String] = []
+var _news_left: Array[float] = []
 
 
 func setup(source: RaceSource, camera: Camera3D) -> void:
@@ -47,7 +68,17 @@ func announce(text: String, seconds: float) -> void:
 	_banner_left = seconds
 
 
+## Línea breve bajo el plano: lo que pasa entre los demás.
+func feed(text: String) -> void:
+	_news.append(text)
+	_news_left.append(FEED_SECONDS)
+	if _news.size() > FEED_LINES:
+		_news.pop_front()
+		_news_left.pop_front()
+
+
 func _ready() -> void:
+	_battle = _source.config.is_battle()
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,6 +102,7 @@ func _ready() -> void:
 	_extra = UiStyle.label("", 24)
 	car.add_child(_extra)
 	_charge = _bar(car, 1.0)
+	_own.append(car.get_parent() as Control)
 
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 16)
@@ -89,6 +121,7 @@ func _ready() -> void:
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.offset_top -= 150
 	_hint.offset_bottom -= 150
+	_own.append_array([slots, _hint])
 
 	_minimap = Minimap.new()
 	_minimap.setup(_source)
@@ -98,19 +131,27 @@ func _ready() -> void:
 	root.add_child(_warning)
 
 	_banner = _center_label(root, 56, 0.2)
-	_status = _center_label(root, 36, 0.34)
+	_status = _center_label(root, 36, STATUS_HEIGHT)
+
+	_feed = UiStyle.label("", 30)
+	_feed.add_theme_constant_override("outline_size", 10)
+	_feed.add_theme_color_override("font_outline_color", UiStyle.INK)
+	_feed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(_feed)
+	_feed.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT,
+			Control.PRESET_MODE_MINSIZE, 28)
+	_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_feed.offset_top = Minimap.MAP_SIZE.y + 44.0
+	_feed.offset_bottom = _feed.offset_top
 
 
 func refresh(player: VehicleState, delta: float) -> void:
 	var config: RaceConfig = _source.config
 	var state: RaceState = _source.state
-	var track: TrackDefinition = _source.track
-	_position.text = "%d.º / %d" % [player.race_position, state.vehicles.size()]
-	_lap.text = "Vuelta %d / %d" % [mini(config.laps,
-			RaceProgress.laps_completed(player, track) + 1), config.laps]
-	var end: int = player.finish_tick if player.is_finished() else state.tick
-	var seconds: float = maxi(0, end - config.countdown_ticks) * SimClock.TICK_DELTA
-	_time.text = "%d:%05.2f" % [int(seconds / 60.0), fmod(seconds, 60.0)]
+	if _battle:
+		_show_battle(player)
+	else:
+		_show_race(player)
 	var damage: float = 1.0 - float(player.integrity) / VehicleState.MAX_INTEGRITY
 	_damage.value = damage
 	_damage_label.text = "Daño %d %%" % roundi(damage * 100.0)
@@ -139,13 +180,56 @@ func refresh(player: VehicleState, delta: float) -> void:
 	_hint.text = AIM_BACK_HINT if not player.inventory.is_empty() \
 			and config.powerups[player.inventory[0]].aims_back else USE_HINT
 	_minimap.queue_redraw()
-	_warning.track_missiles(state, player, _camera)
+	var out: bool = player.is_eliminated()
+	for control: Control in _own:
+		control.visible = not out
+	_warning.visible = not out
+	if not out:
+		_warning.track_missiles(state, player, _camera)
+	_update_feed(delta)
 	_banner_left -= delta
 	_banner.visible = _banner_left > 0.0
 	if state.phase == RaceState.Phase.COUNTDOWN:
 		_banner.visible = true
 		_banner.text = str(ceili((config.countdown_ticks - state.tick) * SimClock.TICK_DELTA))
 	_status.text = _status_text(player)
+	_status.anchor_top = SPECTATOR_HEIGHT if out else STATUS_HEIGHT
+	_status.anchor_bottom = _status.anchor_top
+
+
+func _show_race(player: VehicleState) -> void:
+	var config: RaceConfig = _source.config
+	var state: RaceState = _source.state
+	_position.text = "%d.º / %d" % [player.race_position, state.vehicles.size()]
+	_lap.text = "Vuelta %d / %d" % [mini(config.laps,
+			RaceProgress.laps_completed(player, _source.track) + 1), config.laps]
+	var end: int = player.finish_tick if player.is_finished() else state.tick
+	var seconds: float = maxi(0, end - config.countdown_ticks) * SimClock.TICK_DELTA
+	_time.text = "%d:%05.2f" % [int(seconds / 60.0), fmod(seconds, 60.0)]
+
+
+# Vehículos en pie, desarmes y cuenta atrás, con los últimos segundos destacados.
+func _show_battle(player: VehicleState) -> void:
+	var config: RaceConfig = _source.config
+	var state: RaceState = _source.state
+	_position.add_theme_font_size_override("font_size", 48)
+	_position.text = "En pie %d / %d" % [Battle.alive(state), state.vehicles.size()]
+	_lap.text = "Desarmes %d" % player.kills
+	var left: int = mini(config.max_ticks - state.tick, config.max_ticks - config.countdown_ticks)
+	var seconds: int = ceili(maxi(0, left) * SimClock.TICK_DELTA)
+	_time.text = "%d:%02d" % [seconds / 60, seconds % 60]
+	var last: bool = seconds <= LAST_SECONDS
+	_time.add_theme_font_size_override("font_size", 56 if last else 32)
+	_time.add_theme_color_override("font_color", UiStyle.ACTION if last else UiStyle.CREAM)
+
+
+func _update_feed(delta: float) -> void:
+	for index: int in range(_news.size() - 1, -1, -1):
+		_news_left[index] -= delta
+		if _news_left[index] <= 0.0:
+			_news.remove_at(index)
+			_news_left.remove_at(index)
+	_feed.text = "\n".join(_news)
 
 
 func _level_text(player: VehicleState, tuning: VehicleTuning) -> String:
@@ -154,25 +238,29 @@ func _level_text(player: VehicleState, tuning: VehicleTuning) -> String:
 
 func _status_text(player: VehicleState) -> String:
 	if skipping:
-		return "Completando la carrera..."
+		return "Completando la %s..." % ("batalla" if _battle else "carrera")
+	if player.is_eliminated():
+		return "" if watched_id < 0 else (
+				"Mirando al %d\nIzquierda / derecha: cambiar   Enter o A: ver resultados"
+				% (_source.paint_of(watched_id) + 1))
 	if player.is_finished():
 		return "Esperando al resto." if _source.online \
 				else "Esperando al resto.  Enter o A: ver resultados"
 	var lines := PackedStringArray()
-	if player.wrong_way_ticks > WRONG_WAY_TICKS:
+	if not _battle and player.wrong_way_ticks > WRONG_WAY_TICKS:
 		lines.append("SENTIDO CONTRARIO: da la vuelta")
-	if player.checkpoint_missed:
+	if not _battle and player.checkpoint_missed:
 		lines.append("Te desviaste de más: sigue el camino rosa" if player.must_return
 				else "Falta un punto de control: sigue el camino rosa")
-	if _source.clock_slowed(player):
-		lines.append("Reloj de cocina: velocidad reducida")
+	if _source.emp_slowed(player):
+		lines.append("Pulso electromagnético: velocidad reducida")
 	elif player.slow_ticks > 0:
-		lines.append("%s: velocidad reducida" % ("Pegamento"
+		lines.append("%s: velocidad reducida" % ("Napalm"
 				if player.category == VehicleState.Category.GROUND else "Humo"))
 	if player.turbo_ticks > 0:
 		lines.append("TURBO")
-	if player.bubble_ticks > 0:
-		lines.append("Burbuja activa")
+	if player.armor_ticks > 0:
+		lines.append("Blindaje activo")
 	return "\n".join(lines)
 
 

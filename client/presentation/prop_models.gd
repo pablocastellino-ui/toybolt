@@ -1,21 +1,25 @@
 extends RefCounted
-## Modelos de juguete de cápsulas y powerups (art/powerups/build_powerups.py).
+## Modelos de las cápsulas y las armas (art/powerups/build_powerups.py) y las mallas simples que
+## los acompañan.
 
 const MODELS: PackedScene = preload("res://assets/powerups/powerups.glb")
 const CAPSULE_SHADER: Shader = preload("res://presentation/toy_capsule.gdshader")
 
 ## Inclinación de la cápsula, para que se lean las dos mitades mientras gira.
 const CAPSULE_TILT: float = deg_to_rad(20.0)
-## El charco se modela sobre su base; así queda apenas encima del suelo.
-const STAIN_DROP: float = 0.07
-const SHOT_COLOR: Color = Color("#FFD23F")
-const PUFF_COLOR: Color = Color(0.96, 0.94, 0.88, 0.75)
-const MARBLE_RADIUS: float = 0.45
-const MARBLE_PARTS: Array[StringName] = [&"Marble", &"Marble1", &"Marble2"]
+const TRACER_COLOR: Color = Color(5.0, 2.4, 0.35)
+const FLAME_COLOR: Color = Color(4.5, 1.9, 0.3)
+const PUFF_COLOR: Color = Color(0.62, 0.61, 0.6, 0.7)
+## Materiales del archivo de Blender cuya luz varía en carrera.
+const MINE_LIGHT: StringName = &"MineLight"
+const EMP_GLOW: StringName = &"EmpGlow"
 
 var _meshes: Dictionary[StringName, Mesh] = {}
 var _puff_material: StandardMaterial3D
-var _shot_mesh: SphereMesh
+var _tracer_mesh: SphereMesh
+var _flame_mesh: CylinderMesh
+var _scorch_mesh: PlaneMesh
+var _marker_mesh: PlaneMesh
 
 
 func _init() -> void:
@@ -35,15 +39,21 @@ static func load_meshes() -> Dictionary[StringName, Mesh]:
 			if material is StandardMaterial3D:
 				# El importador no siempre lo activa, y sin esto el modelo sale blanco.
 				(material as StandardMaterial3D).vertex_color_use_as_albedo = true
-				if material.resource_name == "GlueDrop":
-					# Las gotas se enciman: así no se ven las caras de adentro.
-					(material as StandardMaterial3D).depth_draw_mode = \
-							BaseMaterial3D.DEPTH_DRAW_ALWAYS
 				if material.resource_name == "Shell":
 					mesh.surface_set_material(index, shell)
 		result[node.name] = mesh
 	scene.free()
 	return result
+
+
+## El material de ese nombre en una malla, o null.
+func material_of(part: StringName, material_name: StringName) -> StandardMaterial3D:
+	var mesh: Mesh = _meshes[part]
+	for index: int in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(index)
+		if material is StandardMaterial3D and material.resource_name == material_name:
+			return material as StandardMaterial3D
+	return null
 
 
 ## Mitad de arriba transparente; la de reparación lleva su color y su cruz.
@@ -54,43 +64,85 @@ func capsule(repair: bool) -> Node3D:
 	return root
 
 
-func missile() -> Node3D:
+## Misil con su llama corta en la cola. La estela la pone quien lo dibuja.
+func guided_missile() -> Node3D:
 	var root := Node3D.new()
-	_add(root, &"Missile").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add(root, &"GuidedMissile").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var fire: MeshInstance3D = flame(0.14, 0.9)
+	fire.rotation.x = PI * 0.5
+	fire.position.z = 1.4
+	root.add_child(fire)
 	return root
 
 
-func rubber_band() -> Node3D:
+## Obús con un trazo breve detrás.
+func cannon_shell() -> Node3D:
 	var root := Node3D.new()
-	_add(root, &"RubberBand").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add(root, &"CannonShell").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var streak: MeshInstance3D = flame(0.12, 2.2)
+	streak.rotation.x = PI * 0.5
+	streak.position.z = 1.5
+	root.add_child(streak)
 	return root
 
 
-## La sombra apoya la canica en el suelo.
-func marble(variant: int = 0) -> MeshInstance3D:
+func bomb() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"Bomb").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return root
+
+
+## Apoya sobre su origen.
+func mine() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"Mine").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return root
+
+
+## Cuelga de su origen.
+func jump_jet() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"JumpJet")
+	return root
+
+
+func emp_coil() -> Node3D:
+	var root := Node3D.new()
+	_add(root, &"EmpCoil")
+	return root
+
+
+## Placa de blindaje, centrada, con el grosor en Z.
+func armor_plate() -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
-	instance.mesh = marble_mesh(variant)
+	instance.mesh = _meshes[&"ArmorPlate"]
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return instance
 
 
-func marble_mesh(variant: int) -> Mesh:
-	return _meshes[MARBLE_PARTS[variant % MARBLE_PARTS.size()]]
+## Cono de llama que sale hacia +Y desde su centro: la base ancha queda abajo.
+func flame(radius: float, length: float) -> MeshInstance3D:
+	if _flame_mesh == null:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.albedo_color = FLAME_COLOR
+		_flame_mesh = CylinderMesh.new()
+		_flame_mesh.top_radius = 0.0
+		_flame_mesh.bottom_radius = 1.0
+		_flame_mesh.height = 1.0
+		_flame_mesh.radial_segments = 10
+		_flame_mesh.rings = 0
+		_flame_mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = _flame_mesh
+	instance.scale = Vector3(radius, length, radius)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return instance
 
 
-## El origen está en la base: se estira con la escala en Y.
-func spring() -> Node3D:
-	var root := Node3D.new()
-	_add(root, &"Spring")
-	return root
-
-
-func kitchen_timer() -> Node3D:
-	var root := Node3D.new()
-	_add(root, &"KitchenTimer")
-	return root
-
-
-## Bocanada de tiza de la estela: siempre mira a la cámara y se funde en los bordes.
+## Bocanada de la estela del misil: siempre mira a la cámara y se funde en los bordes.
 func puff(radius: float) -> MeshInstance3D:
 	if _puff_material == null:
 		_puff_material = soft_material()
@@ -106,9 +158,59 @@ func puff(radius: float) -> MeshInstance3D:
 
 ## Billboard redondo y difuso, sin luz, con una textura radial generada.
 static func soft_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.billboard_keep_scale = true
+	material.albedo_texture = _radial([0.0, 0.45, 1.0],
+			[Color.WHITE, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)])
+	return material
+
+
+## Mancha quemada bajo el napalm, de `radius` unidades.
+func scorch(radius: float) -> MeshInstance3D:
+	if _scorch_mesh == null:
+		_scorch_mesh = _floor_quad([0.0, 0.55, 0.8, 1.0], [Color(0.01, 0.008, 0.006, 0.95),
+				Color(0.05, 0.028, 0.015, 0.85), Color(0.08, 0.045, 0.02, 0.45),
+				Color(0.08, 0.045, 0.02, 0.0)])
+	return _flat(_scorch_mesh, radius)
+
+
+## Aviso en el suelo donde va a caer una bomba: un círculo rojo (RF-81).
+func bomb_marker(radius: float) -> MeshInstance3D:
+	if _marker_mesh == null:
+		_marker_mesh = _floor_quad([0.0, 0.66, 0.74, 0.92, 1.0], [Color(1, 0.05, 0.02, 0.18),
+				Color(1, 0.05, 0.02, 0.22), Color(1, 0.1, 0.03, 0.95), Color(1, 0.1, 0.03, 0.9),
+				Color(1, 0.1, 0.03, 0.0)])
+	return _flat(_marker_mesh, radius)
+
+
+## Trazadora de la ametralladora: estirada hacia atrás, para seguirla con la vista.
+func tracer() -> Node3D:
+	if _tracer_mesh == null:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = TRACER_COLOR
+		_tracer_mesh = SphereMesh.new()
+		_tracer_mesh.radius = 0.11
+		_tracer_mesh.height = 0.22
+		_tracer_mesh.radial_segments = 8
+		_tracer_mesh.rings = 4
+		_tracer_mesh.material = material
+	var root := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.mesh = _tracer_mesh
+	body.scale.z = 14.0
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(body)
+	return root
+
+
+static func _radial(offsets: Array, colors: Array) -> GradientTexture2D:
 	var gradient := Gradient.new()
-	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-	gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)])
+	gradient.offsets = PackedFloat32Array(offsets)
+	gradient.colors = PackedColorArray(colors)
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.width = 64
@@ -116,41 +218,28 @@ static func soft_material() -> StandardMaterial3D:
 	texture.fill = GradientTexture2D.FILL_RADIAL
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(1.0, 0.5)
+	return texture
+
+
+# Plano horizontal de lado 2 con un degradado radial, sin luz.
+static func _floor_quad(offsets: Array, colors: Array) -> PlaneMesh:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.billboard_keep_scale = true
-	material.albedo_texture = texture
-	return material
+	material.albedo_texture = _radial(offsets, colors)
+	material.render_priority = -1
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 2.0
+	plane.material = material
+	return plane
 
 
-## Mancha en el suelo.
-func glue() -> Node3D:
-	var root := Node3D.new()
-	_add(root, &"GlueStain").position.y = -STAIN_DROP
-	return root
-
-
-## Bolita de la ráfaga: brillante y estirada hacia atrás, para seguirla con la vista.
-func shot() -> Node3D:
-	if _shot_mesh == null:
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.albedo_color = SHOT_COLOR
-		_shot_mesh = SphereMesh.new()
-		_shot_mesh.radius = 0.26
-		_shot_mesh.height = 0.52
-		_shot_mesh.radial_segments = 10
-		_shot_mesh.rings = 5
-		_shot_mesh.material = material
-	var root := Node3D.new()
-	var body := MeshInstance3D.new()
-	body.mesh = _shot_mesh
-	body.scale.z = 5.0
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(body)
-	return root
+static func _flat(mesh: Mesh, radius: float) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.scale = Vector3(radius, 1.0, radius)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return instance
 
 
 func _add(root: Node3D, part: StringName) -> MeshInstance3D:

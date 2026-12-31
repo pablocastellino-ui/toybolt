@@ -23,6 +23,9 @@ static func update(state: VehicleState, input: VehicleInput, tuning: VehicleTuni
 		if state.respawn_ticks == 0:
 			_finish(state, tuning, stats, world, track)
 		return true
+	# En la arena no se reaparece (RF-106).
+	if track.is_arena():
+		return false
 	if input.respawn or state.position.y < track.fall_height:
 		begin(state, VehicleState.RespawnCause.MANUAL if input.respawn
 				else VehicleState.RespawnCause.FALL, track)
@@ -68,9 +71,9 @@ static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
 	Stagger.clear(state)
 	state.tilt_ticks = 0
 	state.smoke_ticks = 0
-	state.burst_ticks = 0
-	state.magnet_ticks = 0
-	state.giant_ticks = 0
+	state.gun_ticks = 0
+	state.flare_ticks = 0
+	state.strike_ticks = 0
 	state.drift_ticks = 0
 	state.dash_ticks = 0
 	state.turbo_ticks = 0
@@ -80,7 +83,7 @@ static func begin(state: VehicleState, cause: VehicleState.RespawnCause,
 ## Cuenta los pasos en que se pide avanzar y el vehículo no se desplaza.
 static func update_stuck(state: VehicleState, input: VehicleInput,
 		track: TrackDefinition) -> void:
-	if state.respawn_ticks > 0 or (input.throttle <= 0.5 and input.brake <= 0.5):
+	if track.is_arena() or state.respawn_ticks > 0 or (input.throttle <= 0.5 and input.brake <= 0.5):
 		state.stuck_ticks = 0
 		return
 	if state.stuck_ticks == 0:

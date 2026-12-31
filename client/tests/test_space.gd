@@ -172,7 +172,7 @@ func test_spring_jumps_and_comes_back() -> void:
 	var vehicle: VehicleState = simulation.state.vehicles[0]
 	_run(simulation, 120, _input(1.0))
 	var events: Array[RaceEvent] = []
-	vehicle.inventory = PackedInt32Array([Helper.SPRING])
+	vehicle.inventory = PackedInt32Array([Helper.JUMP])
 	var use: VehicleInput = _input(1.0)
 	use.use_powerup = true
 	_run(simulation, 1, use)
@@ -185,14 +185,9 @@ func test_spring_jumps_and_comes_back() -> void:
 	assert_true(absf(_height(simulation) - hover) < 0.1, "vuelve %f" % _height(simulation))
 
 
-func test_giant_keeps_its_center_and_respawn_clears_the_dash() -> void:
+func test_respawn_clears_the_dash() -> void:
 	var simulation: RaceSimulation = _ship()
 	var vehicle: VehicleState = simulation.state.vehicles[0]
-	vehicle.giant_ticks = 200
-	_run(simulation, 100, _input(1.0))
-	assert_equal(VehicleMotion.lift(vehicle, 1.0), Vector3.ZERO, "sin elevar")
-	assert_true(absf(_height(simulation) - simulation.config.space_tuning.flight_height) < 0.3,
-			"altura %f" % _height(simulation))
 	vehicle.dash_ticks = 50
 	var respawn: VehicleInput = _input()
 	respawn.respawn = true
@@ -206,9 +201,9 @@ func test_giant_keeps_its_center_and_respawn_clears_the_dash() -> void:
 func test_powerups_for_ships() -> void:
 	var simulation: RaceSimulation = Helper.create(_fixture, 2, SPACE)
 	var config: RaceConfig = simulation.config
-	assert_true(not config.powerups[Helper.GLUE].allows(SPACE), "sin pegamento")
+	assert_true(not config.powerups[Helper.NAPALM].allows(SPACE), "sin napalm")
 	assert_true(config.powerups[Helper.SMOKE].allows(SPACE), "humo")
-	assert_true(config.powerups[Helper.BURST].allows(SPACE), "ráfaga")
+	assert_true(config.powerups[Helper.GUN].allows(SPACE), "metralla")
 	var vehicle: VehicleState = Helper.place(simulation, 0, 100.0)
 	var height: float = vehicle.position.y
 	var events: Array[RaceEvent] = []
@@ -216,9 +211,9 @@ func test_powerups_for_ships() -> void:
 	var missile: MissileState = simulation.state.missiles[0]
 	assert_true(not missile.hugs_ground and is_equal_approx(missile.height, height), "misil")
 	vehicle.rotation = Basis.from_euler(Vector3(0.3, 0.0, 0.4)).get_rotation_quaternion()
-	Marbles.drop(simulation.state, config, _fixture.world, vehicle, Helper.MARBLES)
-	for patch: GluePatch in simulation.state.glues:
-		assert_true(is_equal_approx(patch.position.y, height), "canica a su altura")
+	Mines.drop(simulation.state, config, _fixture.world, vehicle, Helper.MINES)
+	for patch: HazardPatch in simulation.state.hazards:
+		assert_true(is_equal_approx(patch.position.y, height), "mina a su altura")
 
 
 func test_net_round_trip() -> void:
@@ -233,7 +228,7 @@ func test_net_round_trip() -> void:
 				simulation.state, simulation.last_inputs, 1, own, 0), categories)
 		var seen: VehicleState = packet["vehicles"][1]
 		assert_equal(seen.dash_ticks, -63, "esquiva %d" % own)
-		assert_equal(seen.knock_velocity.y, 20.0, "resorte %d" % own)
+		assert_equal(seen.knock_velocity.y, 20.0, "propulsor %d" % own)
 		assert_equal(seen.angular_velocity.y, 1.0, "giro %d" % own)
 	var info: PackedByteArray = NetMessages.hello(PackedByteArray(), SPACE, 0, 0)
 	assert_true(info.size() > 0, "saludo")

@@ -297,12 +297,12 @@ func _handle(data: PackedByteArray) -> bool:
 				return false
 			if packet["race"] == _race:
 				events_received.emit(packet["events"])
-		NetProtocol.Message.GLUES:
-			var glues: Dictionary = NetEventCodec.decode_glues(data)
-			if glues.is_empty():
+		NetProtocol.Message.HAZARDS:
+			var hazards: Dictionary = NetEventCodec.decode_hazards(data)
+			if hazards.is_empty():
 				return false
-			if glues["race"] == _race:
-				state.glues = glues["glues"]
+			if hazards["race"] == _race:
+				state.hazards = hazards["hazards"]
 		NetProtocol.Message.RESULT:
 			var result: Dictionary = NetMessages.decode_result(data)
 			if result.is_empty():
