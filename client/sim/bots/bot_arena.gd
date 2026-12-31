@@ -39,6 +39,8 @@ const PROBE_PER_SPEED: float = 0.45
 const CAR_EDGE: float = 4.0
 const FLYER_EDGE: float = 14.0
 const HAZARD_MARGIN: float = 2.0
+## Lo que pesa pisar barro o un charco al elegir rumbo: no frena, solo desvía.
+const TERRAIN_COST: float = 0.3
 ## Pasos que se mantiene la altura elegida para pasar sobre algo.
 const HEIGHT_HOLD_TICKS: int = 60
 ## Avanzar menos que esto en BotDriver.BLOCKED_TICKS es estar trabado.
@@ -391,12 +393,13 @@ static func _choose_course(vehicle: VehicleState, memory: BotMemory, state: Race
 		var turn: float = deg_to_rad(degrees) * lean
 		var direction: Vector3 = desired.rotated(Vector3.UP, turn)
 		var free: float = _free(vehicle, direction, reach, height, state, config, track, world)
-		var score: float = free - absf(turn) * 0.15
+		var dirty: bool = _crosses_terrain(vehicle, direction, reach * free, config, track)
+		var score: float = free - absf(turn) * 0.15 - (TERRAIN_COST if dirty else 0.0)
 		if score > best_score:
 			best_score = score
 			best_free = free
 			best = direction
-		if free >= 1.0:
+		if free >= 1.0 and not dirty:
 			break
 	var dodged: bool = false
 	if flying and best_free < 0.6:
@@ -470,6 +473,24 @@ static func _free(vehicle: VehicleState, direction: Vector3, reach: float, heigh
 			free = _around(free, start, direction, reach, movable.position,
 					spot.radius + HAZARD_MARGIN)
 	return clampf(free, 0.0, 1.0)
+
+
+# Si ese rumbo pasa por terreno que este auto prefiere esquivar.
+static func _crosses_terrain(vehicle: VehicleState, direction: Vector3, length: float,
+		config: RaceConfig, track: TrackDefinition) -> bool:
+	if vehicle.category != VehicleState.Category.GROUND or track.terrain.is_empty():
+		return false
+	var near: PackedInt32Array = track.terrain_grid().collect(vehicle.position, length + 6.0,
+			PackedInt32Array())
+	for index: int in near:
+		var piece: TerrainPiece = track.terrain[index]
+		if absf(piece.position.y - vehicle.position.y) > CLIMB \
+				or not BotSteering.dodges_terrain(config.race_seed, vehicle.id, index, piece):
+			continue
+		if _around(1.0, vehicle.position, direction, maxf(length, 1.0), piece.position,
+				piece.reach() + 1.0) < 1.0:
+			return true
+	return false
 
 
 # Recorta el tramo libre si pasa a menos de radius (en planta) de un punto que tiene delante.

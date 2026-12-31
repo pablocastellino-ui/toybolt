@@ -19,6 +19,8 @@ var bots: int = RaceConfig.MAX_PARTICIPANTS - 1
 var paint: int = 0
 var autopilot: bool = false
 var race_seed: int = 0
+## Terreno sorpresa (charcos, barro); la Contrarreloj lo apagará.
+var terrain: bool = true
 ## Lo elegido en el otro modo, para recuperarlo al volver.
 var _other_track: String = ""
 
@@ -76,6 +78,7 @@ func create_config() -> RaceConfig:
 	player.is_bot = false
 	player.stats = RaceSetup.archetype(RaceSetup.ARCHETYPES[archetype])
 	config.race_seed = race_seed
+	config.terrain = terrain
 	if is_battle():
 		config.use_battle()
 	else:

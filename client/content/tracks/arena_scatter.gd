@@ -53,6 +53,7 @@ static func build(definition: TrackDefinition, world: SimWorld, ramps: Array,
 	var random := RandomNumberGenerator.new()
 	random.seed = random_seed
 	var places: Array[Vector3] = reachable(world, definition.arena, random_seed)
+	definition.reachable = PackedVector3Array(places)
 	_add_spawns(definition, world, ramps, places, random)
 	var cells: Dictionary[Vector2i, Array] = {}
 	for place: Vector3 in places:

@@ -270,6 +270,7 @@ func _on_race_started(info: Dictionary) -> void:
 	if client == null or client.status != NetClient.Status.RACING or race != null:
 		return
 	_show(null)
+	_track_node.set_terrain(info["terrain"], info["category"] == VehicleState.Category.GROUND)
 	_track_node.visible = true
 	_source = OnlineSource.new(client, _world, _track, options.autopilot)
 	race = RaceView.new()

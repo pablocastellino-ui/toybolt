@@ -23,7 +23,7 @@ static func drop_at(state: RaceState, config: RaceConfig, world: SimWorld,
 	patch.owner_id = vehicle.id
 	patch.powerup = powerup
 	# Contra un muro la mancha queda del lado del vehículo.
-	var wall: SimHit = world.raycast(vehicle.position, point)
+	var wall: SimHit = world.raycast(vehicle.position, point, SimWorld.SOLID_MASK)
 	if wall.hit:
 		point = vehicle.position.lerp(wall.position, WALL_SHARE) if scattered \
 				else vehicle.position

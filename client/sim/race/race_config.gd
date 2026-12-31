@@ -16,6 +16,8 @@ const BATTLE_SECONDS: float = 240.0
 @export var space_tuning: VehicleTuning
 @export var max_ticks: int = 14400
 @export var laps: int = 3
+## Terreno sorpresa (charcos, barro). Lo pone quien organiza la carrera.
+@export var terrain: bool = true
 @export var countdown_ticks: int = 180
 ## Cuenta tras la primera llegada; 0 espera a que lleguen todos.
 @export var finish_countdown_ticks: int = 1800

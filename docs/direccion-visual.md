@@ -220,6 +220,8 @@ El daño visible no cambia la forma de colisión ni el manejo. El humo no debe t
 | Cohete impulsor | Cohete con abrazaderas sobre el techo o el ala, con llama corta |
 | Desarme | Explosión breve con fuego y humo; paneles abollados del color del participante, ruedas (solo autos), tornillos y arandelas |
 
+**Terreno sorpresa (RF-110).** Cada pieza parece caída o derramada en ese lugar: agua o leche, barro, témpera, gel o grasa; tierra con pasto, harina o una manta arrugada; cartones con canto corrugado y cinta; hojas, migas, papelitos o gasas. El agua va por encima de la guía y se reconoce por el borde claro y los destellos: sin ellos parecía una sombra. Nada lleva rojo de peligro ni luces, para no confundirse con las trampas. El barro ensucia el auto unos 6 segundos.
+
 **Velocidad (RF-109).** Se nota como en una filmación real, sin líneas dibujadas: a más velocidad, más se barre el escenario, más se abre el campo de visión y más fuerte suena el viento. El vehículo, los rivales que van a la par y el HUD quedan nítidos. Los autos levantan polvo, briznas o rocío según el piso; los aviones dejan vapor fino en las puntas de las alas al girar o subir; las naves alargan el chorro de sus propulsores y deforman el aire detrás. Despacio, nada de esto se ve.
 
 **Personas.** No aparecen. Se sugieren con voces lejanas, sombras y objetos recién usados.

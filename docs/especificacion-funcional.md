@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Subtítulo | Tiny Combat Racing |
-| Versión | 0.15 (borrador para revisión) |
+| Versión | 0.16 (borrador para revisión) |
 | Fecha | 31/12/2026 |
 | Plataformas | PC (Windows): Steam y Epic Games Store |
 | Género | Carreras arcade con combate, vehículos en miniatura |
@@ -170,6 +170,10 @@ Candidatos para temporadas: garaje, supermercado, biblioteca, playa y aeropuerto
 | RF-91 | Quien se sale debe volver por el tramo que le toca. Si vuelve más adelante de lo que recorrió, se le avisa y nada cuenta (controles, vueltas ni puesto) hasta que regrese al punto por donde salió o reaparezca. Acortar es ahorrarse más de 100 u (2,5 m) de recorrido, o pasar un punto de control a más de 100 u de costado; por debajo de eso no se castiga y los controles cuentan. | MVP |
 | RF-95 | Fuera de la pista, el jugador ve un camino virtual de regreso, rosa y con flechas, distinto de la guía celeste, que termina en una baliza. Si acortó, lleva al punto por donde salió; si no, al tramo que le toca. Rodea lo que corta el paso. En aviones aparece solo si deben volver. | MVP |
 | RF-86 | Cada pista tiene más de cien obstáculos sueltos de su temática que, al chocarlos, se mueven, giran y caen según su masa, forma y fricción. | MVP |
+| RF-110 | En cada carrera y batalla aparecen obstáculos de terreno en lugares sorteados de nuevo: charcos, barro, lomas de tierra, montoncitos de basuritas, cartones y cajas, según el ambiente. En línea, todos ven los mismos. No aparecen en Contrarreloj. | 1.0 |
+| RF-111 | El terreno cambia el manejo del auto y nunca daña: el charco hace patinar, el barro frena y dobla menos, la loma hace saltar, el cartón resbala, y las basuritas y cajas salen despedidas. A los aviones y las naves no los afecta. | 1.0 |
+| RF-112 | En las pistas hay de 6 a 10 obstáculos de terreno por vuelta. Siempre dejan un carril libre y nunca están en la largada, los saltos ni las curvas cerradas. En las arenas hay de 25 a 35, lejos de los vehículos al empezar. | 1.0 |
+| RF-113 | Los obstáculos de terreno se reconocen de lejos y no se confunden con las trampas de los rivales. Los bots esquivan el barro y las cajas si tienen lugar, y a veces cruzan los charcos. | 1.0 |
 
 ### 4.3 Carreras de una categoría y mixtas
 

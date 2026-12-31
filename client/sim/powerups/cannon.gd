@@ -91,7 +91,8 @@ static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
 		return false
 	var from: Vector3 = shell.position
 	var motion: Vector3 = fly(shell, def, state.vehicles[shell.owner_id].category)
-	var hit: SimHit = world.sweep_sphere(from, motion, Missiles.BODY_RADIUS)
+	var hit: SimHit = world.sweep_sphere(from, motion, Missiles.BODY_RADIUS,
+			SimWorld.SOLID_MASK)
 	if hit.hit:
 		motion *= hit.fraction
 	shell.position += motion

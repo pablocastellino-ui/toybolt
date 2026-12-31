@@ -14,6 +14,7 @@ const RaceEvents: GDScript = preload("res://presentation/race_events.gd")
 const RaceVehicles: GDScript = preload("res://presentation/race_vehicles.gd")
 const WorldProps: GDScript = preload("res://presentation/world_props.gd")
 const MovableViews: GDScript = preload("res://presentation/movable_views.gd")
+const TerrainViews: GDScript = preload("res://presentation/terrain_views.gd")
 const ReturnPath: GDScript = preload("res://presentation/return_path.gd")
 const Effects: GDScript = preload("res://presentation/effects.gd")
 const SpeedEffects: GDScript = preload("res://presentation/speed_effects.gd")
@@ -47,6 +48,7 @@ var _camera: ChaseCamera
 var _vehicles: RaceVehicles
 var _props: WorldProps
 var _movables: MovableViews
+var _terrain: TerrainViews
 var _return_path: ReturnPath
 var _effects: Effects
 var _speed: SpeedEffects
@@ -68,6 +70,7 @@ func _ready() -> void:
 		add_child(node)
 		var definition: TrackDefinition = node.build()
 		var world: SimWorld = node.create_world()
+		node.place_terrain(options.create_config())
 		node.add_lighting()
 		source = LocalSource.new(options, world, definition)
 
@@ -100,6 +103,9 @@ func _ready() -> void:
 	_speed.setup(source, _vehicles, _effects, _camera, audio)
 	add_child(_speed)
 	_apply_speed_setting()
+	_terrain = TerrainViews.new()
+	_terrain.setup(source, _vehicles, _effects, audio)
+	add_child(_terrain)
 	_hud = RaceHud.new()
 	_hud.setup(source, _camera)
 	add_child(_hud)
@@ -183,6 +189,7 @@ func _process(delta: float) -> void:
 	_vehicles.update(source.weight(), delta)
 	_props.update(delta)
 	_movables.update(source.weight())
+	_terrain.update(delta)
 	var player: VehicleState = source.state.vehicles[source.player_id]
 	if _return_path != null:
 		_return_path.update(player, _vehicles.player_transform().origin, delta)

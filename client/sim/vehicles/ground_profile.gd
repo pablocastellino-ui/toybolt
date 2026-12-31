@@ -44,12 +44,15 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 				contacts += 1
 				distance += hit.fraction * reach
 				normal += hit.normal
-				if hit.surface != null:
+				if hit.surface != null and (surface == null or not surface.overlay):
 					surface = hit.surface
 	state.grounded = contacts >= 2
 	var grip_factor: float = surface.grip if surface != null else 1.0
 	var speed_factor: float = surface.max_speed if surface != null else 1.0
 	var brake_factor: float = surface.braking if surface != null else 1.0
+	var turn_factor: float = surface.turn if surface != null else 1.0
+	var drag_factor: float = surface.drag if surface != null else 1.0
+	var lift: float = surface.lift if surface != null else 0.0
 	state.bounce_ticks = maxi(0, state.bounce_ticks - 1)
 
 	var max_speed: float = tuning.max_speed_for(stats) * speed_factor
@@ -69,7 +72,8 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 			clampf(absf(forward_speed) / max_speed, 0.0, 1.0))
 	var hopping: bool = state.bounce_ticks > 0
 	var yaw_target: float = -input.steer * tuning.turn_rate_for(stats) * steer_scale \
-			* signf(forward_speed) * Stagger.steer_factor(state) * Tilt.steer_factor(state)
+			* signf(forward_speed) * Stagger.steer_factor(state) * Tilt.steer_factor(state) \
+			* turn_factor
 	if drifting:
 		yaw_target *= tuning.drift_turn_factor
 	if not state.grounded:
@@ -139,7 +143,8 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		var planar := Vector2(ahead, lateral)
 		var planar_speed: float = planar.length()
 		if planar_speed > max_speed:
-			planar *= maxf(max_speed, planar_speed - tuning.overspeed_deceleration * dt) \
+			planar *= maxf(max_speed, planar_speed
+					- tuning.overspeed_deceleration * drag_factor * dt) \
 					/ planar_speed
 		if planar.length_squared() < 0.0025 and input.throttle <= 0.0 and input.brake <= 0.0:
 			planar = Vector2.ZERO
@@ -150,9 +155,15 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 		if state.bounce_ticks > 0:
 			velocity = velocity.rotated(Vector3.UP, yaw_rate * dt)
 		velocity.y -= tuning.gravity * dt
+	# Loma y cartón no catapultan: ni con turbo se sale más rápido hacia arriba.
+	if lift > 0.0:
+		velocity.y = minf(velocity.y, lift)
 	state.linear_velocity = velocity
 
 	var wall: SimHit = VehicleMotion.move(state, velocity * dt, tuning, world)
+	# Deslizar por la pendiente también empuja hacia arriba.
+	if lift > 0.0:
+		state.linear_velocity.y = minf(state.linear_velocity.y, lift)
 	if wall != null:
 		var grazed: bool = Tilt.graze(state, wall, velocity)
 		align_to_wall(state, wall.normal,

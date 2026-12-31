@@ -195,7 +195,7 @@ static func _turned(from: Vector3, to: Vector3, max_angle: float) -> Vector3:
 static func _travel(state: RaceState, def: PowerupDef, track: TrackDefinition,
 		world: SimWorld, missile: MissileState, motion: Vector3,
 		events: Array[RaceEvent]) -> bool:
-	if world.sweep_sphere(missile.position, motion, BODY_RADIUS).hit:
+	if world.sweep_sphere(missile.position, motion, BODY_RADIUS, SimWorld.SOLID_MASK).hit:
 		return false
 	var from: Vector3 = missile.position
 	missile.position += motion

@@ -275,7 +275,8 @@ func _start_info() -> Dictionary:
 	return {"race": 2, "track": "kitchen", "category": 1, "laps": 20, "countdown_ticks": 180,
 			"max_ticks": 144000, "finish_countdown_ticks": 1800, "participants": [
 				{"archetype": 3, "color": 7, "player": true},
-				{"archetype": 0, "color": 0, "player": false}]}
+				{"archetype": 0, "color": 0, "player": false}],
+			"terrain": []}
 
 
 func _lobby_entries() -> Array[Dictionary]:

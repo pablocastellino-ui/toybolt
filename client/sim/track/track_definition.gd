@@ -32,6 +32,14 @@ var capsules: Array[CapsuleSpot] = []
 var movables: Array[MovableSpot] = []
 ## Arena de batalla: rectángulo libre en planta (x, z). Sin área en las carreras.
 var arena: Rect2 = Rect2()
+## Ambiente de la pista ("park", "kitchen"); vacío en la de prueba. Elige el terreno.
+var environment: String = ""
+## Arena: lugares del piso y de los muebles a los que llega un auto.
+var reachable: PackedVector3Array = PackedVector3Array()
+## Terreno sorpresa de la carrera en curso; cambiar solo con set_terrain().
+var terrain: Array[TerrainPiece] = []
+## Cuántos de los últimos movables puso el terreno.
+var _terrain_movables: int = 0
 
 var _length: float = 0.0
 var _spacing: float = 0.0
@@ -39,6 +47,7 @@ var _samples: PackedVector3Array = PackedVector3Array()
 var _bends: PackedFloat32Array = PackedFloat32Array()
 var _capsule_grid: SpotGrid
 var _movable_grid: SpotGrid
+var _terrain_grid: SpotGrid
 
 
 ## Precalcula puntos equidistantes. Llamar de nuevo si cambia la curva.
@@ -78,6 +87,28 @@ func movable_grid() -> SpotGrid:
 			points.append(spot.position)
 		_movable_grid = SpotGrid.create(points)
 	return _movable_grid
+
+
+## loose: sueltos del terreno (montoncitos y cajas); reemplazan a los de la carrera anterior.
+func set_terrain(pieces: Array[TerrainPiece], loose: Array[MovableSpot] = []) -> void:
+	terrain = pieces.duplicate()
+	_terrain_grid = null
+	if _terrain_movables == 0 and loose.is_empty():
+		return
+	movables.resize(movables.size() - _terrain_movables)
+	movables.append_array(loose)
+	_terrain_movables = loose.size()
+	_movable_grid = null
+
+
+## Por el centro de cada pieza.
+func terrain_grid() -> SpotGrid:
+	if _terrain_grid == null:
+		var points := PackedVector3Array()
+		for piece: TerrainPiece in terrain:
+			points.append(piece.position)
+		_terrain_grid = SpotGrid.create(points)
+	return _terrain_grid
 
 
 func length() -> float:

@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_child(track)
 	var definition: TrackDefinition = track.build()
 	_started_msec = Time.get_ticks_msec()
+	track.place_terrain(config)
 	_simulation = RaceSimulation.new(config, track.create_world(), definition)
 	_report.add(_simulation.start())
 	if _realtime:

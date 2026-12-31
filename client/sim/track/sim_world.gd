@@ -6,6 +6,11 @@ extends RefCounted
 const SURFACE_META: StringName = &"surface"
 ## Un roce puede quedar sin contacto en el punto de choque: se repite con este radio de más.
 const CONTACT_MARGIN: float = 0.02
+## Capa de las lomas y los cartones: la pisan vehículos y la siguen los misiles, pero los
+## proyectiles no chocan con ella (consultan con SOLID_MASK).
+const SOFT_LAYER: int = 2
+const SOLID_MASK: int = 1
+const ALL_MASK: int = SOLID_MASK | SOFT_LAYER
 
 var _space: RID
 # Objetos de consulta reutilizados; no forman parte del estado de la carrera.
@@ -19,8 +24,9 @@ func _init(space: RID) -> void:
 	_shape_query.shape_rid = _sphere.get_rid()
 
 
-func raycast(from: Vector3, to: Vector3) -> SimHit:
+func raycast(from: Vector3, to: Vector3, mask: int = ALL_MASK) -> SimHit:
 	var result := SimHit.new()
+	_ray.collision_mask = mask
 	_ray.from = from
 	_ray.to = to
 	var found: Dictionary = _state().intersect_ray(_ray)
@@ -36,8 +42,10 @@ func raycast(from: Vector3, to: Vector3) -> SimHit:
 
 
 ## Barre una esfera. Ignora la geometría que ya solapa al inicio: usar overlap_sphere.
-func sweep_sphere(from: Vector3, motion: Vector3, radius: float) -> SimHit:
+func sweep_sphere(from: Vector3, motion: Vector3, radius: float,
+		mask: int = ALL_MASK) -> SimHit:
 	var result := SimHit.new()
+	_shape_query.collision_mask = mask
 	_prepare_sphere(from, radius)
 	_shape_query.motion = motion
 	var fractions: PackedFloat32Array = _state().cast_motion(_shape_query)
@@ -60,6 +68,7 @@ func sweep_sphere(from: Vector3, motion: Vector3, radius: float) -> SimHit:
 ## del cuerpo si el centro ya está adentro: así lo que se hundió en un macizo sale.
 func overlap_sphere(center: Vector3, radius: float) -> SimHit:
 	var result := SimHit.new()
+	_shape_query.collision_mask = ALL_MASK
 	_prepare_sphere(center, radius)
 	result.hit = _fill_contact(result, center)
 	return result

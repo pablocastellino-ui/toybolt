@@ -85,6 +85,35 @@ func _build(id: StringName, size: Vector3) -> Mesh:
 					_plain(Color("#9A3B25"), 0.55, 0.0))
 			_disc(mesh, Vector3(0, -size.y * 0.17, 0), size.x * 0.21, size.z + 0.06,
 					_plain(Color("#F1E8D2"), 0.55, 0.0))
+		&"box_s", &"box_m", &"box_l":
+			_carton(mesh, size, false)
+		&"box_s_dent", &"box_m_dent", &"box_l_dent":
+			_carton(mesh, size, true)
+		&"litter_leaf":
+			_leaf(mesh, size, _plain(Color("#7C8F2E"), 0.8, 0.0))
+		&"litter_twig":
+			var bark: Material = _plain(Color("#6B4A2B"), 0.9, 0.0)
+			_stick(mesh, Vector3(-r, -h * 0.4, 0.0), Vector3(r, h * 0.1, 0.0), h * 0.45, bark)
+			_stick(mesh, Vector3(-r * 0.1, -h * 0.2, 0.0), Vector3(r * 0.4, h * 0.9, size.z),
+					h * 0.3, bark)
+		&"litter_crumb":
+			_ball(mesh, r, _grainy(Color("#C9995A"), 0.9, 0.9, 0.2), 0.3)
+		&"litter_scrap":
+			_crumple(mesh, size, _plain(Color("#E9E4D6"), 0.85, 0.0))
+		&"litter_gauze":
+			_crumple(mesh, size, _grainy(Color("#8FC9BC"), 1.0, 1.0, 0.25))
+		&"litter_cap":
+			_lathe(mesh, [Vector2(0, -h), Vector2(r, -h), Vector2(r, h * 0.6),
+					Vector2(r * 0.85, h), Vector2(0, h)], _plain(Color("#B8342B"), 0.3, 0.3))
+		&"litter_shaving":
+			var wood: StandardMaterial3D = _grainy(Color("#D9B27A"), 0.8, 0.4, 0.3)
+			wood.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_lathe(mesh, [Vector2(r * 0.55, -h), Vector2(r, 0.0), Vector2(r * 0.6, h * 0.7)],
+					wood)
+			_lathe(mesh, [Vector2(r * 0.55, h * 0.7), Vector2(r * 0.6, h * 0.95)],
+					_plain(Color("#C9831F"), 0.6, 0.0))
+		&"litter_peel":
+			_leaf(mesh, size, _grainy(Color("#D9801F"), 0.6, 0.5, 0.3))
 		&"sugar":
 			var cube: StandardMaterial3D = _grainy(Color("#F4F1EA"), 0.7, 0.6, 0.05)
 			_scatter(cube, 0.4)
@@ -221,6 +250,124 @@ static func _ball(mesh: ArrayMesh, radius: float, material: Material, rough: flo
 		arrays[Mesh.ARRAY_VERTEX] = points
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+
+
+# Caja de cartón con cinta, solapas e impresión; abollada, con los lados hundidos.
+func _carton(mesh: ArrayMesh, size: Vector3, dent: bool) -> void:
+	var half: Vector3 = size * 0.5
+	var kraft: StandardMaterial3D = _grainy(Color("#A8773F"), 0.92, 0.35, 0.2)
+	var tape: Material = _plain(Color("#D8B46A"), 0.25, 0.0)
+	var ink: Material = _plain(Color("#3A2414"), 0.9, 0.0)
+	const PARTS: int = 6
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for axis: int in 3:
+		for side: float in [-1.0, 1.0]:
+			var u: int = (axis + 1) % 3
+			var v: int = (axis + 2) % 3
+			for i: int in PARTS:
+				for j: int in PARTS:
+					var corners: Array[Vector2] = []
+					for step: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1),
+							Vector2i(0, 1)]:
+						corners.append(Vector2(i + step.x, j + step.y) / PARTS * 2.0
+								- Vector2.ONE)
+					var order: Array = [0, 1, 2, 0, 2, 3] if side < 0.0 \
+							else [0, 2, 1, 0, 3, 2]
+					var points := PackedVector3Array()
+					for corner: Vector2 in corners:
+						var point := Vector3.ZERO
+						point[axis] = side
+						point[u] = corner.x
+						point[v] = corner.y
+						points.append(_dented(point, dent) * half)
+					for index: int in order:
+						tool.set_uv((corners[index] + Vector2.ONE) * 0.5)
+						tool.add_vertex(points[index])
+	tool.generate_normals()
+	_commit(mesh, tool, kraft)
+	if dent:
+		return
+	_box(mesh, Vector3(0, half.y + 0.01, 0), Vector3(size.x + 0.02, 0.02, size.z * 0.2), tape)
+	for side: float in [-1.0, 1.0]:
+		_box(mesh, Vector3(side * (half.x + 0.01), half.y * 0.6, 0),
+				Vector3(0.02, size.y * 0.2, size.z * 0.2), tape)
+		for line: float in [-0.15, 0.05, 0.25]:
+			_box(mesh, Vector3(-size.x * 0.15, -size.y * line, side * (half.z + 0.01)),
+					Vector3(size.x * 0.4, size.y * 0.07, 0.02), ink)
+
+
+# Punto del cubo unidad, hundido hacia adentro en unas pocas abolladuras fijas.
+static func _dented(point: Vector3, dent: bool) -> Vector3:
+	if not dent:
+		return point
+	var result: Vector3 = point
+	for blow: Vector3 in [Vector3(1.0, 0.6, 0.3), Vector3(-0.4, 1.0, -0.7),
+			Vector3(0.2, -0.1, 1.0)]:
+		var near: float = clampf(1.0 - point.distance_to(blow) / 1.5, 0.0, 1.0)
+		result -= blow.normalized() * near * 0.55
+	return result
+
+
+# Hoja o cáscara: un rombo redondeado y curvado.
+static func _leaf(mesh: ArrayMesh, size: Vector3, material: StandardMaterial3D) -> void:
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	const PARTS: int = 8
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows: Array[PackedVector3Array] = []
+	for i: int in PARTS + 1:
+		var t: float = float(i) / PARTS * 2.0 - 1.0
+		var width: float = size.z * 0.5 * sqrt(maxf(0.0, 1.0 - t * t))
+		var lift: float = size.y * (t * t - 0.5)
+		rows.append(PackedVector3Array([
+				Vector3(t * size.x * 0.5, lift + size.y * 0.25, -width),
+				Vector3(t * size.x * 0.5, lift, 0.0),
+				Vector3(t * size.x * 0.5, lift + size.y * 0.25, width)]))
+	for i: int in PARTS:
+		for j: int in 2:
+			for point: Vector3 in [rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j],
+					rows[i + 1][j + 1], rows[i][j + 1]]:
+				tool.set_uv(Vector2(point.x, point.z))
+				tool.add_vertex(point)
+	tool.generate_normals()
+	_commit(mesh, tool, material)
+
+
+# Papel o gasa arrugados: una pelota de pocas caras.
+static func _crumple(mesh: ArrayMesh, size: Vector3, material: Material) -> void:
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	var arrays: Array = sphere.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var noise := FastNoiseLite.new()
+	noise.frequency = 3.0
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Sin vértices compartidos: cada cara queda plana, como un pliegue.
+	tool.set_smooth_group(-1)
+	for index: int in indices:
+		var point: Vector3 = points[index]
+		tool.set_uv(Vector2(point.x, point.z))
+		tool.add_vertex(point * (1.0 + noise.get_noise_3dv(point) * 0.9) * size)
+	tool.generate_normals()
+	_commit(mesh, tool, material)
+
+
+static func _stick(mesh: ArrayMesh, from: Vector3, to: Vector3, radius: float,
+		material: Material) -> void:
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius * 0.7
+	cylinder.bottom_radius = radius
+	cylinder.height = from.distance_to(to)
+	cylinder.radial_segments = 7
+	cylinder.rings = 1
+	var basis := Basis(Quaternion(Vector3.UP, (to - from).normalized()))
+	_append(mesh, cylinder, Transform3D(basis, (from + to) * 0.5), material)
 
 
 static func _box(mesh: ArrayMesh, center: Vector3, size: Vector3, material: Material) -> void:

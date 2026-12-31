@@ -89,7 +89,7 @@ static func advance(state: RaceState, def: PowerupDef, track: TrackDefinition,
 		return false
 	var from: Vector3 = shot.position
 	var motion: Vector3 = shot.direction * def.speed * SimClock.TICK_DELTA
-	if world.sweep_sphere(from, motion, BODY_RADIUS).hit:
+	if world.sweep_sphere(from, motion, BODY_RADIUS, SimWorld.SOLID_MASK).hit:
 		return false
 	shot.position += motion
 	for vehicle: VehicleState in state.vehicles:

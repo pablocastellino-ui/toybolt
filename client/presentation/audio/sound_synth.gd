@@ -32,6 +32,11 @@ static func create_all() -> Dictionary[String, AudioStreamWAV]:
 		"jet": _sweep(180.0, 620.0, 0.35, 1.3),
 		"deflect": _wobble(1500.0, 2600.0, 0.18, 45.0, 0.15),
 		"dash": _sweep(1500.0, 260.0, 0.22, 1.3),
+		"splash": _sweep(1400.0, 250.0, 0.3, 1.95),
+		"squelch": _wobble(240.0, 60.0, 0.26, 26.0, 0.5),
+		"scrape": _sweep(900.0, 420.0, 0.22, 1.9),
+		"rustle": _sweep(2600.0, 1400.0, 0.14, 2.0),
+		"carton": _sweep(240.0, 90.0, 0.16, 1.1),
 	}
 
 

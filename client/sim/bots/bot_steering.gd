@@ -15,6 +15,8 @@ const PLANE_CLEARANCE: float = 5.0
 ## La nave se abre al girar: pasa más lejos de los rivales que un auto.
 const SHIP_CLEARANCE: float = 3.6
 const HAZARD_MARGIN: float = 1.0
+## Margen junto al barro o un charco: medio auto.
+const TERRAIN_MARGIN: float = 1.0
 const CAR_SIGHT: float = 10.0
 const CAR_SIGHT_PER_SPEED: float = 0.4
 ## Diferencia de altura a partir de la cual no estorba.
@@ -98,6 +100,8 @@ static func choose_line(vehicle: VehicleState, memory: BotMemory, state: RaceSta
 		wanted = _avoid(vehicle, track, patch.position, wanted, own,
 				config.powerups[patch.powerup].radius + HAZARD_MARGIN,
 				sight_distance, gap, limit)
+	if not flying:
+		wanted = _avoid_terrain(vehicle, config, track, wanted, own, sight_distance, limit)
 	# Histéresis: no se cambia de altura dos veces seguidas, salvo por una cápsula.
 	if spot == null and height != memory.height and memory.height_ticks < HEIGHT_HOLD_TICKS:
 		height = memory.height
@@ -220,6 +224,27 @@ static func _avoid(vehicle: VehicleState, track: TrackDefinition, obstacle: Vect
 	if absf(moved) > limit:
 		moved = side - clearance if moved > 0.0 else side + clearance
 	return clampf(moved, -limit, limit)
+
+
+# El barro y las cajas se esquivan si hay lugar; lo demás, a veces: al azar por bot y pieza.
+static func _avoid_terrain(vehicle: VehicleState, config: RaceConfig, track: TrackDefinition,
+		wanted: float, own: float, sight: float, limit: float) -> float:
+	if track.terrain.is_empty():
+		return wanted
+	var near: PackedInt32Array = track.terrain_grid().collect(vehicle.position, sight,
+			PackedInt32Array())
+	for index: int in near:
+		if not dodges_terrain(config.race_seed, vehicle.id, index, track.terrain[index]):
+			continue
+		var piece: TerrainPiece = track.terrain[index]
+		wanted = _avoid(vehicle, track, piece.position, wanted, own,
+				piece.reach() + TERRAIN_MARGIN, sight, CAR_LEVEL_GAP, limit)
+	return wanted
+
+
+static func dodges_terrain(race_seed: int, id: int, index: int, piece: TerrainPiece) -> bool:
+	return piece.kind == TerrainPiece.Kind.MUD or piece.kind == TerrainPiece.Kind.BOX \
+			or hash([race_seed, id, index]) % 2 == 0
 
 
 # NAN si ningún carril está libre a esa altura.

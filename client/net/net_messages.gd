@@ -164,7 +164,8 @@ static func decode_lobby(data: PackedByteArray) -> Dictionary:
 
 
 ## info: {race, track, category, laps, countdown_ticks, max_ticks,
-## finish_countdown_ticks, participants: [{archetype, color, player}]}.
+## finish_countdown_ticks, participants: [{archetype, color, player}],
+## terrain: Array[TerrainPiece]}.
 static func race_start(info: Dictionary) -> PackedByteArray:
 	var writer := NetWriter.new(NetProtocol.Message.RACE_START)
 	writer.u8(info["race"])
@@ -180,6 +181,7 @@ static func race_start(info: Dictionary) -> PackedByteArray:
 		writer.u8(participant["archetype"])
 		writer.u8(participant["color"])
 		writer.u8(int(participant["player"]))
+	_write_terrain(writer, info.get("terrain", []))
 	return writer.data()
 
 
@@ -204,6 +206,7 @@ static func decode_race_start(data: PackedByteArray) -> Dictionary:
 			"player": reader.ranged(reader.u8(), 0, 1) == 1,
 		})
 	result["participants"] = participants
+	result["terrain"] = _read_terrain(reader)
 	return result if reader.finished() else {}
 
 
@@ -237,6 +240,33 @@ static func decode_result(data: PackedByteArray) -> Dictionary:
 			"bot": reader.ranged(reader.u8(), 0, 1) == 1,
 		})
 	return {"race": race, "rows": rows} if reader.finished() else {}
+
+
+static func _write_terrain(writer: NetWriter, pieces: Array) -> void:
+	writer.u8(pieces.size())
+	for piece: TerrainPiece in pieces:
+		writer.u8(piece.kind)
+		writer.scaled16(piece.position.x, TerrainPiece.POSITION_SCALE)
+		writer.scaled16(piece.position.y, TerrainPiece.POSITION_SCALE)
+		writer.scaled16(piece.position.z, TerrainPiece.POSITION_SCALE)
+		writer.u8(piece.yaw_step)
+		writer.u8(roundi(piece.radius * TerrainPiece.RADIUS_SCALE))
+		writer.u8(piece.variant)
+
+
+# Cantidad, tipo y radio fuera de rango invalidan el mensaje.
+static func _read_terrain(reader: NetReader) -> Array[TerrainPiece]:
+	var pieces: Array[TerrainPiece] = []
+	for index: int in reader.ranged(reader.u8(), 0, TerrainPiece.MAX_PIECES):
+		var kind: int = reader.ranged(reader.u8(), 0, TerrainPiece.RADII.size() - 1)
+		var at := Vector3(reader.i16(), reader.i16(), reader.i16()) / TerrainPiece.POSITION_SCALE
+		var yaw: int = reader.u8()
+		var radii: Vector2 = TerrainPiece.RADII[kind]
+		var size: int = reader.ranged(reader.u8(), roundi(radii.x * TerrainPiece.RADIUS_SCALE),
+				roundi(radii.y * TerrainPiece.RADIUS_SCALE))
+		pieces.append(TerrainPiece.create(kind as TerrainPiece.Kind, at, yaw,
+				size / TerrainPiece.RADIUS_SCALE, reader.u8()))
+	return pieces
 
 
 static func _write_track(writer: NetWriter, track: String) -> void:

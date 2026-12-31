@@ -330,6 +330,24 @@ func wheel_trail(at: Vector3, velocity: Vector3, surface: StringName, strength: 
 			_cloud(&"wheel_dust", up, drift, 0.45, 0.45, Color(0.72, 0.68, 0.6, 0.2 * power))
 
 
+## Salpicadura al pasar por un charco o por barro: gotas a los costados y, en el barro,
+## pegotes que vuelven a caer. `clumps` distingue el barro.
+func splash(at: Vector3, velocity: Vector3, color: Color, power: float, floor_y: float,
+		clumps: bool) -> void:
+	for index: int in _count(6 if clumps else 9):
+		var out: Vector3 = _direction(0.35, 1.5)
+		var motion: Vector3 = velocity * 0.6 + out * _random.randf_range(4.0, 10.0) * power
+		if clumps:
+			_solid(&"grit", at + out * 0.3, motion, _random.randf_range(0.14, 0.3),
+					_random.randf_range(0.35, 0.65), color.darkened(_random.randf() * 0.3), floor_y,
+					14.0)
+		else:
+			_drop(&"spray", at + out * 0.3, motion, _random.randf_range(0.1, 0.22),
+					_random.randf_range(0.3, 0.55), color, floor_y)
+	_cloud(&"wheel_dust", at + Vector3.UP * 0.2, velocity * 0.6 + Vector3.UP * 1.5, 0.7, 0.35,
+			Color(color, 0.22 * power))
+
+
 ## Briznas, terrones o miguitas que saltan.
 func _grit(at: Vector3, velocity: Vector3, color: Color, power: float, floor_y: float) -> void:
 	for index: int in _count(2):

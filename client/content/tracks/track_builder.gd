@@ -5,6 +5,7 @@ extends Node3D
 const HARD: SurfaceProperties = preload("res://content/tracks/surfaces/hard.tres")
 const CARPET: SurfaceProperties = preload("res://content/tracks/surfaces/carpet.tres")
 const RAMP: SurfaceProperties = preload("res://content/tracks/surfaces/ramp.tres")
+const TerrainLayout: GDScript = preload("res://content/tracks/terrain_layout.gd")
 
 const SEGMENT: float = 2.0
 ## La escena horneada reemplaza esta malla por un modelo de Blender.
@@ -29,6 +30,8 @@ const SOLID_DEPTH: float = 0.02
 var definition: TrackDefinition
 
 var _materials: Dictionary = {}
+## Colisiones del terreno de la carrera en curso.
+var _terrain: Node3D
 
 
 func build() -> TrackDefinition:
@@ -46,6 +49,44 @@ func create_world() -> SimWorld:
 ## Rampas y saltos ("at", "length", "half", "lateral"...; ver RAMPS en kitchen_road.gd).
 func ramps() -> Array[Dictionary]:
 	return []
+
+
+## Sortea el terreno sorpresa de una carrera y lo pone; devuelve la lista. Lo llama quien la
+## organiza, antes de crear la RaceSimulation. Los demás reciben la lista y usan
+## set_terrain().
+func place_terrain(config: RaceConfig) -> Array[TerrainPiece]:
+	set_terrain([], false)
+	if not config.terrain:
+		return []
+	var spans: Array[Vector2] = []
+	for ramp: Dictionary in ramps():
+		spans.append(Vector2(definition.closest_offset(ramp["at"]), ramp_span(ramp)))
+	# Solo los autos lo sienten: en carreras de aviones o naves se ve sin colisión.
+	var ground: bool = config.participants.any(func(participant: RaceParticipant) -> bool:
+		return participant.category == VehicleState.Category.GROUND)
+	var pieces: Array[TerrainPiece] = TerrainLayout.generate(definition, create_world(), spans,
+			is_elevated, config.race_seed, ground)
+	set_terrain(pieces, ground)
+	return pieces
+
+
+## Reemplaza el terreno anterior. Las colisiones salen del espacio físico en el acto.
+func set_terrain(pieces: Array[TerrainPiece], solid: bool) -> void:
+	if _terrain != null:
+		_terrain.free()
+		_terrain = null
+	var loose: Array[MovableSpot] = []
+	if solid:
+		loose = TerrainLayout.loose(pieces, definition.environment)
+	definition.set_terrain(pieces, loose)
+	if solid and not pieces.is_empty():
+		_terrain = TerrainLayout.create_bodies(pieces)
+		add_child(_terrain)
+
+
+## Si la calzada tiene estructura propia en ese punto (puentes).
+func is_elevated(_offset: float) -> bool:
+	return false
 
 
 ## Cada pista arma aquí la curva, la geometría y los puntos de carrera.

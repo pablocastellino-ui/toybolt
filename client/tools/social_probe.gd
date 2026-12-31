@@ -23,6 +23,7 @@ class Player:
 	var client: NetClient = null
 	var predictor: NetPredictor = null
 	var track: TrackDefinition = null
+	var builder: TrackBuilder = null
 	var world: SimWorld = null
 	var rows: Array = []
 	var closed: String = ""
@@ -181,7 +182,7 @@ func _public() -> void:
 	_step("race_started", await _until(func() -> bool:
 			return all.all(func(player: Player) -> bool:
 				return player.client != null and player.client.status == NetClient.Status.RACING \
-				and player.client.race_info["participants"].size()
+				and player.client.race_info["participants"].size() \
 				== RaceConfig.MAX_PARTICIPANTS), 90.0),
 			{"closed": ana.closed + beto.closed + carla.closed})
 	await create_timer(2.0).timeout
@@ -317,7 +318,9 @@ func _connect_race(player: Player) -> void:
 	player.client = client
 	player.closed = ""
 	client.input_provider = _drive.bind(player)
-	client.race_started.connect(func(_info: Dictionary) -> void:
+	client.race_started.connect(func(info: Dictionary) -> void:
+		var solid: bool = info["category"] == VehicleState.Category.GROUND
+		player.builder.set_terrain(info["terrain"], solid)
 		player.predictor = NetPredictor.new(player.client, player.world, player.track))
 	client.events_received.connect(func(events: Array[RaceEvent]) -> void:
 		if player.predictor != null:
@@ -331,6 +334,7 @@ func _connect_race(player: Player) -> void:
 		if player.track == null:
 			var track: TrackBuilder = TrackRegistry.scene(player.client.track_id).instantiate()
 			root.add_child(track)
+			player.builder = track
 			player.track = track.build()
 			player.track.prepare()
 			player.world = track.create_world()

@@ -181,7 +181,15 @@ func _handle(event: RaceEvent) -> void:
 			if METAL.has(_source.track.movables[event.other_id].def.id):
 				_effects.sparks(event.position, 6, _floor_under(event))
 			var strength: float = clampf(event.value / FULL_HIT_SPEED, 0.15, 1.0)
-			_play_near("bump", event.position, mine, linear_to_db(strength))
+			# Montoncitos y cajas del terreno: golpe blando.
+			var id: StringName = _source.track.movables[event.other_id].def.id
+			var sound: String = "bump"
+			if id.begins_with("litter_"):
+				sound = "rustle"
+			elif id.begins_with("box_"):
+				sound = "carton"
+				_effects.thud(event.position)
+			_play_near(sound, event.position, mine, linear_to_db(strength))
 
 
 ## Cápsula que aparece en una arena: se oye solo de cerca.

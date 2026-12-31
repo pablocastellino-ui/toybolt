@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SurfaceProperties" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/track/surface_properties.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+type = 0
+grip = 0.4
+max_speed = 0.85
+braking = 0.6
+overlay = true

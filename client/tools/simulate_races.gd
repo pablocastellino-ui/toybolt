@@ -2,7 +2,7 @@ extends SceneTree
 ## Corre carreras completas de bots con semillas consecutivas y escribe una línea JSON
 ## por carrera. Argumentos tras "--":
 ## --out=ARCHIVO --races=N --seed-start=N --seed-step=N --track=ID --category=ground|air|space
-## --mode=race|battle --participants=N. En batalla, track es el ambiente o su arena.
+## --mode=race|battle --participants=N --terrain=0|1. En batalla, track es el ambiente o su arena.
 
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
@@ -17,6 +17,9 @@ const STUCK_DISTANCE: float = 10.0
 ## En el orden de VehicleState.Category.
 const CATEGORIES: Array[String] = ["ground", "air", "space"]
 
+var _builder: TrackBuilder
+var _terrain: bool = true
+
 
 func _initialize() -> void:
 	# Las consultas físicas necesitan que el árbol ya haya iniciado.
@@ -24,7 +27,7 @@ func _initialize() -> void:
 	var options: Dictionary[String, String] = {
 		"out": "", "races": "1", "seed-start": "1", "seed-step": "1",
 		"track": TrackRegistry.DEFAULT, "category": "ground", "mode": "race",
-		"participants": "%d" % RaceConfig.MAX_PARTICIPANTS,
+		"participants": "%d" % RaceConfig.MAX_PARTICIPANTS, "terrain": "1",
 	}
 	for argument: String in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = argument.trim_prefix("--").split("=", true, 1)
@@ -55,6 +58,8 @@ func _initialize() -> void:
 	root.add_child(track)
 	var definition: TrackDefinition = track.build()
 	var world: SimWorld = track.create_world()
+	_builder = track
+	_terrain = options["terrain"] != "0"
 	var category: VehicleState.Category = CATEGORIES.find(options["category"]) as VehicleState.Category
 	for race: int in options["races"].to_int():
 		var race_seed: int = options["seed-start"].to_int() \
@@ -76,6 +81,8 @@ func _race(race_seed: int, category: VehicleState.Category, participants: int,
 	for index: int in config.participants.size():
 		config.participants[index].stats = RaceSetup.archetype(RaceSetup.ARCHETYPES[
 				(index + race_seed) % RaceSetup.ARCHETYPES.size()])
+	config.terrain = _terrain
+	_builder.place_terrain(config)
 	var simulation := RaceSimulation.new(config, world, definition)
 	var report: RaceReport = RaceReport.new()
 	report.add(simulation.start())
@@ -88,6 +95,7 @@ func _race(race_seed: int, category: VehicleState.Category, participants: int,
 		"usec_per_tick": float(Time.get_ticks_usec() - started) / simulation.state.tick,
 		"classification": report.classification(simulation),
 		"respawns": report.respawns,
+		"terrain": definition.terrain.size(),
 		"used": report.used,
 		"hits": report.hits,
 		"absorbed": report.absorbed,
@@ -102,6 +110,8 @@ func _battle(race_seed: int, category: VehicleState.Category, participants: int,
 	for index: int in config.participants.size():
 		config.participants[index].stats = RaceSetup.archetype(RaceSetup.ARCHETYPES[
 				(index + race_seed) % RaceSetup.ARCHETYPES.size()])
+	config.terrain = _terrain
+	_builder.place_terrain(config)
 	var simulation := RaceSimulation.new(config, world, definition)
 	simulation.start()
 	var used: Dictionary = {}
@@ -139,6 +149,7 @@ func _battle(race_seed: int, category: VehicleState.Category, participants: int,
 		"ticks": simulation.state.tick - config.countdown_ticks,
 		"usec_per_tick": float(usec) / simulation.state.tick,
 		"alive": Battle.alive(simulation.state),
+		"terrain": definition.terrain.size(),
 		"used": used,
 		"wrecks": wrecks,
 		"stuck": stuck,

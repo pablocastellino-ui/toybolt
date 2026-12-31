@@ -9,6 +9,7 @@ const TELEPORT_DISTANCE: float = 8.0
 
 var _source: RaceSource
 var _views: Array[MeshInstance3D] = []
+var _models: MovableModels = MovableModels.new()
 
 
 func setup(source: RaceSource) -> void:
@@ -16,11 +17,15 @@ func setup(source: RaceSource) -> void:
 
 
 func _ready() -> void:
-	var models: MovableModels = MovableModels.new()
 	for spot: MovableSpot in _source.track.movables:
 		var view := MeshInstance3D.new()
-		view.mesh = models.mesh_for(spot.def.id, spot.def.size)
-		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		view.mesh = _models.mesh_for(spot.def.id, spot.def.size)
+		# Las piezas diminutas de los montoncitos no dan sombra ni se dibujan de muy lejos.
+		var litter: bool = spot.def.id.begins_with("litter_")
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if litter \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if litter:
+			view.visibility_range_end = 110.0
 		view.transform = Transform3D(Basis(spot.rotation), spot.position)
 		add_child(view)
 		_views.append(view)
@@ -29,6 +34,11 @@ func _ready() -> void:
 func update(weight: float) -> void:
 	for index: int in mini(_views.size(), _source.state.movables.size()):
 		var current: MovableState = _source.state.movables[index]
+		var spot: MovableSpot = _source.track.movables[index]
+		# Una caja golpeada queda abollada: solo cambia la malla.
+		if spot.def.id.begins_with("box_"):
+			_views[index].mesh = _models.mesh_for(StringName(spot.def.id + "_dent")
+					if current.moved else spot.def.id, spot.def.size)
 		var from: MovableState = _source.previous_movable(index)
 		if from.position.distance_to(current.position) > TELEPORT_DISTANCE:
 			from = current

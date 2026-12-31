@@ -166,6 +166,21 @@ func on_two_wheels(angle: float) -> Transform3D:
 	return Transform3D(turn, pivot - turn * pivot)
 
 
+## Mallas que se ensucian al pasar por barro: carrocería y ruedas.
+func dirtiable() -> Array[GeometryInstance3D]:
+	var result: Array[GeometryInstance3D] = []
+	var roots: Array[Node3D] = [_body]
+	roots.append_array(_wheels)
+	for root: Node3D in roots:
+		if root is GeometryInstance3D:
+			result.append(root)
+		# Sin dueño: las mallas se agregan por código.
+		for child: Node in root.find_children("*", "MeshInstance3D", true, false):
+			if not _discs.has(child):
+				result.append(child)
+	return result
+
+
 ## Desde donde sale el humo, respecto del centro.
 func engine_point() -> Vector3:
 	return _model.engine

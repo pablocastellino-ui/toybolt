@@ -12,6 +12,7 @@ signal logged(event: String, data: Dictionary)
 
 enum Phase { LOBBY, RACE, CLOSING, CLOSED }
 
+const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const RaceSetup: GDScript = preload("res://content/race_setup.gd")
 const RaceReport: GDScript = preload("res://server/race_report.gd")
 
@@ -62,6 +63,10 @@ var invalid_packets: int = 0
 var dropped_packets: int = 0
 var late_inputs: int = 0
 var missed_inputs: int = 0
+
+## Nodo de la pista: pone el terreno sorpresa de cada carrera. Sin él, no hay.
+var builder: TrackBuilder
+var terrain: bool = true
 
 var _transport: NetTransport
 var _world: SimWorld
@@ -502,6 +507,7 @@ func _start_race() -> void:
 	config.race_seed = race_seed if race_seed != 0 \
 			else _crypto.generate_random_bytes(7).hex_encode().hex_to_int()
 	config.laps = laps
+	config.terrain = terrain
 	config.countdown_ticks = countdown_ticks
 	config.finish_countdown_ticks = finish_countdown_ticks
 	config.max_ticks = maxi(config.max_ticks, laps * 7200)
@@ -526,7 +532,11 @@ func _start_race() -> void:
 			color = _free_color(id % NetProtocol.COLOR_COUNT, colors)
 			colors.append(color)
 		entries.append({"archetype": archetype, "color": color, "player": seat != null})
-	_race_info = {"race": _race, "track": track_id, "category": category, "laps": laps,
+	var pieces: Array[TerrainPiece] = []
+	if builder != null:
+		pieces = builder.place_terrain(config)
+	_race_info = {"race": _race, "terrain": pieces,
+			"track": track_id, "category": category, "laps": laps,
 			"countdown_ticks": countdown_ticks, "max_ticks": config.max_ticks,
 			"finish_countdown_ticks": finish_countdown_ticks, "participants": entries}
 	simulation = RaceSimulation.new(config, _world, _track)

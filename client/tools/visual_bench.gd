@@ -1,7 +1,8 @@
 extends Node
 ## Mide el dibujo de una carrera fija y guarda capturas, para comparar cambios visuales (P5).
 ## Argumentos tras "--": --track=ID (una arena implica batalla) --mode=battle --out=CARPETA --seconds=N --shots=TICK,TICK --paint=N
-## --quality=low|medium|high --category=ground|air|space --no-hud --tour (recorre el trazado sin seguir a un auto)
+## --no-terrain (sin terreno sorpresa) --quality=low|medium|high
+## --category=ground|air|space --no-hud --tour (recorre el trazado sin seguir a un auto)
 ## --height=U (altura buscada del vehículo seguido, en aviones y naves)
 ## --view=X,Y,Z,X,Y,Z (cámara fija: posición y punto al que mira)
 ## --powerups (detiene la carrera, monta escenas con los powerups, las captura en --out y termina)
@@ -69,6 +70,8 @@ func _ready() -> void:
 			_quality = argument.trim_prefix("--quality=")
 		elif argument.begins_with("--height="):
 			_height = argument.trim_prefix("--height=").to_float()
+		elif argument == "--no-terrain":
+			options.terrain = false
 		elif argument == "--no-hud":
 			_hud = false
 		elif argument == "--powerups":

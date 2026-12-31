@@ -16,6 +16,7 @@ const PRESS_TICKS: int = 6
 var _client: NetClient = NetClient.new()
 var _predictor: NetPredictor = null
 var _track: TrackDefinition
+var _builder: TrackBuilder
 var _world: SimWorld
 var _contact: bool = false
 var _rows: Array = []
@@ -94,6 +95,7 @@ func _on_connection_changed(online: bool) -> void:
 	# La pista se carga antes de marcarse listo.
 	var track: TrackBuilder = TrackRegistry.scene(_client.track_id).instantiate()
 	root.add_child(track)
+	_builder = track
 	_track = track.build()
 	_track.prepare()
 	_world = track.create_world()
@@ -102,7 +104,8 @@ func _on_connection_changed(online: bool) -> void:
 	_client.set_ready(true)
 
 
-func _on_race_started(_info: Dictionary) -> void:
+func _on_race_started(info: Dictionary) -> void:
+	_builder.set_terrain(info["terrain"], info["category"] == VehicleState.Category.GROUND)
 	_predictor = NetPredictor.new(_client, _world, _track)
 
 

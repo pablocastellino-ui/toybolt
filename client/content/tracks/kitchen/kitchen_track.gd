@@ -78,6 +78,7 @@ func ramps() -> Array[Dictionary]:
 
 
 func _populate() -> void:
+	definition.environment = "kitchen"
 	if track_id.ends_with("_arena"):
 		_populate_arena()
 		return

@@ -70,6 +70,7 @@ func _ready() -> void:
 		get_tree().quit(EXIT_FAILED)
 		return
 	_server = NetServer.new(_transport, track.create_world(), definition)
+	_server.builder = track
 	_server.track_id = _track_id
 	_server.category = _category
 	_server.participants = _participants

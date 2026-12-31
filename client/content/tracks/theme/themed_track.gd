@@ -93,6 +93,7 @@ func ramps() -> Array[Dictionary]:
 
 
 func _populate() -> void:
+	definition.environment = environment(track_id)
 	data = load_data(track_id)
 	if data.get("arena", false):
 		_populate_arena()

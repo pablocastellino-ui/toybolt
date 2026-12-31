@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versión | 0.26 (borrador para revisión) |
+| Versión | 0.27 (borrador para revisión) |
 | Fecha | 31/12/2026 |
 | Documento base | [Especificación funcional](especificacion-funcional.md) |
 | Plataformas | Windows x64: Steam y Epic Games Store |
@@ -222,7 +222,28 @@ La posición en carrera se ordena por vueltas, puntos de control y distancia has
 - La Cocina tiene tres saltos con hueco (`TrackBuilder.add_jump`): salida y recepción son arcos tangentes al suelo y la colisión incluye el objeto que se salta, para que quien no llega siga viaje. El modelo de Blender repite esas medidas y una prueba las compara. Detalle en [flujo-pistas.md](flujo-pistas.md).
 - Cada pista coloca entre 110 y 250 obstáculos con semilla fija (Cocina, 163), en grupos de cuatro cada 55 u y algunos más fuera de la calzada: ningún grupo ocupa más de media calzada, los altos no se acercan al eje y la línea central y las cápsulas quedan libres.
 
-### 5.4.2 Arenas de batalla (RF-101 a RF-102)
+### 5.4.2 Terreno sorpresa (RF-110 a RF-113)
+
+- Quien organiza la carrera (el equipo del jugador sin conexión, el servidor en línea) sortea las piezas con `terrain_layout.gd` y las pone con `TrackBuilder.place_terrain()`. El sorteo usa su propio generador, sembrado con la semilla de la carrera: no altera ningún otro.
+- **La lista viaja, no la semilla.** `race_start` lleva cada `TerrainPiece` (10 bytes: tipo, posición, giro, tamaño y variante; protocolo 21). Sus valores ya están cuantizados al crearla, así que cliente y servidor arman colisiones idénticas aunque sus consultas físicas difieran.
+- `set_terrain()` reemplaza el de la carrera anterior: quita los cuerpos del espacio físico en el acto y deja los sueltos como estaban.
+
+| Tipo | Colisión | Efecto |
+|---|---|---|
+| Charco | Lámina a 0,02 u del piso | Agarre 0,4 y máxima 0,85 |
+| Barro | Lámina a 0,02 u del piso | Agarre 0,65, máxima 0,6 y giro 0,75 |
+| Loma | Domo de 0,6 a 1,1 u de alto | Salto de hasta 23 u con turbo; de costado, marcha en dos ruedas |
+| Cartón | Plancha con bisel; una variante tiene un borde a 0,6 u | Agarre 0,55 |
+| Montoncito | De 7 a 9 obstáculos sueltos | Sacudón leve |
+| Caja | Un obstáculo suelto liviano | Se abolla (solo en la vista) y sale despedida |
+
+- `SurfaceProperties` suma `turn` (giro), `drag` (cuánto más rápido frena quien entra pasado de velocidad), `overlay` (basta con que la pise una rueda) y `lift` (tope de velocidad vertical, para que no catapulte).
+- Lomas y cartones están en su propia capa (`SimWorld.SOFT_LAYER`): los autos los pisan y las minas se apoyan en ellos, pero los proyectiles no chocan.
+- En carreras de aviones y naves las piezas se ven, pero no tienen colisión, y no hay montoncitos ni cajas.
+- `RaceConfig.terrain` lo apaga; lo usará Contrarreloj. `terrain_looks.gd` define qué tipos y aspectos tiene cada ambiente.
+- **Medido el 31/12/2026** (16 autos, equipo recomendado): el sorteo tarda hasta 20 ms y, con las colisiones, hasta 47 ms con otros procesos en marcha, una vez por carrera. El paso de simulación suma como mucho 0,12 ms, y la GPU, nada medible. En 6 pistas y 5 semillas llegan todos y el primero tarda como mucho un 0,9 % más. El paquete de estado llega a 958 bytes con todos los sueltos en movimiento.
+
+### 5.4.3 Arenas de batalla (RF-101 a RF-102)
 
 - Cada ambiente tiene una arena, `<ambiente>_arena`: los mismos muebles, objetos y luces, sin calzada, saltos ni guía. `TrackDefinition.arena` es el rectángulo libre en planta; está vacío en las carreras.
 - Los aviones y las naves toman ese rectángulo como corredor. La altura tiene los mismos límites que en carrera; las naves pueden pasar por encima de los muebles.
@@ -771,7 +792,9 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-72 a RF-78 | 9 |
 | RF-79 a RF-84 | 9, 13 |
 | RF-92 a RF-94, RF-100 | 5.5 |
-| RF-101 a RF-108 | 5.4.2, 5.5.1 |
+| RF-101 a RF-108 | 5.4.3, 5.5.1 |
+| RF-109 | 9 |
+| RF-110 a RF-113 | 5.4.2 |
 
 ---
 
