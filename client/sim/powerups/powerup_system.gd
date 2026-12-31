@@ -3,9 +3,9 @@ extends RefCounted
 ## Cápsulas, inventario y uso de powerups.
 
 const CAPSULE_RESPAWN_TICKS: int = 240
-const CAPSULE_RADIUS: float = 2.2
+const CAPSULE_RADIUS: float = 3.0
 ## Aviones y naves recogen además con este margen en altura: ya no vuelan a alturas fijas.
-const FLYER_HEIGHT_SLACK: float = 1.0
+const FLYER_HEIGHT_SLACK: float = 1.5
 const INVENTORY_SIZE: int = 2
 const REPAIR_AMOUNT: int = 25
 ## Batalla (RF-105): lugares activos a la vez, en el suelo y en el aire.
