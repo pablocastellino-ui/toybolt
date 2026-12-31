@@ -220,6 +220,10 @@ func update(weight: float, delta: float) -> void:
 		if from.tilt_ticks != 0:
 			view.global_transform *= view.on_two_wheels(
 					Tilt.angle(from.tilt_ticks, weight))
+		if teleported or not view.visible:
+			view.reset_attitude()
+		view.global_transform *= view.attitude(view.global_basis.get_rotation_quaternion(),
+				current.linear_velocity, current.angular_velocity.y, current.grounded, delta)
 		# Al desarmarse el modelo desaparece: quedan las piezas.
 		view.visible = not (current.respawn_ticks > 0 and current.integrity <= 0) \
 				and not current.is_eliminated()

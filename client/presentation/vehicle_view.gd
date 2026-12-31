@@ -38,9 +38,22 @@ const JOLT_SHARE: float = 0.11
 ## La carrocería se inclina hacia afuera de la curva y cabecea al acelerar o frenar: tope
 ## (radianes) y aceleración (u/s²) que la acerca a él.
 const LEAN_ROLL: float = 0.18
-const LEAN_ROLL_ACCELERATION: float = 135.0
+const LEAN_ROLL_ACCELERATION: float = 95.0
 const LEAN_PITCH: float = 0.075
-const LEAN_PITCH_ACCELERATION: float = 65.0
+const LEAN_PITCH_ACCELERATION: float = 52.0
+## Coleo: cuánto se cruza el vehículo hacia adentro de la curva (radianes, por categoría), el
+## giro (rad/s) que lo acerca a ese tope y el eje de adelante sobre el que gira.
+const SWING: Array[float] = [0.14, 0.3, 0.16]
+const SWING_TURN: float = 1.6
+const SWING_PIVOT: Vector3 = Vector3(0.0, 0.0, -0.9)
+## Muelle blando: al enderezar, la cola pasa de largo y vuelve.
+const SWING_STIFFNESS: float = 60.0
+const SWING_DAMPING: float = 7.0
+## Morro arriba o abajo de aviones y naves: exagera el ángulo de la trayectoria, hasta un tope.
+const NOSE_GAIN: float = 1.5
+const NOSE_LIMIT: float = 0.7
+const NOSE_MIN_SPEED: float = 25.0
+const NOSE_RESPONSE: float = 12.0
 ## Altura sobre la que gira, respecto del centro: la de los ejes.
 const LEAN_HEIGHT: float = -0.8
 ## Rapidez con que se mide la aceleración, sin los saltos entre pasos de la simulación.
@@ -102,6 +115,10 @@ var _grounded: bool = true
 var _lean: Vector2 = Vector2.ZERO
 var _lean_speed: Vector2 = Vector2.ZERO
 var _smooth_speed: float = 0.0
+## Coleo y su rapidez, y cabeceo agregado; solo se ven.
+var _swing: float = 0.0
+var _swing_speed: float = 0.0
+var _nose: float = 0.0
 ## Rueda torcida de cada vehículo.
 var _bent_wheel: int = 0
 ## Lo que se mece al flotar; en autos y aviones es el propio vehículo.
@@ -190,6 +207,34 @@ func dent_points() -> PackedVector3Array:
 	return _model.dent_points()
 
 
+## Coleo y morro que se suman a la orientación simulada, sin cambiar el choque ni la cámara.
+func attitude(rotation: Quaternion, velocity: Vector3, yaw_rate: float, on_ground: bool,
+		delta: float) -> Transform3D:
+	var planar: float = Vector2(velocity.x, velocity.z).length()
+	var swing: float = 0.0
+	if category != VehicleState.Category.GROUND or on_ground:
+		swing = SWING[category] * tanh(yaw_rate / SWING_TURN) * minf(planar / NOSE_MIN_SPEED, 1.0)
+	# Paso acotado: un tirón de fotogramas no hace saltar el muelle.
+	var step: float = minf(delta, 1.0 / 30.0)
+	_swing_speed += ((swing - _swing) * SWING_STIFFNESS - _swing_speed * SWING_DAMPING) * step
+	_swing += _swing_speed * step
+	var nose: float = 0.0
+	if category != VehicleState.Category.GROUND:
+		var climb: float = atan2(velocity.y, maxf(planar, NOSE_MIN_SPEED))
+		nose = clampf(climb * NOSE_GAIN, -NOSE_LIMIT, NOSE_LIMIT) - Basis(rotation).get_euler().x
+	_nose = lerpf(_nose, nose, 1.0 - exp(-NOSE_RESPONSE * delta))
+	var turn := Basis.from_euler(Vector3(_nose, _swing, 0.0))
+	var pivot: Vector3 = SWING_PIVOT if category == VehicleState.Category.GROUND else Vector3.ZERO
+	return Transform3D(turn, pivot - turn * pivot)
+
+
+## Al reaparecer empieza derecho.
+func reset_attitude() -> void:
+	_swing = 0.0
+	_swing_speed = 0.0
+	_nose = 0.0
+
+
 func animate(forward_speed: float, yaw_rate: float, turbo: bool, delta: float) -> void:
 	var spin: float = forward_speed / _wheel_radius
 	for wheel: Node3D in _wheels:
@@ -262,7 +307,9 @@ func set_floor(distance: float) -> void:
 	if _shadow == null:
 		return
 	_shadow.visible = distance >= 0.0
-	_shadow.position.y = -distance
+	# Siempre en vertical: el morro y el alabeo no la corren de lugar.
+	_shadow.global_transform = Transform3D(Basis(Vector3.UP, global_rotation.y),
+			global_position + Vector3.DOWN * distance)
 
 
 ## Vaivén, toberas y esquiva.

@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Impulso en la nave respecto del auto: con la flotación tirando hacia
 ## abajo, sube unas 6 u.
-const SPACE_BOOST: float = 2.0
+const SPACE_BOOST: float = 2.45
 ## Lo que sube la altura buscada de un avión.
 const AIR_RISE: float = 8.0
 

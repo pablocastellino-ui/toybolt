@@ -429,7 +429,7 @@ func _cross(piece: TerrainPiece, angle: float, speed: float, lateral: float = 0.
 func test_no_piece_launches_flips_or_stops_a_car() -> void:
 	var worst: Dictionary = {}
 	for piece: TerrainPiece in _shapes():
-		for speed: float in [20.0, 60.0, 90.0, 135.0]:
+		for speed: float in [20.0, 48.0, 72.0, 108.0]:
 			for direction: int in 16:
 				var result: Dictionary = _cross(piece, TAU * direction / 16.0, speed)
 				var label: String = "tipo %d/%d r%.1f, %.0f u/s, rumbo %d" % [piece.kind,

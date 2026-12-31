@@ -129,7 +129,10 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 				spring = -tuning.ground_stick_acceleration
 			vertical += (spring - tuning.gravity * new_up.y) * dt
 		ahead = drive(ahead, input, tuning, stats, max_speed, brake_factor, turbo, dt)
-		var grip: float = tuning.drift_grip if drifting else tuning.grip
+		var grip: float = tuning.drift_grip
+		if not drifting:
+			grip = lerpf(tuning.grip, tuning.turn_grip, absf(input.steer)
+					* clampf(forward_speed / tuning.max_speed_for(stats), 0.0, 1.0))
 		grip = Stagger.grip(state, grip)
 		var slid: float = lateral * exp(-grip * grip_factor * dt)
 		# El agarre redirige la marcha hacia el frente en lugar de frenar.

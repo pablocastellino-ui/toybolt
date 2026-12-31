@@ -106,7 +106,7 @@ Los cuatro vehículos de una categoría tienen el mismo volumen de colisión: la
 
 El peso determina quién desplaza a quién en un choque y quién recibe más daño.
 
-Las naves son las más rápidas y los autos los más lentos: con velocidad 5, el auto alcanza 90 u/s, el avión 99 y la nave 118,6.
+Las naves son las más rápidas y los autos los más lentos: con velocidad 5, el auto alcanza 72 u/s, el avión 79,2 y la nave 94,9.
 
 El turbo aumenta un 50 % la velocidad máxima del vehículo.
 
@@ -123,6 +123,8 @@ El turbo aumenta un 50 % la velocidad máxima del vehículo.
 | RF-88 | Los aviones suben y bajan libremente, hasta 28 u de altura, para pasar por encima o por debajo de otros. | MVP |
 | RF-89 | Las alas forman parte del volumen de colisión: chocan contra otros aviones, obstáculos y escenario. | MVP |
 | RF-90 | Al caer de un salto, el auto rebota con suavidad y la suspensión se comprime según la fuerza de la caída. En las curvas la carrocería se inclina hacia afuera, y cabecea al acelerar y frenar. | MVP |
+| RF-116 | Al doblar, el auto derrapa un poco sin usar la tecla de derrape, y la cola del avión y de la nave se abre hacia afuera. Al enderezar, la cola pasa de largo y se asienta. | MVP |
+| RF-117 | Aviones y naves levantan o bajan el morro según suban o bajen. | MVP |
 | RF-96 | El auto que no alcanza a tomar una rampa y la roza de costado no choca: sigue unos 2 s sobre las dos ruedas del lado opuesto, tambaleando y con menos volante, y vuelve a apoyar solo. Si llega muy de frente al costado, choca. | MVP |
 | RF-97 | La nave conserva la inercia: se abre en las curvas y frena la mitad que un auto. Ninguna superficie la frena. | 1.0 |
 | RF-98 | Al pulsar derrape mientras gira, la nave esquiva unas 7 u hacia ese lado sin perder velocidad de avance. Puede repetirlo a los 1,5 s, y el HUD muestra la espera. | 1.0 |

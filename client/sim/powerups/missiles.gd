@@ -9,7 +9,7 @@ const LOOK_AHEAD: float = 20.0
 ## Diferencia de avance máxima para ir directo: evita apuntar a otro nivel de la pista.
 const HOMING_TRACK_GAP: float = 60.0
 ## Velocidad con la que un misil aéreo pasa al nivel de su objetivo.
-const CLIMB_SPEED: float = 33.0
+const CLIMB_SPEED: float = 48.0
 ## Impulso que da a un obstáculo suelto (u/s por unidad de masa).
 const MOVABLE_PUSH: float = 12.0
 ## Batalla (RF-107): medio cono y alcance en el que elige blanco, y giro máximo (rad/s).

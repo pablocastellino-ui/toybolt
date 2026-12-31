@@ -211,3 +211,33 @@ func _view(category: VehicleState.Category, archetype: int) -> VehicleView:
 	view.archetype = archetype
 	(Engine.get_main_loop() as SceneTree).root.add_child(view)
 	return view
+
+
+func test_nose_and_tail_follow_the_motion() -> void:
+	for category: int in VehicleState.Category.size():
+		var view: VehicleView = _view(category as VehicleState.Category, 0)
+		var up: Vector3 = _attitude(view, Vector3(0, 30, -75), 0.0)
+		if category == VehicleState.Category.GROUND:
+			assert_near(up.x, 0.0, 0.001, "el auto no levanta el morro")
+		else:
+			assert_true(up.x > 0.4 and up.x < 0.75, "sube el morro: %f" % up.x)
+			view.reset_attitude()
+			assert_true(_attitude(view, Vector3(0, -30, -75), 0.0).x < -0.4, "baja el morro")
+		view.reset_attitude()
+		var left: float = _attitude(view, Vector3(0, 0, -75), 2.5).y
+		assert_true(left > 0.1, "se cruza hacia adentro: %f" % left)
+		# Al enderezar la cola pasa de largo y se asienta.
+		var lowest: float = 0.0
+		for frame: int in 120:
+			lowest = minf(lowest, view.attitude(Quaternion.IDENTITY, Vector3(0, 0, -75), 0.0,
+					true, 1.0 / 60.0).basis.get_euler().y)
+		assert_true(lowest < -0.01, "colea: %f" % lowest)
+		assert_near(_attitude(view, Vector3(0, 0, -75), 0.0).y, 0.0, 0.01, "se asienta")
+		view.free()
+
+
+func _attitude(view: VehicleView, velocity: Vector3, yaw_rate: float) -> Vector3:
+	var result := Transform3D.IDENTITY
+	for frame: int in 90:
+		result = view.attitude(Quaternion.IDENTITY, velocity, yaw_rate, true, 1.0 / 60.0)
+	return result.basis.get_euler()

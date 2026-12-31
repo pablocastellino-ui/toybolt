@@ -56,6 +56,8 @@ extends Resource
 @export var coast_deceleration: float = 18.0
 @export var overspeed_deceleration: float = 28.0
 @export var grip: float = 9.0
+## Agarre con el volante a fondo a velocidad máxima: la cola se abre un poco en las curvas.
+@export var turn_grip: float = 9.0
 ## Parte de la velocidad lateral perdida que vuelve hacia el frente (0 a 1).
 @export var grip_speed_retention: float = 0.85
 @export var steer_response: float = 14.0

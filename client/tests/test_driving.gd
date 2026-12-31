@@ -258,6 +258,26 @@ func _random_input(random: RandomNumberGenerator) -> VehicleInput:
 	return input
 
 
+func test_cars_slide_a_little_in_curves() -> void:
+	_start(GROUND)
+	_run(_input(1.0), 180)
+	assert_true(_slip() < 0.5, "recto no derrapa: %f" % _slip())
+	_run(_input(1.0, 1.0), 45)
+	var plain: float = _slip()
+	assert_true(plain > 12.0 and plain < 25.0, "la cola se abre un poco: %f" % plain)
+	_run(_input(1.0), 60)
+	assert_true(_slip() < 1.0, "al enderezar se recupera: %f" % _slip())
+	_run(_input(1.0, 1.0, 0.0, true), 45)
+	assert_true(_slip() > plain + 8.0, "el derrape con tecla abre más: %f" % _slip())
+
+
+# Grados entre el frente del auto y su marcha.
+func _slip() -> float:
+	var forward: Vector3 = -Basis(_car.rotation).z
+	return rad_to_deg(absf(Vector2(forward.x, forward.z).angle_to(
+			Vector2(_car.linear_velocity.x, _car.linear_velocity.z))))
+
+
 func test_state_stays_finite_and_replays_identically() -> void:
 	for category: VehicleState.Category in [GROUND, AIR]:
 		_start(category, Fixture.create_test_track())
@@ -277,6 +297,8 @@ func test_state_stays_finite_and_replays_identically() -> void:
 
 		var saved: VehicleState = _car.duplicate_state()
 		var tick: int = _simulation.state.tick
+		# Una cápsula recogida poco antes sigue en espera: también es parte del estado.
+		var capsules: PackedInt32Array = _simulation.state.capsule_ticks.duplicate()
 		var inputs: Array[VehicleInput] = []
 		for index: int in 120:
 			inputs.append(_random_input(random) if index % 20 == 0 else inputs[index - 1])
@@ -285,6 +307,7 @@ func test_state_stays_finite_and_replays_identically() -> void:
 		var first: String = _simulation.state.digest()
 		_simulation.state.vehicles[0] = saved
 		_simulation.state.tick = tick
+		_simulation.state.capsule_ticks = capsules
 		for input: VehicleInput in inputs:
 			_simulation.step({0: input})
 		assert_equal(_simulation.state.digest(), first, "repetición %d" % category)

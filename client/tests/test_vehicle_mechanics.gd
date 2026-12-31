@@ -53,12 +53,12 @@ func test_turbo_is_one_and_a_half_times_max_speed() -> void:
 	var vehicle: VehicleState = Helper.place(simulation, 0, 20.0)
 	var tuning: VehicleTuning = simulation.config.ground_tuning
 	var maximum: float = tuning.max_speed_for(simulation.config.participants[0].stats)
-	assert_equal(maximum, 90.0, "velocidad de referencia")
+	assert_equal(maximum, 72.0, "velocidad de referencia")
 	for index: int in 120:
 		vehicle.turbo_ticks = 60
 		Helper.run(simulation, 1, {0: _input(1.0)})
 	var speed: float = Vector2(vehicle.linear_velocity.x, vehicle.linear_velocity.z).length()
-	assert_true(absf(speed - 135.0) < 0.5, "turbo a %f" % speed)
+	assert_true(absf(speed - 108.0) < 0.5, "turbo a %f" % speed)
 
 
 func test_top_speeds_of_the_three_categories() -> void:
@@ -68,9 +68,9 @@ func test_top_speeds_of_the_three_categories() -> void:
 	for tuning: VehicleTuning in [config.ground_tuning, config.air_tuning, config.space_tuning]:
 		found.append(tuning.max_speed_for(balanced))
 		assert_equal(tuning.turbo_speed_factor, 1.5, "turbo")
-	assert_true(is_equal_approx(found[0], 90.0), "autos %f" % found[0])
-	assert_true(is_equal_approx(found[1], 99.0), "aviones %f" % found[1])
-	assert_true(absf(found[2] - 118.585) < 0.01, "naves %f" % found[2])
+	assert_true(is_equal_approx(found[0], 72.0), "autos %f" % found[0])
+	assert_true(is_equal_approx(found[1], 79.2), "aviones %f" % found[1])
+	assert_true(absf(found[2] - 94.87) < 0.01, "naves %f" % found[2])
 
 
 func test_strong_bump_damages_and_graze_does_not() -> void:
@@ -192,7 +192,7 @@ func test_height_follows_the_stick_and_stays_on_release() -> void:
 	assert_equal(plane.flight_height, kept, "al soltar conserva la altura")
 	assert_true(absf(plane.position.y - kept) < 0.2, "altura %f de %f" % [plane.position.y, kept])
 	assert_true(highest < kept + 0.5, "se pasa al soltar: %f" % highest)
-	Helper.run(simulation, 1, {0: _input(0.0, 0.1)})
+	Helper.run(simulation, 1, {0: _input(0.0, 0.05)})
 	assert_equal(plane.flight_height, kept, "zona muerta")
 	Helper.run(simulation, 30, {0: _input(0.0, -0.5)})
 	assert_true(absf(kept - plane.flight_height - tuning.climb_rate * 0.25) < 0.5,

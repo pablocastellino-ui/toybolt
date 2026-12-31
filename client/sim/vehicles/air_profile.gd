@@ -3,7 +3,7 @@ extends RefCounted
 ## Perfil aéreo asistido: avance continuo, giro con alabeo, altura libre y corredor.
 
 ## Zona muerta del mando de altura.
-const PITCH_DEADZONE: float = 0.15
+const PITCH_DEADZONE: float = 0.08
 ## Lo que la altura buscada puede adelantarse a la real mientras se sube o se baja: un
 ## obstáculo no la deja cargada.
 const HEIGHT_LEASH: float = 4.0

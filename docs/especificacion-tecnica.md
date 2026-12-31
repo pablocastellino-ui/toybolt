@@ -159,22 +159,24 @@ static func step(state: VehicleState, input: VehicleInput, tuning: VehicleTuning
 
 - `VehicleState` contiene solo datos: posición, rotación, velocidades, integridad, turbo, efectos e inventario.
 - Las estadísticas de 1 a 10 se convierten a valores físicos interpolando los valores para 1, 5 y 10 definidos en un recurso `VehicleTuning` por categoría.
-- La velocidad máxima varía poco entre extremos (87,6 a 94,5 u/s en autos, 96,4 a 104 en aviones y 114,3 a 128,4 en naves) y la maniobra también (2,7 a 3,8 rad/s en autos; 2,3 a 3,2 en aviones; 3,1 a 3,9 en naves). Con extremos de maniobra más separados, el arquetipo Pesado frenaba en cada curva y no ganaba nunca entre bots en Cocina.
+- La velocidad máxima varía poco entre extremos (70,1 a 75,6 u/s en autos, 77,1 a 83,2 en aviones y 91,5 a 102,7 en naves) y la maniobra también (2,3 a 3,3 rad/s en autos; 2 a 2,8 en aviones; 2,7 a 3,5 en naves). Con extremos de maniobra más separados, el arquetipo Pesado frenaba en cada curva y no ganaba nunca entre bots en Cocina.
 - La forma de colisión depende de la **categoría**, nunca del arquetipo ni del cosmético (RF-05). Los cuatro modelos de una categoría respetan una envolvente común, y en los aviones el ala coincide con el volumen de RF-89; lo comprueba `test_vehicle_models.gd`.
 - El modelo se elige con `VehicleModels.create(categoría, arquetipo)`. Cada uno declara ruedas o hélices, golpes, hollín, humo y apoyo del turbo; el servidor no los carga.
 - Los choques entre vehículos se resuelven con un impulso propio basado en el peso, con un límite máximo. No chocan quienes reaparecen ni quienes ya llegaron.
 - Un choque daña a partir de cierta velocidad de cierre, más al más liviano y con una espera entre golpes de la misma víctima (RF-87).
 - El avión suma al cuerpo un volumen a lo largo de las alas, que gira con el alabeo (RF-89).
-- Velocidades del 31/12/2026: autos ×1,5, aviones ×1,65 y naves ×1,85 respecto de las del diseño de las pistas. `VehicleTuning.speed_scale` guarda ese factor, y los umbrales de choque, bots y cámara lo usan. En autos la gravedad y la rigidez de la suspensión crecen con el cuadrado del factor (×2,25): así los saltos caen en el mismo lugar y la geometría horneada sigue sirviendo. El giro crece menos que la velocidad (×1,4 a ×1,45), por lo que las curvas piden más freno. Los proyectiles van ×1,65.
-- La altura de vuelo (`flight_height`) es parte del estado (protocolo 19). Sube o baja mientras se mantiene el mando, en proporción a él, y al soltarlo se conserva. No se aleja más de 4 u de la real, para que un obstáculo no la deje cargada. Los límites están en `VehicleTuning`: 4 a 28 u en aviones (RF-88) y 2,4 a 42 u en naves (RF-99). La parrilla de salida reparte los vehículos en `spawn_heights`; los bots eligen entre `bot_heights`. Las cápsulas del aire están a 7, 14 y 22 u.
+- Velocidades del 31/12/2026: autos ×1,2, aviones ×1,32 y naves ×1,48 respecto de las del diseño de las pistas (un 20 % menos que las anteriores del mismo día: ×1,5, ×1,65 y ×1,85). `VehicleTuning.speed_scale` guarda ese factor, y los umbrales de choque, bots y cámara lo usan. En autos la gravedad y la rigidez de la suspensión crecen con el cuadrado del factor (×1,44): así los saltos caen en el mismo lugar y la geometría horneada sigue sirviendo. El giro crece menos que la velocidad (cerca de ×1,25), por lo que las curvas piden más freno. Los proyectiles van ×1,32, con más duración para conservar el alcance.
+- La altura de vuelo (`flight_height`) es parte del estado (protocolo 19). Sube o baja mientras se mantiene el mando, en proporción a él (`climb_rate`: 32 u/s en aviones y 42 en naves, con zona muerta de 0,08), y al soltarlo se conserva. No se aleja más de 4 u de la real, para que un obstáculo no la deje cargada. Los límites están en `VehicleTuning`: 4 a 28 u en aviones (RF-88) y 2,4 a 42 u en naves (RF-99). La parrilla de salida reparte los vehículos en `spawn_heights`; los bots eligen entre `bot_heights`. Las cápsulas del aire están a 7, 14 y 22 u.
 - Rodando, las ruedas buscan suelo hasta 0,6 u más abajo de lo normal (`ground_stick_reach`), para no despegarse en los cambios de pendiente. Debe ser menor que el escalón de cualquier salto: con 1 u, el auto se pegaba al repasador tras el labio y chocaba con la recepción (de 5 a 11 u/s menos en 29 de 32 pasadas de carrera; con 0,6 u, ninguna de 96).
 - Al apoyar tras un salto, parte de la velocidad de caída se devuelve como rebote, una sola vez y con tope. La compresión de la suspensión es visual (RF-90). También el rolido y el cabeceo: `vehicle_view.gd` los calcula con la velocidad y el giro, sobre un muelle, y no cambian la simulación ni el choque. Cada auto los gradúa con `softness`.
+- Derrape en curva (RF-116): sin la tecla, el agarre del auto baja de `grip` (12) a `turn_grip` (6,5) según el volante y la velocidad, y la cola se abre de 12 a 25°. Es parte de la simulación (protocolo 22). El derrape con tecla usa `drift_grip` (3,8) y sigue siendo el único que carga turbo.
+- Coleo y morro (RF-116, RF-117): `VehicleView.attitude` los suma al dibujar, sobre un muelle blando. El morro exagera ×1,5 el ángulo de la trayectoria, hasta 40°. No cambian la simulación, el choque ni la cámara.
 - Marcha en dos ruedas (`Tilt`, RF-96): las rampas llevan la superficie `ramp.tres`. Si las ruedas de un solo lado pisan la rampa y el centro no, o si el cuerpo roza su costado a menos de unos 37°, empiezan 120 pasos en dos ruedas. Las ruedas del lado de la rampa dejan de apoyar, el auto se aparta del borde y conserva la velocidad. La inclinación (30° ± 6°) la dibuja la vista a partir de `tilt_ticks`; no entra en la orientación simulada ni mueve la cámara. El contador viaja en red (protocolo 9).
 - Nave (`SpaceProfile`, RF-97 a RF-99; protocolo 14):
-  - Flota a la altura elegida sobre la curva. En las rampas de Cocina la curva pasa hasta 3,7 u por debajo del piso; por eso la altura es siempre la mayor entre esa y el piso de debajo y de hasta 41 u adelante, más 1,8 u. Los rayos solo miden altura: el tipo de superficie no influye.
+  - Flota a la altura elegida sobre la curva. En las rampas de Cocina la curva pasa hasta 3,7 u por debajo del piso; por eso la altura es siempre la mayor entre esa y el piso de debajo y de hasta 33 u adelante, más 1,8 u. Los rayos solo miden altura: el tipo de superficie no influye.
   - La velocidad vertical cambia como mucho 300 u/s². Sin ese tope saltaba en cada borde de rampa y la predicción de rivales se rehacía casi el doble de veces.
-  - La velocidad lateral se pierde a razón de 4,8 por segundo (13,5 en un auto) y el freno es de 95 u/s² (190 en un auto).
-  - La esquiva suma 35 u/s hacia un lado. `dash_ticks` cuenta 90 pasos de espera y su signo es el lado. En las naves, `drift_ticks` solo recuerda que la tecla sigue apretada.
+  - La velocidad lateral se pierde a razón de 4,8 por segundo (12 en un auto que va derecho) y el freno es de 76 u/s² (152 en un auto).
+  - La esquiva suma 28 u/s hacia un lado. `dash_ticks` cuenta 90 pasos de espera y su signo es el lado. En las naves, `drift_ticks` solo recuerda que la tecla sigue apretada.
   - No entra en `falling`; el corredor la limita solo de costado.
 - Los vehículos no son cuerpos del motor físico: consultan la geometría estática mediante `SimWorld` (rayos y barridos de esfera). La presentación usa la misma consulta para la cámara.
 
@@ -261,13 +263,13 @@ El impacto desestabiliza (`Stagger`, RF-92): `stagger_ticks` cuenta 42 pasos y s
 
 `PowerupDef.categories` limita qué categoría recibe cada powerup. El catálogo bélico es el mismo en carrera y en batalla:
 
-- **Ametralladora:** dispara cada 5 pasos durante 100, a 363 u/s; cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige.
+- **Ametralladora:** dispara cada 5 pasos durante 100, a 290 u/s; cada disparo es un `MissileState` sin objetivo, que apunta adonde va a estar el rival y no corrige.
 - **Cañón:** un `MissileState` sin objetivo con gravedad. Cada paso baja el rumbo y conserva la rapidez, así que la trayectoria no necesita campos nuevos en la red.
 - **Explosiones** (RF-100): `Damage.explode` reparte el daño del obús, la mina y la bomba según la distancia. Lo decide el servidor.
 - **Napalm, humo y minas:** comparten la lista de zonas en el suelo o el aire. Las nubes de una misma cortina comparten a quién afectaron; cada mina desaparece al explotar.
 - **Hacia atrás** (RF-17): `PowerupDef.aims_back` lo habilita y `MissileState.backward` hace que el misil recorra la curva en contra del sentido.
 - **Contramedidas:** antes de avanzar cada proyectil ajeno que se acerca, reflejan su dirección. El proyectil queda `deflected`: recto y sin objetivo.
-- **Propulsor de salto:** impulso vertical de 27 u/s, multiplicado por `speed_scale`. En el avión sube 8 u y suma el empuje a `knock_velocity`; en la nave usa el doble de impulso, porque la flotación tira hacia abajo. Los misiles cercanos que lo persiguen quedan `deflected`.
+- **Propulsor de salto:** impulso vertical de 27 u/s, multiplicado por `speed_scale`. En el avión sube 8 u y suma el empuje a `knock_velocity`; en la nave usa 2,45 veces el impulso, porque la flotación tira hacia abajo. Los misiles cercanos que lo persiguen quedan `deflected`.
 - **Pulso electromagnético y bombardeo:** los aplica solo la carrera del servidor, porque dependen de los rivales. Las bombas caen desde 40 u de altura y chocan con techos y muebles.
 
 ### 5.5.1 Batalla (RF-103 a RF-108)
@@ -796,6 +798,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-109 | 9 |
 | RF-110 a RF-113 | 5.4.2 |
 | RF-114, RF-115 | 9 |
+| RF-116, RF-117 | 5.3 |
 
 ---
 

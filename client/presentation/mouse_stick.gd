@@ -6,6 +6,8 @@ const ControlSettings: GDScript = preload("res://presentation/control_settings.g
 
 ## Píxeles de mouse, al 100 % de sensibilidad, desde el centro hasta el tope.
 const FULL_PIXELS: float = 350.0
+## En vertical hace falta menos recorrido: la altura responde antes.
+const FULL_PIXELS_VERTICAL: float = 220.0
 const DEAD_ZONE: float = 0.05
 ## Rapidez del retorno al centro por segundo, en el orden de MouseReturn.
 const RETURN_RATES: Array[float] = [0.0, 1.5, 5.0]
@@ -20,7 +22,8 @@ func _init(control_settings: ControlSettings) -> void:
 
 
 func add_motion(relative: Vector2) -> void:
-	offset += relative * (settings.sensitivity_percent / 100.0 / FULL_PIXELS)
+	offset += relative / Vector2(FULL_PIXELS, FULL_PIXELS_VERTICAL) \
+			* (settings.sensitivity_percent / 100.0)
 	offset = offset.clamp(-Vector2.ONE, Vector2.ONE)
 
 
