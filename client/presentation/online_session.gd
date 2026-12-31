@@ -17,6 +17,7 @@ const NoticeScreen: GDScript = preload("res://ui/notice_screen.gd")
 const ResultsScreen: GDScript = preload("res://ui/results_screen.gd")
 const NetOverlay: GDScript = preload("res://ui/net_overlay.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
+const ControlSettings: GDScript = preload("res://presentation/control_settings.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const ChoiceDialog: GDScript = preload("res://ui/choice_dialog.gd")
@@ -34,6 +35,7 @@ const WAITING_TITLE: String = "Carrera"
 var options: RaceOptions
 var audio: AudioDirector
 var settings: GraphicsSettings
+var controls: ControlSettings = null
 ## Null sin tienda.
 var social: Social = null
 ## Partida del backend (platform/social_data.gd); vacía al entrar por dirección y puerto.
@@ -277,6 +279,7 @@ func _on_race_started(info: Dictionary) -> void:
 	race.options = options
 	race.audio = audio
 	race.settings = settings
+	race.controls = controls
 	race.source = _source
 	race.quit_requested.connect(_ask_leave)
 	add_child(race)

@@ -9,6 +9,8 @@ const Selector: GDScript = preload("res://ui/selector.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
 const GraphicsQuality: GDScript = preload("res://presentation/graphics_quality.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
+const ControlSettings: GDScript = preload("res://presentation/control_settings.gd")
+const ControlsScreen: GDScript = preload("res://ui/controls_screen.gd")
 
 const LEVEL_NAMES: Array[String] = ["Baja", "Media", "Alta"]
 const REFLECTION_NAMES: Array[String] = ["Básicos", "Completos"]
@@ -16,6 +18,8 @@ const ANTIALIASING_NAMES: Array[String] = ["FXAA", "MSAA 2x", "MSAA 4x"]
 
 var settings: GraphicsSettings
 var audio: AudioDirector
+## Sin ellos no se ofrece la pantalla de controles.
+var controls: ControlSettings = null
 ## Sobre la carrera: a un costado y sin cartón, para ver los cambios.
 var overlay: bool = false
 
@@ -26,6 +30,8 @@ var _antialiasing: Selector
 var _scale: Selector
 var _flashes: Selector
 var _speed_effect: Selector
+var _controls_button: Button
+var _controls_screen: ControlsScreen = null
 
 
 func _ready() -> void:
@@ -50,6 +56,8 @@ func _ready() -> void:
 	_speed_effect = _selector(content, "Efecto de velocidad",
 			_percents(GraphicsSettings.SPEED_EFFECTS), func(index: int) -> void:
 				settings.speed_effect_percent = GraphicsSettings.SPEED_EFFECTS[index])
+	if controls != null:
+		_controls_button = _button(content, "Controles", _open_controls)
 	_button(content, "Restablecer", func() -> void:
 		settings.reset()
 		_apply_change())
@@ -63,6 +71,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _controls_screen != null:
+		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		audio.play("click", AudioDirector.INTERFACE)
@@ -71,6 +81,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _close() -> void:
 	closed.emit()
+
+
+# Lo propio se oculta para que el foco no salga de los controles.
+func _open_controls() -> void:
+	for child: Node in get_children():
+		(child as Control).hide()
+	_controls_screen = ControlsScreen.new()
+	_controls_screen.settings = controls
+	_controls_screen.audio = audio
+	_controls_screen.overlay = overlay
+	_controls_screen.closed.connect(_close_controls)
+	add_child(_controls_screen)
+
+
+func _close_controls() -> void:
+	remove_child(_controls_screen)
+	_controls_screen.queue_free()
+	_controls_screen = null
+	for child: Node in get_children():
+		(child as Control).show()
+	_controls_button.grab_focus()
 
 
 func _apply_change() -> void:

@@ -18,6 +18,7 @@ const AudioDirector: GDScript = preload("res://presentation/audio/audio_director
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const OnlineSession: GDScript = preload("res://presentation/online_session.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
+const ControlSettings: GDScript = preload("res://presentation/control_settings.gd")
 const OptionsScreen: GDScript = preload("res://ui/options_screen.gd")
 const LoadingScreen: GDScript = preload("res://ui/loading_screen.gd")
 const StoreScreen: GDScript = preload("res://ui/store_screen.gd")
@@ -34,6 +35,7 @@ const BENCH: String = "res://tools/visual_bench.tscn"
 
 var _options: RaceOptions = RaceOptions.new()
 var _settings: GraphicsSettings = GraphicsSettings.new()
+var _controls: ControlSettings = ControlSettings.new()
 var _audio: AudioDirector
 var _screen: Node
 ## Entrada del menú desde la que se abrió el grupo.
@@ -91,6 +93,8 @@ func _ready() -> void:
 				and argument != "--store=fake2" and not _is_store_value(argument):
 			push_warning("Argumento desconocido: %s" % argument)
 	_settings.load_saved()
+	_controls.load_saved()
+	_controls.apply()
 	_audio = AudioDirector.new()
 	add_child(_audio)
 	_account = Account.from_arguments(arguments)
@@ -173,6 +177,7 @@ func show_setup() -> void:
 func show_options() -> void:
 	var screen: OptionsScreen = OptionsScreen.new()
 	screen.settings = _settings
+	screen.controls = _controls
 	screen.audio = _audio
 	screen.closed.connect(show_menu.bind("options"))
 	_show(screen)
@@ -339,6 +344,7 @@ func start_race() -> void:
 	race.options = _options
 	race.audio = _audio
 	race.settings = _settings
+	race.controls = _controls
 	race.finished.connect(show_results)
 	race.restart_requested.connect(start_race)
 	race.quit_requested.connect(show_menu)
@@ -363,6 +369,7 @@ func _online_session() -> OnlineSession:
 	session.options = _options
 	session.audio = _audio
 	session.settings = _settings
+	session.controls = _controls
 	session.exit_requested.connect(show_menu.bind("online"))
 	return session
 

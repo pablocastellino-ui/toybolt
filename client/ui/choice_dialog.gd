@@ -6,6 +6,9 @@ extends CanvasLayer
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 
+## Para saber si hay un diálogo encima (la carrera suelta el mouse).
+const GROUP: StringName = &"choice_dialog"
+
 var title: String = ""
 var message: String = ""
 var audio: AudioDirector = null
@@ -25,6 +28,7 @@ var _armed: bool = false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = 8
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_previous = get_viewport().gui_get_focus_owner()
@@ -108,6 +112,11 @@ func _input(event: InputEvent) -> void:
 			_arm()
 	elif back and cancel.is_valid():
 		_choose(cancel)
+
+
+## Si espera una elección: siempre, salvo un aviso que todavía no tomó el foco.
+func holds_mouse() -> bool:
+	return not banner or _armed
 
 
 ## Cierra y devuelve el foco a donde estaba.

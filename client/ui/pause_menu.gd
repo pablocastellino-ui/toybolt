@@ -8,10 +8,12 @@ signal settings_changed
 const UiStyle: GDScript = preload("res://ui/ui_style.gd")
 const AudioDirector: GDScript = preload("res://presentation/audio/audio_director.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
+const ControlSettings: GDScript = preload("res://presentation/control_settings.gd")
 const OptionsScreen: GDScript = preload("res://ui/options_screen.gd")
 
 var audio: AudioDirector
 var settings: GraphicsSettings
+var controls: ControlSettings = null
 ## En línea la carrera no se detiene ni se puede reiniciar.
 var online: bool = false
 
@@ -82,6 +84,7 @@ func _open_options() -> void:
 	_shade.hide()
 	_options = OptionsScreen.new()
 	_options.settings = settings
+	_options.controls = controls
 	_options.audio = audio
 	_options.overlay = true
 	_options.changed.connect(settings_changed.emit)

@@ -81,4 +81,5 @@ func _provide(tick: int) -> VehicleInput:
 	predictor.advance_to(tick - 1)
 	if muted and not _input.autopilot:
 		return VehicleInput.new()
+	_input.mouse_stick = mouse_stick
 	return _input.read(self, SimClock.TICK_DELTA, tick)

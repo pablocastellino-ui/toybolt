@@ -4,7 +4,11 @@ extends RefCounted
 ## Cuánto hay que mantener la tecla para pedir la reaparición.
 const RESPAWN_HOLD_SECONDS: float = 0.4
 
+const MouseStick: GDScript = preload("res://presentation/mouse_stick.gd")
+
 var autopilot: bool = false
+## Palanca del mouse; null si no se usa.
+var mouse_stick: MouseStick = null
 
 var _respawn_held: float = 0.0
 ## Decisiones del piloto automático entre pasos, en las arenas.
@@ -41,4 +45,17 @@ func read(source: RefCounted, delta: float, tick: int) -> VehicleInput:
 	# Una sola petición por pulsación, aunque se siga manteniendo.
 	input.respawn = held_before < RESPAWN_HOLD_SECONDS \
 			and _respawn_held >= RESPAWN_HOLD_SECONDS
+	if mouse_stick != null:
+		_add_mouse(input, delta)
 	return input
+
+
+# Suma lo que pide el mouse a lo del teclado y el mando, sin salir del rango.
+func _add_mouse(input: VehicleInput, delta: float) -> void:
+	input.throttle = maxf(input.throttle, mouse_stick.strength("accelerate"))
+	input.brake = maxf(input.brake, mouse_stick.strength("brake"))
+	input.steer = clampf(input.steer + mouse_stick.strength("steer_right")
+			- mouse_stick.strength("steer_left"), -1.0, 1.0)
+	input.pitch = clampf(input.pitch + mouse_stick.strength("pitch_up")
+			- mouse_stick.strength("pitch_down"), -1.0, 1.0)
+	mouse_stick.advance(delta)

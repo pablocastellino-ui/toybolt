@@ -23,6 +23,9 @@ const ChaseCamera: GDScript = preload("res://presentation/chase_camera.gd")
 const TrackBuilder: GDScript = preload("res://content/tracks/track_builder.gd")
 const TrackRegistry: GDScript = preload("res://content/tracks/track_registry.gd")
 const GraphicsSettings: GDScript = preload("res://presentation/graphics_settings.gd")
+const ControlSettings: GDScript = preload("res://presentation/control_settings.gd")
+const MouseStick: GDScript = preload("res://presentation/mouse_stick.gd")
+const ChoiceDialog: GDScript = preload("res://ui/choice_dialog.gd")
 const RaceHud: GDScript = preload("res://ui/race_hud.gd")
 const PauseMenu: GDScript = preload("res://ui/pause_menu.gd")
 
@@ -41,6 +44,10 @@ var options: RaceOptions
 var audio: AudioDirector
 ## Opciones gráficas del jugador. Si no se indican, las de fábrica: no se lee el archivo.
 var settings: GraphicsSettings
+## Controles del jugador. Si no se indican, los de fábrica: no se lee el archivo.
+var controls: ControlSettings
+## Si el mouse está capturado para conducir.
+var mouse_captured: bool = false
 ## Carrera a mostrar. Si no se indica, se arma una local con las opciones.
 var source: RaceSource
 
@@ -61,6 +68,8 @@ var _battle: bool = false
 ## Vehículo que mira el jugador eliminado; -1 mientras sigue al suyo.
 var _spectated: int = -1
 var _end_ticks: int = 0
+var _stick: MouseStick
+var _window_focused: bool = true
 
 
 func _ready() -> void:
@@ -78,6 +87,10 @@ func _ready() -> void:
 	if settings == null:
 		settings = GraphicsSettings.new()
 	settings.apply(get_viewport())
+	if controls == null:
+		controls = ControlSettings.new()
+	_stick = MouseStick.new(controls)
+	_window_focused = DisplayServer.get_name() == "headless" or get_window().has_focus()
 	_vehicles = RaceVehicles.new()
 	_vehicles.setup(source)
 	add_child(_vehicles)
@@ -108,10 +121,12 @@ func _ready() -> void:
 	add_child(_terrain)
 	_hud = RaceHud.new()
 	_hud.setup(source, _camera)
+	_hud.controls = controls
 	add_child(_hud)
 	_pause = PauseMenu.new()
 	_pause.audio = audio
 	_pause.settings = settings
+	_pause.controls = controls
 	_pause.settings_changed.connect(_apply_settings)
 	_pause.online = source.online
 	_pause.restart_requested.connect(restart_requested.emit)
@@ -127,6 +142,61 @@ func _ready() -> void:
 	_vehicles.update(1.0, 0.0)
 	_connect_ambience()
 	_camera.snap(_vehicles.player_transform(), source.category, source.world)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			_window_focused = false
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN:
+			_window_focused = true
+		NOTIFICATION_PAUSED:
+			pass
+		_:
+			return
+	# Con el árbol en pausa `_process` no corre: se suelta desde aquí.
+	if is_node_ready():
+		_update_mouse()
+
+
+func _exit_tree() -> void:
+	_set_mouse_captured(false)
+
+
+## Si ahora mismo el jugador conduce con el mouse.
+func wants_mouse() -> bool:
+	if _done or _skipping or not _window_focused or not is_inside_tree() or get_tree().paused \
+			or _pause.visible or (options != null and options.autopilot) \
+			or source.state.phase == RaceState.Phase.FINISHED \
+			or not controls.uses_mouse(source.category):
+		return false
+	var player: VehicleState = source.state.vehicles[source.player_id]
+	if player.is_finished() or player.is_eliminated():
+		return false
+	return not get_tree().get_nodes_in_group(ChoiceDialog.GROUP).any(
+			func(dialog: Node) -> bool: return (dialog as ChoiceDialog).holds_mouse())
+
+
+func _update_mouse() -> void:
+	_set_mouse_captured(wants_mouse())
+
+
+func _set_mouse_captured(captured: bool) -> void:
+	if captured == mouse_captured:
+		return
+	mouse_captured = captured
+	_stick.reset()
+	source.mouse_stick = _stick if captured else null
+	_hud.show_stick(source.mouse_stick)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_MOUSE):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+func _input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion != null and mouse_captured:
+		# Sin escalar con la ventana.
+		_stick.add_motion(motion.screen_relative)
 
 
 # Cámara macro en las pistas con escena propia; vale para las tres categorías. La de prueba
@@ -205,6 +275,7 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(fov, _camera.fov):
 		_vehicles.scale_numbers(_camera.fov)
 	_speed.update(watched.id, delta)
+	_update_mouse()
 	_hud.refresh(player, delta)
 	_events.update(delta)
 
@@ -213,6 +284,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_pause.open()
+		_update_mouse()
 	elif event.is_action_pressed("ui_accept") and can_skip():
 		skip()
 

@@ -8,13 +8,17 @@ const DamageMeter: GDScript = preload("res://ui/damage_meter.gd")
 const Minimap: GDScript = preload("res://ui/minimap.gd")
 const MissileWarning: GDScript = preload("res://ui/missile_warning.gd")
 const RaceSource: GDScript = preload("res://presentation/race_source.gd")
+const ControlSettings: GDScript = preload("res://presentation/control_settings.gd")
+const MouseStick: GDScript = preload("res://presentation/mouse_stick.gd")
+const MouseIndicator: GDScript = preload("res://ui/mouse_indicator.gd")
 
 ## Dos segundos en sentido contrario.
 const WRONG_WAY_TICKS: int = 120
-const USE_HINT: String = "E / X: usar"
-const DASH_HINT: String = "Espacio / A + girar"
+## Las pistas llevan la tecla asignada; la parte del mando es fija.
+const USE_HINT: String = "%s / X: usar"
+const DASH_HINT: String = "%s / A + girar"
 ## Con un powerup que admite dispararse hacia atrás (RF-17).
-const AIM_BACK_HINT: String = "E / X: usar   +Q / LB: atrás"
+const AIM_BACK_HINT: String = "%s / X: usar   +%s / LB: atrás"
 ## Segundos finales de una batalla que se destacan.
 const LAST_SECONDS: int = 10
 const FEED_SECONDS: float = 3.5
@@ -22,7 +26,11 @@ const FEED_LINES: int = 3
 ## Altura de los avisos de estado; mirando a otro, abajo para no tapar la acción.
 const STATUS_HEIGHT: float = 0.34
 const SPECTATOR_HEIGHT: float = 0.84
+## Del borde derecho a la palanca del mouse: el inventario y su margen.
+const INDICATOR_RIGHT: float = 322.0
 
+## Para mostrar las teclas asignadas; la carrera pasa los del jugador.
+var controls: ControlSettings = null
 ## El jugador pidió los resultados y se completa la carrera del resto.
 var skipping: bool = false
 ## Batalla: a quién mira el jugador eliminado; -1 mientras sigue al suyo.
@@ -46,6 +54,7 @@ var _charge: ProgressBar
 var _altitude: ProgressBar
 var _icons: Array[PowerupIcon] = []
 var _hint: Label
+var _indicator: MouseIndicator
 var _minimap: Minimap
 var _warning: MissileWarning
 var _banner: Label
@@ -70,6 +79,11 @@ func announce(text: String, seconds: float) -> void:
 	_banner_left = seconds
 
 
+## Palanca del mouse a mostrar junto al inventario; null la oculta.
+func show_stick(stick: MouseStick) -> void:
+	_indicator.stick = stick
+
+
 ## Línea breve bajo el plano: lo que pasa entre los demás.
 func feed(text: String) -> void:
 	_news.append(text)
@@ -81,6 +95,8 @@ func feed(text: String) -> void:
 
 func _ready() -> void:
 	_battle = _source.config.is_battle()
+	if controls == null:
+		controls = ControlSettings.new()
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -126,7 +142,7 @@ func _ready() -> void:
 		slots.add_child(icon)
 		_icons.append(icon)
 	_anchor(slots, Control.PRESET_BOTTOM_RIGHT)
-	_hint = UiStyle.label(USE_HINT, 22)
+	_hint = UiStyle.label(USE_HINT % controls.action_text("use_powerup"), 22)
 	_hint.add_theme_constant_override("outline_size", 8)
 	_hint.add_theme_color_override("font_outline_color", UiStyle.INK)
 	root.add_child(_hint)
@@ -136,6 +152,17 @@ func _ready() -> void:
 	_hint.offset_top -= 150
 	_hint.offset_bottom -= 150
 	_own.append_array([slots, _hint])
+	_indicator = MouseIndicator.new()
+	root.add_child(_indicator)
+	# A la izquierda del inventario: en el centro taparía el vehículo propio.
+	_indicator.anchor_left = 1.0
+	_indicator.anchor_right = 1.0
+	_indicator.anchor_top = 1.0
+	_indicator.anchor_bottom = 1.0
+	_indicator.offset_left = -INDICATOR_RIGHT - MouseIndicator.SIDE
+	_indicator.offset_right = -INDICATOR_RIGHT
+	_indicator.offset_top = -MouseIndicator.SIDE - 28.0
+	_indicator.offset_bottom = -28.0
 
 	_minimap = Minimap.new()
 	_minimap.setup(_source)
@@ -184,7 +211,7 @@ func refresh(player: VehicleState, delta: float) -> void:
 	if player.category == VehicleState.Category.SPACE:
 		var dash_ready: bool = player.dash_ticks == 0
 		_extra.text = "%s   %s" % [_height_text(player),
-				"Esquiva: " + DASH_HINT if dash_ready else "Esquiva"]
+				"Esquiva: " + DASH_HINT % controls.action_text("drift") if dash_ready else "Esquiva"]
 		_charge.value = 1.0 - float(absi(player.dash_ticks)) / tuning.dash_cooldown_ticks
 	elif air:
 		_extra.text = _height_text(player)
@@ -196,8 +223,11 @@ func refresh(player: VehicleState, delta: float) -> void:
 		_icons[index].show_powerup(config.powerups[player.inventory[index]]
 				if index < player.inventory.size() else null)
 	# La pista habla del que se usará ahora, el más antiguo.
-	_hint.text = AIM_BACK_HINT if not player.inventory.is_empty() \
-			and config.powerups[player.inventory[0]].aims_back else USE_HINT
+	var use: String = controls.action_text("use_powerup")
+	_hint.text = AIM_BACK_HINT % [use, controls.action_text("aim_back")] \
+			if not player.inventory.is_empty() \
+			and config.powerups[player.inventory[0]].aims_back else USE_HINT % use
+	_indicator.queue_redraw()
 	_minimap.queue_redraw()
 	var out: bool = player.is_eliminated()
 	for control: Control in _own:

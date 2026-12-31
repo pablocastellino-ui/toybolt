@@ -465,22 +465,26 @@ El indicador de daño se llama **Daño**: va de 0 % a 100 %, con una barra en de
 
 ### 12.3 Controles predeterminados
 
-| Acción | Teclado | Mando (Xbox) |
-|---|---|---|
-| Acelerar / frenar | W / S | RT / LT |
-| Girar | A / D | Stick izquierdo |
-| Subir / bajar (vuelo, mantener) | Flecha arriba / abajo | Stick derecho |
-| Derrape / esquiva lateral | Espacio | A |
-| Usar powerup | E | X |
-| Apuntar hacia atrás | Q (mantener) | LB (mantener) |
-| Mirar atrás | C | RB |
-| Reaparecer | R (mantener) | Y (mantener) |
+| Acción | Teclado | Mouse | Mando (Xbox) |
+|---|---|---|---|
+| Acelerar / frenar | W / S | — | RT / LT |
+| Girar | A / D | Mover a los lados (vuelo) | Stick izquierdo |
+| Subir / bajar (vuelo, mantener) | Flecha arriba / abajo | Mover arriba / abajo | Stick derecho |
+| Derrape / esquiva lateral | Espacio | Clic derecho | A |
+| Usar powerup | E | Clic izquierdo | X |
+| Apuntar hacia atrás | Q (mantener) | — | LB (mantener) |
+| Mirar atrás | C | Clic central | RB |
+| Reaparecer | R (mantener) | — | Y (mantener) |
+
+Teclado y mouse se cambian en Opciones → Controles, desde el menú o la pausa. Esc queda reservada para la pausa.
 
 ### 12.4 Requisitos
 
 | ID | Requisito | Prioridad |
 |---|---|---|
 | RF-72 | Se puede jugar por completo con teclado o con mando, incluidos los menús, y reasignar todos los controles. | 1.0 |
+| RF-114 | Cada acción de conducción admite dos asignaciones, de tecla o de botón del mouse. Si la elegida ya estaba en uso, se intercambian. | 1.0 |
+| RF-115 | El movimiento del mouse pilotea aviones y naves. Cada dirección (izquierda, derecha, arriba y abajo) se asigna por separado a girar, subir, bajar, acelerar, frenar o nada. Se ajustan la sensibilidad y el retorno al centro, y se puede desactivar o extender a los autos. | 1.0 |
 | RF-73 | La cámara por defecto sigue al vehículo desde atrás; hay una alternativa elevada. | 1.0 |
 | RF-74 | Hay modos para daltonismo y ningún dato depende solo del color. | 1.0 |
 | RF-75 | Se pueden ajustar el tamaño de texto, la vibración, el movimiento de cámara, el efecto de velocidad y los destellos. | 1.0 |

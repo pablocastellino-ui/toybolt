@@ -40,6 +40,7 @@ func physics_step() -> Array[RaceEvent]:
 	for movable: MovableState in state.movables:
 		# Los dormidos no se mueven: no hace falta copiarlos.
 		_previous_movables.append(movable if movable.sleeping else movable.duplicate_state())
+	_input.mouse_stick = mouse_stick
 	var input: VehicleInput = _input.read(self, SimClock.TICK_DELTA, state.tick)
 	var inputs: Dictionary[int, VehicleInput] = {player_id: input}
 	return simulation.step(inputs)

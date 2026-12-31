@@ -2,7 +2,11 @@ extends RefCounted
 ## De dónde sale la carrera que se muestra: la simulación local o la predicción
 ## de una carrera en línea. La presentación solo conoce esto.
 
+const MouseStick: GDScript = preload("res://presentation/mouse_stick.gd")
+
 var online: bool = false
+## Palanca del mouse mientras el jugador la usa; null si no.
+var mouse_stick: MouseStick = null
 var config: RaceConfig
 var track: TrackDefinition
 var world: SimWorld

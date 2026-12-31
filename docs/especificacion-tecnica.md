@@ -483,7 +483,7 @@ El backend firma una copia del inventario y el cliente la verifica con una clave
 | Datos de contenido | Recursos tipados con identificadores permanentes; nunca se reutiliza un id |
 | Cosméticos | Piezas en puntos de anclaje y materiales con máscara de color. Presupuesto por vehículo: 15.000 triángulos y 2 materiales |
 | Interfaz | Navegación completa con foco para mando; textos en archivos de traducción (es, en) |
-| Controles | `InputMap` reasignable, guardado por dispositivo |
+| Controles | `InputMap` reasignable, guardado por dispositivo en `user://controls.json` (`ControlSettings`). Los valores de fábrica salen de `project.godot`. Hoy se reasignan teclado y mouse; el mando es fijo. El movimiento del mouse (RF-115) alimenta un stick virtual (`MouseStick`) que se suma a `steer` y `pitch` de `VehicleInput`: la simulación y la red no lo distinguen de un mando. El mouse se captura solo mientras se conduce |
 | Cámara | Trasera con prevención de choques; alternativa elevada; movimiento ajustable. Las pistas con escena propia usan `DieCastMacroCamera` (`diecast_macro_camera.gd`): campo de 38 a 51° según la velocidad (56° con turbo) y desenfoque cercano y lejano enfocado al vehículo que se sigue. Detalle en [flujo-pistas.md](flujo-pistas.md) |
 | Audio | Buses de música, motores, efectos, avisos e interfaz; máximo de 32 voces simultáneas |
 | Accesibilidad | Iconos y formas además de color; subtítulos de avisos sonoros |
@@ -795,6 +795,7 @@ La etapa 5 no forma parte del MVP funcional. Se adelanta la prueba P3 porque un 
 | RF-101 a RF-108 | 5.4.3, 5.5.1 |
 | RF-109 | 9 |
 | RF-110 a RF-113 | 5.4.2 |
+| RF-114, RF-115 | 9 |
 
 ---
 
